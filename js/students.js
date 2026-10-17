@@ -22,6 +22,7 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
   const prefix = settings.admissionPrefix || '';
 
   let rows = [];
+  let nextNumber = ''; // next free admission number, filled in for new students
 
 
   // ---------- Add / edit form ----------
@@ -33,7 +34,7 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
       ? `<label>Admission number
            <div class="input-group">
              <span class="prefix">${esc(prefix)}</span>
-             <input name="admissionNumber" inputmode="numeric" autocomplete="off" placeholder="0001">
+             <input name="admissionNumber" inputmode="numeric" autocomplete="off" placeholder="0001" value="${esc(nextNumber)}">
            </div>
          </label>`
       : field('Admission number', 'admissionNo', student.admissionNo);
@@ -65,6 +66,7 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
 
         toast('Student saved.');
         load();
+        loadLast();
       }
     );
   }
@@ -78,6 +80,8 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
       ${isAdmin ? '<button class="btn" id="add" data-ic="plus">Add student</button><button class="btn ghost" id="imp" data-ic="upload">Import Excel</button>' : ''}
       <button class="btn ghost" id="exp" data-ic="download">Export Excel</button>
     </div>
+
+    ${isAdmin ? '<div class="notice" id="lastNo">Checking the last admission number...</div>' : ''}
 
     <div class="filters">
       <input id="q" placeholder="Search name or admission no." aria-label="Search">
@@ -112,6 +116,23 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
         rows,
         'No students match your search or filters.'
       ) + pager(result.total, filters.page, PAGE_SIZE);
+  });
+
+
+  // Last admission number of this session, shown at the top (admin only)
+  const loadLast = safe(async () => {
+    const box = $('#lastNo');
+
+    if (!box) return;
+
+    const info = await get('/students/last-admission');
+    const session = esc(settings.academicYear);
+
+    nextNumber = info.nextNumber;
+
+    box.innerHTML = info.lastAdmissionNo
+      ? `Last admission number (${session}): <b>${esc(info.lastAdmissionNo)}</b> &middot; Next number: <b>${esc(info.nextNumber)}</b>`
+      : `No admission numbers used yet for ${session}. Start with <b>${esc(info.nextNumber)}</b>.`;
   });
 
 
@@ -170,6 +191,7 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
           await del('/students/' + student.id);
           toast('Student deleted.');
           load();
+          loadLast();
         })();
       }
     }
@@ -219,6 +241,70 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
   if (new URLSearchParams(location.search).get('add')) openForm();
 
 
+  // Big pop-up with the result of an Excel import: rows in file, saved, failed.
+  function showImportResult(result, sent) {
+    const failed = result.rejected.length;
+
+    const details = failed === 0
+      ? '<p style="text-align:center;color:var(--ok);font-weight:700;font-size:16px">All students were saved successfully.</p>'
+      : `<h4 style="margin:16px 0 8px">Why they failed</h4>
+         <div class="result-list">
+           ${table(
+             [
+               ['Row', (x) => x.row],
+               ['Admission no.', (x) => esc(x.admissionNo)],
+               ['Problem', (x) => esc(x.errors.join('; '))],
+             ],
+             result.rejected
+           )}
+         </div>
+         <p><button type="button" class="btn ghost" id="dlFailed" data-ic="download">Download failed rows</button></p>`;
+
+    const dialog = modal(
+      'Import result',
+      `<div>
+        <div class="result-stats">
+          <div class="stat-box"><b>${sent.length}</b><span>Rows in file</span></div>
+          <div class="stat-box ok"><b>${result.imported}</b><span>Saved</span></div>
+          <div class="stat-box bad"><b>${failed}</b><span>Failed</span></div>
+        </div>
+        ${details}
+      </div>`
+    );
+
+    // The failed rows come back in the same layout as the import file,
+    // with a Problem column, so they can be fixed and uploaded again.
+    $('#dlFailed', dialog.el)?.addEventListener('click', () => {
+      const X = xlsx();
+
+      if (!X) return;
+
+      const data = result.rejected.map((item) => {
+        const row = sent[item.row - 2] || {};
+
+        return {
+          AdmissionNo: row.admissionNo,
+          Name: row.name,
+          Gender: row.gender,
+          DOB: row.dob,
+          Class: row.className,
+          GuardianName: row.guardianName,
+          GuardianPhone: row.guardianPhone,
+          GuardianEmail: row.guardianEmail,
+          AdmissionDate: row.admissionDate,
+          Status: row.status,
+          Problem: item.errors.join('; '),
+        };
+      });
+
+      const book = X.utils.book_new();
+
+      X.utils.book_append_sheet(book, X.utils.json_to_sheet(data, { header: [...COLUMNS, 'Problem'] }), 'Failed rows');
+      X.writeFile(book, 'failed-rows.xlsx');
+    });
+  }
+
+
   $('#imp').onclick = () => {
     let payload = [];
 
@@ -235,20 +321,13 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
       async () => {
         if (payload.length === 0) throw new Error('Choose a file with at least one row first.');
 
-        const result = await post('/students/import', { rows: payload });
+        const sent = payload;
+        const result = await post('/students/import', { rows: sent });
 
         payload = [];
         load();
-
-        $('#pv', dialog.el).innerHTML =
-          `<p><b>${result.imported}</b> imported, <b>${result.rejected.length}</b> rejected.</p>` +
-          (result.rejected.length
-            ? table([['Row', (x) => x.row], ['Admission no.', (x) => esc(x.admissionNo)], ['Problem', (x) => esc(x.errors.join('; '))]], result.rejected)
-            : '');
-
-        toast(`${result.imported} students imported.`);
-
-        return false; // keep the window open to show the summary
+        loadLast();
+        showImportResult(result, sent);
       },
       { ok: 'Import' }
     );
@@ -322,5 +401,6 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
     };
   };
 
+  loadLast();
   load();
 });

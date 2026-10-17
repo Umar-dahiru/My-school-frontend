@@ -17,6 +17,8 @@ const NAV = [
   ['promotions', 'Promotion', ['admin']],
   ['subjects', 'Subjects', ['admin']],
   ['assessments', 'Assessments', ALL],
+  ['attendance', 'Attendance', ALL],
+  ['exams', 'Exam questions', ALL],
   ['reports', 'Report cards', ALL],
   ['activity', 'Activity log', ALL],
   ['admins', 'Administrators', ['admin']],

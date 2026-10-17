@@ -153,6 +153,23 @@ boot('announcements', ['admin', 'teacher'], async (main, user) => {
       return `<span class="tag ${css}"${note}>${esc(parent.emailStatus)}</span>`;
     };
 
+    // One row per email block (up to 100 parents each), with a retry button
+    const blocksTable = data.blocks.length
+      ? table(
+          [
+            ['Block', (b) => `Block ${b.batch}`],
+            ['Emails', (b) => b.total],
+            ['Sent', (b) => `<span class="tag ok">${b.sent}</span>`],
+            ['Failed', (b) => (b.failed ? `<span class="tag no">${b.failed}</span>` : 0)],
+            ['Waiting', (b) => b.pending],
+            ['', (b) => (b.failed || b.pending
+              ? `<button type="button" class="btn ghost sm" data-batch="${b.batch}" data-busy="Sending...">Send / retry</button>`
+              : '<span class="tag ok">Done</span>')],
+          ],
+          data.blocks
+        )
+      : '<p class="mu small">No emails have been queued yet.</p>';
+
     const dialog = modal(
       announcement.title,
       `<div>
@@ -163,10 +180,14 @@ boot('announcements', ['admin', 'teacher'], async (main, user) => {
           <a class="btn" href="${groupLink}" target="_blank" rel="noopener">Share to a WhatsApp group</a>
           <button type="button" class="btn ghost" id="copy">Copy message</button>
           ${data.emailConfigured
-            ? '<button type="button" class="btn ghost" id="mail">Send or retry emails</button>'
+            ? '<button type="button" class="btn ghost" id="mail" data-busy="Sending...">Send all blocks</button><button type="button" class="btn ghost" id="refresh">Refresh status</button>'
             : '<span class="mu small">Email is not set up on the server.</span>'}
         </div>
 
+        <h4 style="margin:8px 0">Email blocks <span class="mu small">(up to ${data.blockSize} parents per block, sent as one email each)</span></h4>
+        ${blocksTable}
+
+        <h4 style="margin:16px 0 8px">Parents</h4>
         ${table(
           [
             ['Parent', (p) => `${esc(p.guardianName || '-')}<br><span class="mu small">${esc(p.students.join(', '))}</span>`],
@@ -191,10 +212,16 @@ boot('announcements', ['admin', 'teacher'], async (main, user) => {
         toast('Message copied.');
       }
 
-      if (button.id === 'mail') {
-        const result = await post(`/announcements/${id}/email`);
+      if (button.id === 'refresh') {
+        dialog.close();
+        return openDelivery(id);
+      }
 
-        toast(`${result.queued} email(s) are being sent. Reopen this window in a minute to see progress.`);
+      if (button.id === 'mail' || button.dataset.batch) {
+        const batch = button.dataset.batch ? Number(button.dataset.batch) : undefined;
+        const result = await post(`/announcements/${id}/email`, batch ? { batch } : {});
+
+        toast(`${result.queued} email(s) are being sent. Tap Refresh in a minute to see progress.`);
       }
     });
   });

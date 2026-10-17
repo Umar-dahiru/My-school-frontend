@@ -1,5 +1,5 @@
 import { boot } from './app.js';
-import { get, put, post } from './api.js';
+import { get, put, post, apiBlob } from './api.js';
 import { logout } from './auth.js';
 import { esc, $, fmt, fmtD, table, confirmBox, toast, safe } from './utils.js';
 import { ic } from './icons.js';
@@ -11,6 +11,8 @@ const ADMIN_ACTIONS = [
   ['teachers', 'Add teacher', 'teachers.html?add=1'],
   ['classes', 'Add class', 'classes.html?add=1'],
   ['assessments', 'Enter scores', 'assessments.html'],
+  ['attendance', 'Attendance', 'attendance.html'],
+  ['exams', 'Exam questions', 'exams.html'],
   ['announcements', 'Post announcement', 'announcements.html?new=1'],
   ['reports', 'Report cards', 'reports.html'],
   ['admins', 'Add admin', 'admins.html?add=1'],
@@ -19,6 +21,8 @@ const ADMIN_ACTIONS = [
 
 const TEACHER_ACTIONS = [
   ['assessments', 'Enter scores', 'assessments.html'],
+  ['attendance', 'Attendance', 'attendance.html'],
+  ['exams', 'Exam questions', 'exams.html'],
   ['announcements', 'Announcements', 'announcements.html'],
   ['students', 'My students', 'students.html'],
   ['reports', 'Report cards', 'reports.html'],
@@ -114,6 +118,9 @@ boot('dashboard', ['admin', 'teacher'], async (main, user) => {
 
     <div class="panel" style="margin-bottom:14px">
       <h3>${ic('zap')} Quick access</h3>
+      ${isAdmin ? `<p style="margin:0 0 14px">
+        <button class="btn" id="srpt" data-ic="download" data-busy="Preparing report...">Download school report (PDF)</button>
+      </p>` : ''}
       <div class="qa-grid">
         ${actions.map(([icon, label, href]) => `<a class="qa" href="${href}">${ic(icon)}<span>${label}</span></a>`).join('')}
       </div>
@@ -180,6 +187,21 @@ boot('dashboard', ['admin', 'teacher'], async (main, user) => {
       </div>` : ''}`;
 
   if (!isAdmin) return;
+
+  // Whole-school summary report for the current session and term
+  $('#srpt').onclick = safe(async () => {
+    const blob = await apiBlob('/school-report/pdf', { year: settings.academicYear, term: settings.currentTerm });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+
+    link.href = url;
+    link.download = `School report - ${settings.currentTerm} ${settings.academicYear}.pdf`.replace(/[\\/:*?"<>|]/g, '-');
+    document.body.append(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  });
 
   $('#sv').onclick = safe(async () => {
     await put('/settings', { ...settings, academicYear: $('#yr').value.trim(), currentTerm: $('#tm').value });

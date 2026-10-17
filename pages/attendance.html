@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ibnu Abbas - Attendance</title>
+<link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="../css/responsive.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .chip { margin: 0; flex-direction: row; cursor: pointer; }
+  .chip input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .chip span { display: inline-flex; align-items: center; justify-content: center; min-width: 46px; height: 42px; padding: 0 12px;
+    border: 1.5px solid var(--bd); border-radius: 12px; font-weight: 700; color: var(--mu); background: var(--card); }
+  .chip input:checked + span { color: #fff; border-color: transparent; }
+  .chip.p input:checked + span { background: #17703a; }
+  .chip.a input:checked + span { background: #b3261e; }
+  .chip.l input:checked + span { background: #c8962e; color: #1a1a1a; }
+  .chip.e input:checked + span { background: #3b82c4; }
+  .chip input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .legend-line { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--mu); margin: 4px 0 12px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tabs .btn.on { background: var(--pr); color: var(--bt); border-color: var(--pr); }
+</style></head>
+<body><script type="module" src="../js/attendance.js"></script></body></html>

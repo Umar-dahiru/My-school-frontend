@@ -11,7 +11,7 @@ export async function api(path,{method='GET',body,params}={}){
  try{res=await fetch(url,{method,headers:{'Content-Type':'application/json',...(token()?{Authorization:'Bearer '+token()}:{})},body:body===undefined?undefined:JSON.stringify(body)})}
  catch{throw new Error('Cannot reach the server. Check that the API is running and API_URL in js/config.js is correct.')}
  const data=await res.json().catch(()=>({}));
- if(res.status===401&&!path.startsWith('/auth/login')){clearSession();location.href='login.html';throw new Error(data.error||'Session expired.')}
+ if(res.status===401&&token()&&!location.pathname.endsWith('login.html')&&!path.startsWith('/auth/login')){clearSession();location.href='login.html';throw new Error(data.error||'Session expired.')}
  if(!res.ok){const d=data.details;throw new Error((data.error||'Request failed.')+(Array.isArray(d)?' '+d.map(x=>`${x.field}: ${x.message}`).join('; '):''))}
  return data;
 }
@@ -39,10 +39,10 @@ export async function apiBlob(path, params) {
   try {
     res = await fetch(url, { headers: token() ? { Authorization: 'Bearer ' + token() } : {} });
   } catch {
-    throw new Error('Network Error, check you internet connection or take screenshot and complain the issue.');
+    throw new Error('Cannot reach the server. Check that the API is running and API_URL in js/config.js is correct.');
   }
 
-  if (res.status === 401) {
+  if (res.status === 401 && token() && !location.pathname.endsWith('login.html')) {
     clearSession();
     location.href = 'login.html';
     throw new Error('Session expired.');
