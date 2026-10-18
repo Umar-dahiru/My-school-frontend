@@ -660,3 +660,18 @@ dd { margin: 0; }
 }
 
 .notice b { color: var(--pr); font-size: 16px; }
+/* ---------- Announcement message formatting (see js/richtext.js) ---------- */
+.rich p { margin: 0 0 10px; line-height: 1.55; }
+.rich h4 { margin: 14px 0 6px; font-size: 15px; color: var(--pr); }
+.rich ul, .rich ol { margin: 0 0 10px; padding-left: 22px; line-height: 1.55; }
+.rich li { margin-bottom: 4px; }
+.rich hr { border: 0; border-top: 1px solid var(--bd); margin: 14px 0; }
+.rich strong { font-weight: 700; }
+.rich .rt { overflow-x: auto; margin: 0 0 10px; border: 1px solid var(--bd); border-radius: 10px; }
+.rich .rt table { width: 100%; }
+.rich .rt th { background: var(--pr); color: var(--bt); white-space: normal; }
+.rich .rt td { white-space: normal; vertical-align: top; }
+.rich .rt tbody tr:nth-child(even) td { background: var(--bg); }
+.rich.preview { margin-top: 10px; padding: 12px 14px; border: 1px dashed var(--bd); border-radius: 10px; background: var(--soft); }
+.rich.preview[hidden] { display: none; }
+code { background: var(--soft); padding: 1px 5px; border-radius: 5px; font-size: 12px; }

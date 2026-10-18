@@ -1,6 +1,8 @@
 import { boot } from './app.js';
-import { get, post, del } from './api.js';
-import { esc, $, fmtD, modal, confirmBox, toast, field, select, safe, table, pager } from './utils.js';
+import { get, post, del, apiUpload, apiBlob } from './api.js';
+import { esc, $, fmtD, modal, confirmBox, toast, field, select, safe, table, pager, debounce } from './utils.js';
+import { renderRich, toWhatsAppText } from './richtext.js';
+import { editorHtml, attachmentsHtml, setupEditor, fmtSize } from './editor.js';
 
 const PAGE_SIZE = 10;
 
@@ -49,7 +51,15 @@ boot('announcements', ['admin', 'teacher'], async (main, user) => {
           ${a.expiresAt ? ` &middot; ends ${fmtD(a.expiresAt)}` : ''}
         </p>
 
-        <p style="white-space:pre-wrap;margin:0 0 10px">${esc(a.body)}</p>
+        <div class="rich" style="margin:0 0 10px">${renderRich(a.body)}</div>
+
+        ${a.attachments?.length ? `
+          <div class="attach-list" style="margin:0 0 10px">
+            ${a.attachments.map((f) => `
+              <button type="button" class="chip" data-a="file" data-id="${a.id}" data-file="${f.id}" data-name="${esc(f.filename)}" title="Download">
+                &#128206; ${esc(f.filename)} <span class="mu small">${fmtSize(f.size)}</span>
+              </button>`).join('')}
+          </div>` : ''}
 
         ${isAdmin ? `
           <div class="bar" style="margin:0">
@@ -78,23 +88,30 @@ boot('announcements', ['admin', 'teacher'], async (main, user) => {
 
   // ---------- New announcement ----------
   function openForm() {
+    const files = []; // images and PDFs chosen for this announcement
+
     const form = modal(
       'New announcement',
       field('Title', 'title') +
         select('Send to', 'audience', AUDIENCES, 'staff') +
-        '<div><label>Message<textarea name="body" rows="6" style="width:100%"></textarea></label></div>' +
+        '<div><div class="msg-label">Message</div>' + editorHtml() +
+        '<textarea name="body" rows="6" style="width:100%" placeholder="Type your message. Use the buttons above for bold, lists, tables and more."></textarea>' +
+        '<div id="preview" class="rich preview" hidden></div>' +
+        attachmentsHtml() + '</div>' +
         `<div id="levelBox" style="display:none">${select('Level', 'level', LEVELS.map((l) => [l, l]))}</div>` +
         `<div id="classBox" style="display:none">${select('Class', 'classId', classes.map((c) => [c.id, c.name]))}</div>` +
         field('Hide after (optional)', 'expiresAt', '', 'date') +
         '<label style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" name="pinned"> Pin to the top</label>' +
         `<div id="emailBox" style="display:none">
           <label style="flex-direction:row;gap:8px;align-items:center">
-            <input type="checkbox" name="sendEmail"> Also email the parents who have an email address
+            <input type="checkbox" name="sendEmail"> Also email the parents who have an email address (files are attached)
           </label>
           <p class="mu small" style="margin:0">WhatsApp links are available after posting.</p>
         </div>`,
       async (data) => {
         const audience = data.audience;
+        const wantsEmail = data.sendEmail === 'on' && audience.startsWith('parents_');
+        const hasFiles = files.length > 0;
 
         const result = await post('/announcements', {
           title: data.title,
@@ -104,13 +121,40 @@ boot('announcements', ['admin', 'teacher'], async (main, user) => {
           classId: audience === 'parents_class' ? data.classId : null,
           pinned: data.pinned === 'on',
           expiresAt: data.expiresAt || null,
-          sendEmail: data.sendEmail === 'on',
+          // With files, the email starts only after they are saved (below).
+          sendEmail: wantsEmail && !hasFiles,
         });
+
+        let queued = null;
+
+        if (hasFiles) {
+          let current = '';
+
+          try {
+            for (const file of files) {
+              current = file.name;
+              await apiUpload(`/announcements/${result.id}/attachments`, file, { name: file.name });
+            }
+          } catch (error) {
+            // Do not leave half an announcement behind: remove it so the form can be sent again.
+            await del('/announcements/' + result.id).catch(() => {});
+            throw new Error(`Could not attach "${current}": ${error.message}`);
+          }
+
+          if (wantsEmail) {
+            try {
+              queued = (await post(`/announcements/${result.id}/email`, {})).queued;
+            } catch (error) {
+              toast(`Posted, but the email was not sent: ${error.message}`, true);
+            }
+          }
+        }
 
         if (result.recipients) {
           const r = result.recipients;
+          const emails = hasFiles && wantsEmail ? (queued ?? 0) : r.emails;
 
-          toast(`Posted for ${r.parents} parent(s). ${r.emails} email(s) queued, ${r.withoutEmail} without an email address.`);
+          toast(`Posted for ${r.parents} parent(s). ${emails} email(s) queued, ${r.withoutEmail} without an email address.`);
         } else {
           toast('Announcement posted.');
         }
@@ -134,6 +178,21 @@ boot('announcements', ['admin', 'teacher'], async (main, user) => {
 
     audienceSelect.onchange = sync;
     sync();
+
+    // Live preview of the formatted message
+    const bodyBox = form.el.querySelector('[name=body]');
+    const preview = $('#preview', form.el);
+
+    const showPreview = () => {
+      const text = bodyBox.value.trim();
+
+      preview.hidden = !text;
+      preview.innerHTML = text ? renderRich(text) : '';
+    };
+
+    bodyBox.addEventListener('input', debounce(showPreview, 200));
+
+    setupEditor(form.el, bodyBox, files);
   }
 
 
@@ -142,7 +201,7 @@ boot('announcements', ['admin', 'teacher'], async (main, user) => {
     const data = await get(`/announcements/${id}/recipients`);
     const { announcement, summary, parents } = data;
 
-    const message = `${announcement.title}\n\n${announcement.body}`;
+    const message = toWhatsAppText(announcement.title, announcement.body);
     const whatsAppLink = (number) => `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
     const groupLink = `https://wa.me/?text=${encodeURIComponent(message)}`;
 
@@ -227,6 +286,21 @@ boot('announcements', ['admin', 'teacher'], async (main, user) => {
   });
 
 
+  // ---------- Download an attached file ----------
+  const downloadFile = safe(async (announcementId, fileId, name) => {
+    const blob = await apiBlob(`/announcements/${announcementId}/attachments/${fileId}`);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+
+    link.href = url;
+    link.download = name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  });
+
+
   // ---------- Buttons ----------
   main.onclick = async (event) => {
     const button = event.target.closest('button');
@@ -240,6 +314,7 @@ boot('announcements', ['admin', 'teacher'], async (main, user) => {
 
     if (button.id === 'new') return openForm();
     if (button.dataset.a === 'delivery') return openDelivery(button.dataset.id);
+    if (button.dataset.a === 'file') return downloadFile(button.dataset.id, button.dataset.file, button.dataset.name);
 
     if (button.dataset.a === 'delete') {
       const sure = await confirmBox('Delete this announcement? Parents who already received it keep their copy.');

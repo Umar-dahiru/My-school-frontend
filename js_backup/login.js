@@ -1,0 +1,59 @@
+import { login, user } from './auth.js';
+import { $, startBusy } from './utils.js';
+import { cachedBrand, fetchBrand, DEFAULT_BRAND } from './brand.js';
+
+
+document.documentElement.dataset.theme = localStorage.getItem('ss_theme') || 'light';
+
+if (user()) location.replace('dashboard.html');
+
+
+// ---------- School name and logo ----------
+function showBrand(brand) {
+  $('#name').textContent = brand.shortName;
+  $('#full').textContent = brand.schoolName;
+  document.title = `${brand.shortName} - Sign in`;
+
+  if (brand.logo) {
+    $('#logo').src = brand.logo;
+    $('#logo').hidden = false;
+  }
+}
+
+showBrand(cachedBrand() || DEFAULT_BRAND);
+fetchBrand().then(showBrand).catch(() => {});
+
+
+// ---------- Sign in ----------
+$('#eye').onclick = () => {
+  const field = $('#pw');
+  const hidden = field.type === 'password';
+
+  field.type = hidden ? 'text' : 'password';
+  $('#eye').textContent = hidden ? 'Hide' : 'Show';
+};
+
+$('#f').onsubmit = async (event) => {
+  event.preventDefault();
+
+  const email = $('#email').value.trim();
+  const password = $('#pw').value;
+
+  $('#e1').textContent = !email ? 'Enter your email.' : !/^\S+@\S+\.\S+$/.test(email) ? 'Enter a valid email address.' : '';
+  $('#e2').textContent = password ? '' : 'Enter your password.';
+  $('#e3').hidden = true;
+
+  if ($('#e1').textContent || $('#e2').textContent) return;
+
+  const done = startBusy(event.target.querySelector('button.wide'), 'Signing in...');
+
+  try {
+    await login(email, password);
+    location.href = 'dashboard.html';
+  } catch (error) {
+    $('#e3').textContent = error.message;
+    $('#e3').hidden = false;
+  } finally {
+    done();
+  }
+};
