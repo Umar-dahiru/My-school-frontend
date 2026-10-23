@@ -16,6 +16,7 @@
  * Anything else is a normal paragraph (line breaks are kept).
  */
 import { esc } from './utils.js';
+import { sanitizeHtml, htmlToText } from './richhtml.js';
 
 export const RICH_HINT =
   'Formatting: <code>## Heading</code> &middot; <code>- item</code> for a list &middot; ' +
@@ -160,4 +161,23 @@ export function toWhatsAppText(title, body) {
   });
 
   return [`*${title}*`, ...parts].join('\n\n');
+}
+
+
+/**
+ * An announcement's message ready to show. Messages written in the visual editor
+ * are HTML (cleaned again here); older ones are text with simple marks.
+ */
+export function renderBody(announcement) {
+  return announcement.bodyFormat === 'html'
+    ? sanitizeHtml(announcement.body)
+    : renderRich(announcement.body);
+}
+
+
+/** The same message as text for WhatsApp and "Copy message". */
+export function whatsAppText(announcement) {
+  return announcement.bodyFormat === 'html'
+    ? `*${announcement.title}*\n\n${htmlToText(announcement.body, { whatsapp: true })}`
+    : toWhatsAppText(announcement.title, announcement.body);
 }

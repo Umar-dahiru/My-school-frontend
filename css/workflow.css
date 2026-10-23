@@ -1,0 +1,71 @@
+/* Results workflow, attendance requests, needs-attention strip and promotion advice.
+   Loaded by the pages that use them. */
+
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.tabs .btn.on { background: var(--pr); color: var(--bt); border-color: var(--pr); }
+
+.tag.warn { background: #c8620a22; color: #a35200; }
+.tag.info { background: #1a56db1f; color: #1a56db; }
+.tag.muted { background: var(--bd); color: var(--mu); }
+[data-theme=dark] .tag.warn { color: #f0a860; }
+[data-theme=dark] .tag.info { color: #8fb0ff; }
+
+.banner {
+  border: 1px solid var(--bd);
+  border-left: 4px solid var(--pr);
+  background: var(--soft);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+
+.banner p { margin: 0 0 6px; }
+.banner p:last-child { margin-bottom: 0; }
+.banner.warn { border-left-color: #c8620a; background: #c8620a14; }
+.banner.bad { border-left-color: var(--dn); background: #b3261e12; }
+.banner.ok { border-left-color: var(--ok); background: #17703a14; }
+.banner .bar { margin: 8px 0 0; }
+
+.progress-line { display: flex; flex-direction: column; gap: 4px; min-width: 90px; }
+.progress { height: 7px; background: var(--bd); border-radius: 99px; overflow: hidden; }
+.progress i { display: block; height: 100%; background: var(--pr); }
+
+.sumcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.sumcards div { background: var(--card); border: 1px solid var(--bd); border-radius: 12px; padding: 10px 12px; }
+.sumcards b { display: block; font-size: 22px; line-height: 1.1; }
+.sumcards span { font-size: 12.5px; color: var(--mu); }
+
+/* "Needs attention" strip */
+.attention { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+
+.attention a {
+  display: block;
+  padding: 12px 14px;
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--tx);
+  text-decoration: none;
+}
+
+.attention a b { display: block; font-size: 24px; line-height: 1.1; }
+.attention a span { font-size: 13px; color: var(--mu); }
+.attention a.alert { border-color: #c8620a; background: #c8620a10; }
+.attention a:hover { border-color: var(--pr); }
+
+/* Promotion advice */
+.rec-promote { background: #17703a22; color: var(--ok); }
+.rec-review { background: #c8620a22; color: #a35200; }
+.rec-repeat { background: #b3261e22; color: var(--dn); }
+.rec-no_data { background: var(--bd); color: var(--mu); }
+[data-theme=dark] .rec-review { color: #f0a860; }
+
+/* Score sheet */
+.sc input[disabled] { opacity: .75; cursor: not-allowed; }
+.sc tr.incomplete td:first-child { box-shadow: inset 3px 0 0 #c8620a; }
+.sheet-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+.nowrap { white-space: nowrap; }
+.diff { font-variant-numeric: tabular-nums; }
+.diff .was { color: var(--mu); text-decoration: line-through; }
+.fieldset-plain { border: 0; padding: 0; margin: 0; min-width: 0; }

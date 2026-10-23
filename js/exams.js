@@ -1,6 +1,7 @@
 import { boot } from './app.js';
 import { get, post, put, del, apiBlob } from './api.js';
 import { esc, $, fmtD, toast, safe, confirmBox, table, field, select, TERMS, years } from './utils.js';
+import { saveBlob } from './workflow.js';
 
 
 const OPTION_KEYS = [['A', 'optionA'], ['B', 'optionB'], ['C', 'optionC'], ['D', 'optionD']];
@@ -48,6 +49,7 @@ boot('exams', ['admin', 'teacher'], async (main, user) => {
       <div class="bar">
         <h2>Exam questions</h2>
         <span class="sp"></span>
+        ${isAdmin ? '<button class="btn ghost" id="zipAll" data-ic="download" data-busy="Building ZIP...">Download submitted papers (ZIP)</button>' : ''}
         <button class="btn" id="new" data-ic="plus">New exam paper</button>
       </div>
 
@@ -61,6 +63,18 @@ boot('exams', ['admin', 'teacher'], async (main, user) => {
       <div id="list"></div>`;
 
     $('#new').onclick = () => openEditor(null);
+
+    if (isAdmin) {
+      $('#zipAll').onclick = safe(async () => {
+        if (!$('#ft').value) return toast('Choose a term first (not "All terms").', true);
+
+        const params = { year: $('#fy').value, term: $('#ft').value, ...($('#answers').checked ? { answers: 1 } : {}) };
+        const blob = await apiBlob('/exams/zip', params);
+
+        saveBlob(blob, `Exam papers - ${params.term} - ${params.year}.zip`);
+        toast('ZIP downloaded.');
+      });
+    }
 
     for (const id of ['fy', 'ft', 'fs']) $('#' + id).onchange = loadList;
 

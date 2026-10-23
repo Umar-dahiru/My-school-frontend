@@ -1,6 +1,7 @@
 import { boot } from './app.js';
-import { get, put } from './api.js';
-import { esc, $, $$, toast, safe, table, xlsx, modal } from './utils.js';
+import { get, put, post, patch } from './api.js';
+import { esc, $, $$, toast, safe, table, xlsx, modal, select } from './utils.js';
+import { when } from './workflow.js';
 
 
 const STATUSES = [
@@ -23,10 +24,12 @@ const TO_LETTER = { present: 'P', absent: 'A', late: 'L', excused: 'E' };
 const todayText = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, local time
 
 
-boot('attendance', ['admin', 'teacher'], async (main) => {
+boot('attendance', ['admin', 'teacher'], async (main, user) => {
+  const isAdmin = user.role === 'admin';
   const classes = (await get('/attendance/classes')).data;
   let tab = 'take';
   let rows = []; // students in the sheet on screen
+  let lock = { locked: false }; // is this date locked for the teacher?
 
   const classOptions = (selectedId = '') =>
     '<option value="">Select class</option>' +
@@ -39,6 +42,7 @@ boot('attendance', ['admin', 'teacher'], async (main) => {
     <div class="tabs">
       <button class="btn ghost on" id="tabTake">Take attendance</button>
       <button class="btn ghost" id="tabSummary">Summary</button>
+      <button class="btn ghost" id="tabReq">${isAdmin ? 'Edit requests' : 'My edit requests'}</button>
     </div>
     <div id="view"></div>`;
 
@@ -82,7 +86,10 @@ boot('attendance', ['admin', 'teacher'], async (main) => {
       return;
     }
 
-    rows = (await get('/attendance/sheet', { classId, date })).data;
+    const result = await get('/attendance/sheet', { classId, date });
+
+    rows = result.data;
+    lock = result;
 
     if (rows.length === 0) {
       $('#sheet').innerHTML = '<div class="empty">This class has no active students.</div>';
@@ -90,6 +97,8 @@ boot('attendance', ['admin', 'teacher'], async (main) => {
     }
 
     $('#sheet').innerHTML = `
+      ${lockBanner(lock)}
+      <fieldset class="fieldset-plain"${lock.locked ? ' disabled' : ''}>
       <div class="bar">
         <button class="btn ghost" id="allPresent" data-ic="plus">Mark all present</button>
         <button class="btn ghost" id="tpl" data-ic="download">Download Excel template</button>
@@ -117,10 +126,97 @@ boot('attendance', ['admin', 'teacher'], async (main) => {
         rows
       )}
 
-      <p><button class="btn" id="saveAtt" data-ic="save" data-busy="Saving attendance...">Save attendance</button></p>`;
+      <p><button class="btn" id="saveAtt" data-ic="save" data-busy="Saving attendance...">Save attendance</button></p>
+      </fieldset>`;
 
     counts();
   });
+
+
+  // ---------- Locked dates and permission requests ----------
+  function lockBanner(info) {
+    if (info.permission) {
+      return `<div class="banner ok"><p><b>Permission granted.</b> You can change this date until ${esc(when(info.request.expiresAt))}.</p></div>`;
+    }
+
+    if (!info.locked) return '';
+
+    const request = info.request;
+    const intro = `<p><b>This date is locked.</b> Teachers can take or change attendance for today and the last ${info.editDays} day(s). Older dates need an administrator's permission.</p>`;
+
+    if (request && request.status === 'pending') {
+      return `<div class="banner warn">${intro}<p>Your request is waiting for an administrator.</p></div>`;
+    }
+
+    if (request && request.status === 'rejected') {
+      return `<div class="banner bad">${intro}<p>Your last request was rejected${request.decisionNote ? `: ${esc(request.decisionNote)}` : ''}.</p>
+        <button class="btn ghost" id="reqEdit">Request again</button></div>`;
+    }
+
+    return `<div class="banner warn">${intro}
+      ${request && request.status === 'approved' ? '<p>Your earlier permission has expired.</p>' : ''}
+      <button class="btn" id="reqEdit">Request permission to edit</button></div>`;
+  }
+
+  function askPermission() {
+    const classId = $('#cls').value;
+    const date = $('#day').value;
+
+    modal(
+      'Request permission to edit',
+      `<div><p class="mu small">${esc(selectedText('cls'))}, ${esc(date)}. An administrator will review your request. If approved, you can edit this date for a limited time.</p>
+        <label>Why does this date need to be changed?<textarea name="reason" rows="3" style="width:100%"></textarea></label></div>`,
+      async (data) => {
+        await post('/attendance/requests', { classId, date, reason: data.reason || '' });
+        toast('Request sent. An administrator will review it.');
+        loadSheet();
+      },
+      { ok: 'Send request' }
+    );
+  }
+
+  const REQUEST_TAG = { pending: 'warn', approved: 'ok', rejected: 'no' };
+
+  const showRequests = safe(async () => {
+    const { data } = await get('/attendance/requests');
+
+    $('#view').innerHTML = `
+      <p class="mu small">${isAdmin
+        ? `Teachers can change attendance for today and the previous days set in Settings. Older dates need your approval, which lasts for the time you choose.`
+        : 'Requests you sent for dates that are locked.'}</p>
+      ${table(
+        [
+          ['Date', (r) => esc(r.date)],
+          ['Class', (r) => esc(r.className)],
+          ...(isAdmin ? [['Teacher', (r) => esc(r.requestedByName)]] : []),
+          ['Reason', (r) => esc(r.reason)],
+          ['Status', (r) => `<span class="tag ${REQUEST_TAG[r.status]}">${esc(r.status)}</span>${r.decidedByName ? `<br><span class="mu small">${esc(r.decidedByName)}${r.status === 'approved' && r.expiresAt ? `, until ${esc(when(r.expiresAt))}` : ''}${r.decisionNote ? `: ${esc(r.decisionNote)}` : ''}</span>` : ''}`],
+          ...(isAdmin ? [['', (r) => (r.status === 'pending'
+            ? `<button class="btn sm" data-decide="approve" data-id="${r.id}">Approve</button> <button class="btn ghost sm" data-decide="reject" data-id="${r.id}">Reject</button>`
+            : '')]] : []),
+        ],
+        data,
+        'There are no requests.'
+      )}`;
+  });
+
+  function decide(id, decision) {
+    const approving = decision === 'approve';
+
+    modal(
+      approving ? 'Approve this request' : 'Reject this request',
+      `<div>
+        ${approving ? select('How long can the teacher edit it?', 'hours', [[24, '24 hours'], [48, '2 days'], [72, '3 days'], [168, '1 week']]) : ''}
+        <label>Note (optional)<textarea name="note" rows="2" style="width:100%"></textarea></label>
+      </div>`,
+      async (data) => {
+        await patch(`/attendance/requests/${id}`, { decision, note: data.note || '', ...(approving ? { hours: Number(data.hours) } : {}) });
+        toast(approving ? 'Request approved.' : 'Request rejected.');
+        showRequests();
+      },
+      { ok: approving ? 'Approve' : 'Reject' }
+    );
+  }
 
 
   // ---------- Excel template: download ----------
@@ -311,9 +407,11 @@ boot('attendance', ['admin', 'teacher'], async (main) => {
     tab = name;
     $('#tabTake').classList.toggle('on', tab === 'take');
     $('#tabSummary').classList.toggle('on', tab === 'summary');
+    $('#tabReq').classList.toggle('on', tab === 'requests');
 
     if (tab === 'take') showTake();
-    else showSummary();
+    else if (tab === 'summary') showSummary();
+    else showRequests();
   }
 
   main.onchange = safe(async (event) => {
@@ -330,9 +428,13 @@ boot('attendance', ['admin', 'teacher'], async (main) => {
 
     if (!button) return;
 
+    if (button.dataset.decide) return decide(button.dataset.id, button.dataset.decide);
+
     switch (button.id) {
       case 'tabTake': return setTab('take');
       case 'tabSummary': return setTab('summary');
+      case 'tabReq': return setTab('requests');
+      case 'reqEdit': return askPermission();
       case 'allPresent':
         $$('#sheet input[type=radio][value=present]').forEach((radio) => { radio.checked = true; });
         return counts();
@@ -345,5 +447,5 @@ boot('attendance', ['admin', 'teacher'], async (main) => {
     }
   });
 
-  setTab('take');
+  setTab(new URLSearchParams(location.search).get('tab') === 'requests' ? 'requests' : 'take');
 });

@@ -39,6 +39,28 @@ function chartCard(title, icon, body, wide = false) {
 }
 
 
+// A short list of things an administrator should look at (only shows what needs attention).
+function attentionStrip(attention) {
+  if (!attention) return '';
+
+  const items = [
+    [attention.pendingApprovals, 'Results awaiting approval', 'review.html?tab=pending'],
+    [attention.awaitingCompletion, 'Score sheets not submitted', 'review.html'],
+    [attention.pendingAttendanceRequests, 'Attendance edit requests', 'attendance.html?tab=requests'],
+    [attention.classesWithoutTeachers, 'Classes without teachers', 'overview.html'],
+    [attention.subjectsWithoutTeachers, 'Subjects without teachers', 'overview.html'],
+  ].filter(([count]) => count > 0);
+
+  if (items.length === 0) return '';
+
+  return `
+    <h3 style="margin:0 0 8px">Needs attention</h3>
+    <div class="attention">
+      ${items.map(([count, label, href]) => `<a class="alert" href="${href}"><b>${count}</b><span>${label}</span></a>`).join('')}
+    </div>`;
+}
+
+
 boot('dashboard', ['admin', 'teacher'], async (main, user) => {
   const isAdmin = user.role === 'admin';
 
@@ -107,6 +129,8 @@ boot('dashboard', ['admin', 'teacher'], async (main, user) => {
       <span class="sp"></span>
       <span class="mu">${esc(settings.academicYear)} &middot; ${esc(settings.currentTerm)}</span>
     </div>
+
+    ${attentionStrip(data.attention)}
 
     <div class="cards">
       ${cards.map(([icon, label, value]) => `

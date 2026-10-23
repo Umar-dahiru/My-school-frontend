@@ -1,7 +1,7 @@
 import { boot } from './app.js';
 import { get, post, del, apiUpload, apiBlob } from './api.js';
-import { esc, $, fmtD, modal, confirmBox, toast, field, select, safe, table, pager, debounce } from './utils.js';
-import { renderRich, toWhatsAppText } from './richtext.js';
+import { esc, $, fmtD, modal, confirmBox, toast, field, select, safe, table, pager } from './utils.js';
+import { renderBody, whatsAppText } from './richtext.js';
 import { editorHtml, attachmentsHtml, setupEditor, fmtSize } from './editor.js';
 
 const PAGE_SIZE = 10;
@@ -51,7 +51,7 @@ boot('announcements', ['admin', 'teacher'], async (main, user) => {
           ${a.expiresAt ? ` &middot; ends ${fmtD(a.expiresAt)}` : ''}
         </p>
 
-        <div class="rich" style="margin:0 0 10px">${renderRich(a.body)}</div>
+        <div class="rich" style="margin:0 0 10px">${renderBody(a)}</div>
 
         ${a.attachments?.length ? `
           <div class="attach-list" style="margin:0 0 10px">
@@ -89,15 +89,13 @@ boot('announcements', ['admin', 'teacher'], async (main, user) => {
   // ---------- New announcement ----------
   function openForm() {
     const files = []; // images and PDFs chosen for this announcement
+    let editor = null; // the visual message editor, set up below
 
     const form = modal(
       'New announcement',
       field('Title', 'title') +
         select('Send to', 'audience', AUDIENCES, 'staff') +
-        '<div><div class="msg-label">Message</div>' + editorHtml() +
-        '<textarea name="body" rows="6" style="width:100%" placeholder="Type your message. Use the buttons above for bold, lists, tables and more."></textarea>' +
-        '<div id="preview" class="rich preview" hidden></div>' +
-        attachmentsHtml() + '</div>' +
+        '<div><div class="msg-label">Message</div>' + editorHtml() + attachmentsHtml() + '</div>' +
         `<div id="levelBox" style="display:none">${select('Level', 'level', LEVELS.map((l) => [l, l]))}</div>` +
         `<div id="classBox" style="display:none">${select('Class', 'classId', classes.map((c) => [c.id, c.name]))}</div>` +
         field('Hide after (optional)', 'expiresAt', '', 'date') +
@@ -109,13 +107,18 @@ boot('announcements', ['admin', 'teacher'], async (main, user) => {
           <p class="mu small" style="margin:0">WhatsApp links are available after posting.</p>
         </div>`,
       async (data) => {
+        if (editor.isEmpty()) {
+          throw new Error('Write a message first.');
+        }
+
         const audience = data.audience;
         const wantsEmail = data.sendEmail === 'on' && audience.startsWith('parents_');
         const hasFiles = files.length > 0;
 
         const result = await post('/announcements', {
           title: data.title,
-          body: data.body,
+          body: editor.getHtml(),
+          bodyFormat: 'html',
           audience,
           level: audience === 'parents_level' ? data.level : null,
           classId: audience === 'parents_class' ? data.classId : null,
@@ -179,20 +182,7 @@ boot('announcements', ['admin', 'teacher'], async (main, user) => {
     audienceSelect.onchange = sync;
     sync();
 
-    // Live preview of the formatted message
-    const bodyBox = form.el.querySelector('[name=body]');
-    const preview = $('#preview', form.el);
-
-    const showPreview = () => {
-      const text = bodyBox.value.trim();
-
-      preview.hidden = !text;
-      preview.innerHTML = text ? renderRich(text) : '';
-    };
-
-    bodyBox.addEventListener('input', debounce(showPreview, 200));
-
-    setupEditor(form.el, bodyBox, files);
+    editor = setupEditor(form.el, files);
   }
 
 
@@ -201,7 +191,7 @@ boot('announcements', ['admin', 'teacher'], async (main, user) => {
     const data = await get(`/announcements/${id}/recipients`);
     const { announcement, summary, parents } = data;
 
-    const message = toWhatsAppText(announcement.title, announcement.body);
+    const message = whatsAppText(announcement);
     const whatsAppLink = (number) => `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
     const groupLink = `https://wa.me/?text=${encodeURIComponent(message)}`;
 
