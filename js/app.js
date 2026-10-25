@@ -11,6 +11,7 @@ const ALL = ['admin', 'teacher'];
 const NAV = [
   ['dashboard', 'Dashboard', ALL],
   ['announcements', 'Announcements', ALL],
+  ['sms', 'SMS', ['admin']],
   ['students', 'Students', ALL],
   ['teachers', 'Teachers', ['admin']],
   ['classes', 'Classes', ['admin']],

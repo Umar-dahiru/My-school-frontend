@@ -12,7 +12,7 @@ import { esc, toast } from './utils.js';
 import { sanitizeHtml, visibleText } from './richhtml.js';
 
 export const MAX_FILES = 3;
-export const MAX_FILE_BYTES = 5 * 1024 * 1024;
+export const MAX_FILE_BYTES = 4 * 1024 * 1024;
 export const FILE_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 
 export const fmtSize = (bytes) => (bytes >= 1048576
@@ -514,6 +514,9 @@ export function setupEditor(root, files) {
   refresh();
 
   return {
+    /** Put a saved message back into the box (used when the recipients are changed). */
+    setHtml: (html) => { area.innerHTML = sanitizeHtml(html); refresh(); },
+
     /** The finished message as clean HTML. */
     getHtml: () => sanitizeHtml(area.innerHTML),
     isEmpty: () => visibleText(sanitizeHtml(area.innerHTML)) === '',

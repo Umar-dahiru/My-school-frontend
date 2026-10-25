@@ -134,3 +134,46 @@
 button.chip { cursor: pointer; }
 button.chip:hover { border-color: var(--pr); }
 .chip button { border: 0; background: transparent; color: var(--dn); font-size: 18px; line-height: 1; cursor: pointer; padding: 0 2px; }
+
+
+/* ---------- Choosing how an announcement is sent ---------- */
+.chans { display: grid; gap: 8px; }
+
+.chan {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1.5px solid var(--bd);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--tx);
+  font-size: 14px;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.chan input[type=checkbox] { margin-top: 3px; flex: none; }
+.chan .chan-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.chan .chan-body b { font-size: 15px; }
+.chan:has(input:checked) { border-color: var(--pr); background: var(--soft); }
+.chan.off { opacity: .6; cursor: not-allowed; }
+.chan.locked { cursor: default; border-style: dashed; background: var(--bg); }
+
+.to-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  background: var(--soft);
+}
+
+.chan-box { margin: 12px 0; padding: 12px 14px; border: 1px solid var(--bd); border-radius: 12px; }
+.chan-box h4 { margin: 0 0 6px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.chan-box p { margin: 6px 0; }
