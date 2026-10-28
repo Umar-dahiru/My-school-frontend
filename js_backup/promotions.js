@@ -99,11 +99,24 @@ boot('promotions', ['admin'], async (main) => {
       controls = select('Promote to', 'to', targets, defaultId);
     }
 
+    // Students recommended to repeat, or who need a closer look, start unticked.
+    const needsDecision = (s) => s.recommendation === 'repeat' || s.recommendation === 'review';
+
+    const ADVICE = {
+      promote: isExit ? 'Pass' : 'Promote',
+      review: 'Review',
+      repeat: isExit ? 'Below pass mark' : 'Consider repeating',
+      no_data: 'No results',
+    };
+
     const columns = [
-      ['', (s) => `<input type="checkbox" data-id="${s.id}" checked aria-label="Select ${esc(s.name)}">`],
+      ['', (s) => `<input type="checkbox" data-id="${s.id}" data-rec="${s.recommendation}"${needsDecision(s) ? '' : ' checked'} aria-label="Select ${esc(s.name)}">`],
       ['Admission no.', (s) => esc(s.admissionNo)],
       ['Name', (s) => esc(s.name)],
       ['Gender', (s) => esc(s.gender)],
+      ['Average', (s) => (s.average == null ? '-' : s.average)],
+      ['Attendance', (s) => (s.attendanceRate == null ? '-' : `${s.attendanceRate}%`)],
+      ['Advice', (s) => `<span class="tag rec-${s.recommendation}" title="${esc(s.reasons.join('. '))}">${ADVICE[s.recommendation]}</span>`],
     ];
 
     if (isExit) {
@@ -115,7 +128,14 @@ boot('promotions', ['admin'], async (main) => {
         <h3>${heading} (${info.students.length} active students)</h3>
         ${controls}
 
+        <p class="mu small" style="margin:0 0 8px">
+          Advice uses the ${esc(info.rule.year)} session average${info.rule.approvedOnly ? ' of approved results' : ''}.
+          Pass mark ${info.rule.passMark}${info.rule.minAttendance > 0 ? `, attendance at least ${info.rule.minAttendance}%` : ''}.
+          It is only a suggestion: tick or untick anyone. Tap a badge to see the reason. (Change the rule in Settings.)
+        </p>
+
         <div class="bar">
+          <button class="btn ghost sm" id="rec">Select recommended</button>
           <button class="btn ghost sm" id="all">Select all</button>
           <button class="btn ghost sm" id="none">Clear</button>
           <span class="mu small" id="count"></span>
@@ -191,8 +211,10 @@ boot('promotions', ['admin'], async (main) => {
 
     if (!button) return;
 
-    if (button.id === 'all' || button.id === 'none') {
-      $$('input[data-id]').forEach((box) => { box.checked = button.id === 'all'; });
+    if (button.id === 'all' || button.id === 'none' || button.id === 'rec') {
+      $$('input[data-id]').forEach((box) => {
+        box.checked = button.id === 'all' || (button.id === 'rec' && box.dataset.rec === 'promote');
+      });
       updateCount();
       return;
     }

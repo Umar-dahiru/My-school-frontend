@@ -1,9 +1,12 @@
 import { boot } from './app.js';
 import { get, apiBlob } from './api.js';
 import { esc, $, toast, TERMS, years, safe, table } from './utils.js';
+import { saveBlob } from './workflow.js';
+import { setupReportSettings } from './reportsettings.js';
 
 
-boot('reports', ['admin', 'teacher'], async (main) => {
+boot('reports', ['admin', 'teacher'], async (main, user) => {
+  const isAdmin = user.role === 'admin';
   const [settings, classes] = await Promise.all([get('/settings'), get('/classes')]);
 
   // The last PDF we fetched, so Print and Download do not ask the server again.
@@ -26,12 +29,17 @@ boot('reports', ['admin', 'teacher'], async (main) => {
       <select id="s" aria-label="Student"><option value="">Whole class</option></select>
     </div>
 
+    ${isAdmin ? '<div id="rs"></div>' : ''}
+
     <div class="bar">
       <button class="btn" id="pv" data-ic="eye" data-busy="Preparing...">Preview</button>
       <button class="btn ghost" id="pr" data-ic="printer" data-busy="Preparing...">Print</button>
       <button class="btn ghost" id="dl" data-ic="download" data-busy="Preparing PDF...">Download PDF</button>
       <button class="btn ghost" id="rv" data-ic="alert" data-busy="Checking...">Check missing scores</button>
+      <button class="btn ghost" id="zip" data-ic="download" data-busy="Building ZIP...">Download class ZIP</button>
+      ${isAdmin ? '<button class="btn ghost" id="zipAll" data-ic="download" data-busy="Building ZIP (this can take a minute)...">ZIP for all classes</button>' : ''}
     </div>
+    <p class="mu small" style="margin-top:-4px">A ZIP holds one PDF per student. When approval is on in Settings, only approved results are printed.</p>
 
     <div id="rev"></div>
     <div id="pdfbox"></div>`;
@@ -102,6 +110,14 @@ boot('reports', ['admin', 'teacher'], async (main) => {
   $('#c').onchange = loadStudents;
   $('#y').onchange = loadStudents;
 
+  // Administrators also set the report card header, dates, fees and signatures here.
+  if (isAdmin) {
+    const reloadSettings = setupReportSettings($('#rs'), () => ({ year: $('#y').value, term: $('#t').value }));
+
+    $('#y').addEventListener('change', reloadSettings);
+    $('#t').addEventListener('change', reloadSettings);
+  }
+
 
   $('#pv').onclick = safe(async () => {
     const pdf = await loadPdf();
@@ -154,6 +170,28 @@ boot('reports', ['admin', 'teacher'], async (main) => {
     link.click();
     link.remove();
   });
+
+
+  // ZIP of report cards: one PDF per student
+  $('#zip').onclick = safe(async () => {
+    const classId = $('#c').value;
+
+    if (!classId) return toast('Select a class first.', true);
+
+    const blob = await apiBlob(`/reports/class/${classId}/zip`, { year: $('#y').value, term: $('#t').value });
+
+    saveBlob(blob, `Report cards - ${optionText('c')} - ${$('#t').value} - ${$('#y').value}.zip`);
+    toast('ZIP downloaded.');
+  });
+
+  if (isAdmin) {
+    $('#zipAll').onclick = safe(async () => {
+      const blob = await apiBlob('/reports/school/zip', { year: $('#y').value, term: $('#t').value });
+
+      saveBlob(blob, `Report cards - all classes - ${$('#t').value} - ${$('#y').value}.zip`);
+      toast('ZIP downloaded.');
+    });
+  }
 
 
   // Missing-score review (uses the JSON report, not the PDF).

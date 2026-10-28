@@ -2,6 +2,7 @@ import { boot } from './app.js';
 import { get, apiBlob } from './api.js';
 import { esc, $, toast, TERMS, years, safe, table } from './utils.js';
 import { saveBlob } from './workflow.js';
+import { setupReportSettings } from './reportsettings.js';
 
 
 boot('reports', ['admin', 'teacher'], async (main, user) => {
@@ -27,6 +28,8 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
       </select>
       <select id="s" aria-label="Student"><option value="">Whole class</option></select>
     </div>
+
+    ${isAdmin ? '<div id="rs"></div>' : ''}
 
     <div class="bar">
       <button class="btn" id="pv" data-ic="eye" data-busy="Preparing...">Preview</button>
@@ -106,6 +109,14 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
 
   $('#c').onchange = loadStudents;
   $('#y').onchange = loadStudents;
+
+  // Administrators also set the report card header, dates, fees and signatures here.
+  if (isAdmin) {
+    const reloadSettings = setupReportSettings($('#rs'), () => ({ year: $('#y').value, term: $('#t').value }));
+
+    $('#y').addEventListener('change', reloadSettings);
+    $('#t').addEventListener('change', reloadSettings);
+  }
 
 
   $('#pv').onclick = safe(async () => {

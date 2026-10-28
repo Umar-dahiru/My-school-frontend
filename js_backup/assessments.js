@@ -1,6 +1,7 @@
 import { boot } from './app.js';
-import { get, put } from './api.js';
-import { esc, $, $$, toast, grade, MAX, TERMS, years, table, pager, fmt, safe, modal, xlsx } from './utils.js';
+import { get, put, post } from './api.js';
+import { esc, $, $$, toast, grade, MAX, TERMS, years, table, pager, fmt, safe, modal, xlsx, confirmBox, field } from './utils.js';
+import { statusTag, progress, when } from './workflow.js';
 
 
 const FIELDS = Object.keys(MAX); // ca1, ca2, ca3, exam
@@ -17,7 +18,11 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
 
   let browsing = false;
   let page = 1;
-  let sheetRows = []; // students shown in the current score sheet
+  let sheetRows = [];      // students shown in the current score sheet
+  let sheetInfo = null;    // where this sheet stands: draft, submitted, approved ...
+  let correcting = false;  // admin is correcting an approved or submitted sheet
+
+  const submitLabel = isAdmin || !settings.requireApproval ? 'Submit results' : 'Submit for approval';
 
 
   // ---------- Helpers ----------
@@ -36,12 +41,18 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
     return (await get('/subjects', { level, status: 'active' })).data;
   }
 
+  async function loadSubjects() {
+    const subjects = $('#c').value ? await subjectsFor($('#c').value) : [];
+
+    $('#s').innerHTML = options([['', 'Select subject'], ...subjects.map((s) => [s.id, s.name])]);
+  }
+
 
   main.innerHTML = `
     <div class="bar">
       <h2>Assessments</h2>
       <span class="sp"></span>
-      ${isAdmin ? '<button class="btn ghost" id="mode">Browse all records</button>' : ''}
+      ${isAdmin ? '<a class="btn ghost" href="review.html" data-ic="assessments">Results review</a><button class="btn ghost" id="mode">Browse all records</button>' : ''}
     </div>
 
     <div class="filters">
@@ -52,6 +63,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
       <select id="tc" aria-label="Teacher" hidden><option value="">All teachers</option>${options(teachers.map((t) => [t.id, t.name]))}</select>
     </div>
 
+    <div id="mine"></div>
     <div id="sheet"></div>`;
 
 
@@ -68,11 +80,68 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
     });
 
     const total = values.reduce((sum, v) => sum + (Number(v) || 0), 0);
-    const result = hasAny ? grade(total) : { g: '', remark: '' };
+    const complete = values.every((v) => v !== '');
+    const result = complete ? grade(total) : { g: '', remark: '' };
 
-    row.querySelector('.tot').textContent = hasAny ? total : '';
+    row.querySelector('.tot').textContent = complete ? total : '';
     row.querySelector('.gr').textContent = result.g;
     row.querySelector('.rm').textContent = result.remark;
+    row.classList.toggle('incomplete', !complete);
+    row.dataset.any = hasAny ? '1' : '';
+  }
+
+  function updateCount() {
+    const rows = $$('#sheet tbody tr');
+    const done = rows.filter((row) => !row.classList.contains('incomplete')).length;
+    const label = $('#count');
+
+    if (label) label.textContent = `${done} of ${rows.length} students complete`;
+  }
+
+
+  // ---------- Where this sheet stands ----------
+  function statusBanner(sheet) {
+    const submitted = sheet.submittedAt ? ` on ${esc(when(sheet.submittedAt))}` : '';
+    const reviewed = sheet.reviewedAt ? ` on ${esc(when(sheet.reviewedAt))}` : '';
+
+    if (correcting) {
+      return `<div class="banner bad">
+        <p><b>Correction mode.</b> Change the scores that are wrong, then press <b>Save correction</b>. You will be asked for a reason, and every change is recorded (old score, new score, who and why).</p>
+      </div>`;
+    }
+
+    switch (sheet.status) {
+      case 'draft':
+        return `<div class="banner"><p><b>Draft.</b> Your scores are saved but not submitted yet. Nothing reaches report cards until you submit. Blank boxes are fine in a draft.</p></div>`;
+
+      case 'returned':
+        return `<div class="banner warn">
+          <p><b>Returned for correction.</b>${sheet.reviewNote ? ` Note: ${esc(sheet.reviewNote)}` : ''}</p>
+          <p>Fix the scores, then submit again.</p>
+        </div>`;
+
+      case 'submitted':
+        return `<div class="banner warn">
+          <p><b>Submitted${submitted}.</b> These scores are locked while they wait for approval.</p>
+          ${isAdmin ? `<div class="bar">
+            <button class="btn" id="approve" data-ic="save" data-busy="Approving...">Approve</button>
+            <button class="btn ghost" id="returnSheet">Return to teacher</button>
+            <button class="btn ghost" id="correct">Correct scores</button>
+          </div>` : '<p>An administrator will review them. You can change them only if they are returned to you.</p>'}
+        </div>`;
+
+      case 'approved':
+        return `<div class="banner ok">
+          <p><b>Approved${reviewed}.</b> These results are final and appear on report cards.</p>
+          ${isAdmin ? `<div class="bar">
+            <button class="btn ghost" id="correct">Correct scores</button>
+            <button class="btn ghost" id="returnSheet">Return to teacher</button>
+          </div>` : '<p>They are locked. Ask an administrator if something must be corrected.</p>'}
+        </div>`;
+
+      default:
+        return '';
+    }
   }
 
 
@@ -83,6 +152,8 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
 
     // Browse mode (admin): read-only list of everything saved
     if (browsing) {
+      $('#mine').innerHTML = '';
+
       const result = await get('/assessments', { ...pick, year: pick.year, term: pick.term, teacherId: $('#tc').value, page, limit: 20 });
 
       box.innerHTML =
@@ -94,6 +165,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
             ['Teacher', (a) => esc(a.teacherName || '-')],
             ['CA1', (a) => a.ca1], ['CA2', (a) => a.ca2], ['CA3', (a) => a.ca3], ['Exam', (a) => a.exam],
             ['Total', (a) => a.total], ['Grade', (a) => a.grade],
+            ['Status', (a) => (a.sheetStatus ? statusTag(a.sheetStatus) : '-')],
             ['Updated', (a) => fmt(a.updatedAt)],
           ],
           result.data,
@@ -103,26 +175,34 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
       return;
     }
 
+    loadMine();
+
     if (!pick.classId || !pick.subjectId) {
       box.innerHTML = '<div class="empty">Choose a class and subject to enter scores.</div>';
       return;
     }
 
-    const { data } = await get('/assessments/sheet', pick);
+    const { data, sheet } = await get('/assessments/sheet', pick);
 
     sheetRows = data;
+    sheetInfo = sheet || { status: 'not_started', canEdit: true };
 
     if (data.length === 0) {
       box.innerHTML = '<div class="empty">This class has no active students.</div>';
       return;
     }
 
+    const open = sheetInfo.canEdit && !correcting;       // normal entry: draft and submit
+    const editable = open || (isAdmin && correcting);    // boxes can be typed in
+
     box.innerHTML = `
-      <div class="bar">
+      ${statusBanner(sheetInfo)}
+
+      ${editable ? `<div class="bar">
         <button class="btn ghost" id="tpl" data-ic="download">Download Excel template</button>
         <button class="btn ghost" id="upl" data-ic="upload">Upload filled template</button>
         <input type="file" id="file" accept=".xlsx,.xls,.csv" hidden>
-      </div>
+      </div>` : ''}
 
       <div class="tw sc">
         <table>
@@ -133,19 +213,182 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
             ${data.map((s, index) => `
               <tr data-sid="${s.studentId}" data-adm="${esc(s.admissionNo)}">
                 <td>${index + 1}</td>
-                <td>${esc(s.name)}<br><span class="mu small">${esc(s.admissionNo)}</span></td>
-                ${FIELDS.map((f) => `<td><input type="number" min="0" max="${MAX[f]}" step="1" data-f="${f}" value="${s[f] ?? ''}"></td>`).join('')}
+                <td>${esc(s.name)}${s.isDraft ? ' <span class="tag info">draft</span>' : ''}<br><span class="mu small">${esc(s.admissionNo)}</span></td>
+                ${FIELDS.map((f) => `<td><input type="number" min="0" max="${MAX[f]}" step="1" data-f="${f}" value="${s[f] ?? ''}"${editable ? '' : ' disabled'}></td>`).join('')}
                 <td class="tot"></td><td class="gr"></td><td class="rm"></td>
               </tr>`).join('')}
           </tbody>
         </table>
       </div>
 
-      <p><button class="btn" id="save" data-ic="save" data-busy="Saving scores...">Save scores</button>
-         <span class="mu small">Leave a row blank to record nothing for that student.</span></p>`;
+      <div class="sheet-actions">
+        ${open ? `
+          <button class="btn ghost" id="saveDraft" data-ic="save" data-busy="Saving draft...">Save draft</button>
+          <button class="btn" id="submit" data-ic="save" data-busy="Submitting...">${submitLabel}</button>` : ''}
+        ${correcting ? `
+          <button class="btn" id="saveCorrection" data-ic="save">Save correction</button>
+          <button class="btn ghost" id="cancelCorrect">Cancel</button>` : ''}
+        <span class="mu small" id="count"></span>
+      </div>
+      ${open ? '<p class="mu small">Save a draft any time, even with blank boxes. Submit when every student has all four scores (enter 0 for a student who was absent).</p>' : ''}`;
 
     $$('#sheet tbody tr').forEach(calculate);
+    updateCount();
   });
+
+
+  // ---------- Teacher's list of sheets and their status ----------
+  const loadMine = async () => {
+    if (isAdmin) return;
+
+    try {
+      const result = await get('/results/status', { year: $('#y').value, term: $('#t').value });
+
+      if (result.data.length === 0) {
+        $('#mine').innerHTML = '';
+        return;
+      }
+
+      const s = result.summary;
+
+      $('#mine').innerHTML = `
+        <div class="panel" style="margin-bottom:14px">
+          <h3>Submission status: ${esc(result.term)}, ${esc(result.year)}</h3>
+          <p class="mu small" style="margin-top:0">
+            ${s.approved} approved &middot; ${s.submitted} awaiting approval &middot;
+            ${s.returned} returned &middot; ${s.draft} draft &middot; ${s.notStarted} not started
+          </p>
+          ${table(
+            [
+              ['Class', (r) => esc(r.className)],
+              ['Subject', (r) => esc(r.subjectName)],
+              ['Scores', (r) => progress(Math.max(r.entered, r.drafted), r.students)],
+              ['Status', (r) => `${statusTag(r.status)}${r.status === 'returned' && r.reviewNote ? `<br><span class="mu small">${esc(r.reviewNote)}</span>` : ''}`],
+              ['', (r) => `<button class="btn ghost sm" data-open="${r.classId}|${r.subjectId}">Open</button>`],
+            ],
+            result.data
+          )}
+        </div>`;
+    } catch {
+      $('#mine').innerHTML = ''; // the status list is a convenience; the sheet itself still works
+    }
+  };
+
+
+  // ---------- Reading the boxes ----------
+  function readRows() {
+    const records = [];
+    const bad = [];
+    const incomplete = [];
+
+    $$('#sheet tbody tr').forEach((row) => {
+      const name = row.children[1].firstChild.textContent.trim();
+      const numbers = FIELDS.map((f) => {
+        const text = row.querySelector(`[data-f=${f}]`).value;
+
+        return text === '' ? null : Number(text);
+      });
+
+      if (numbers.some((n, i) => n !== null && (!Number.isInteger(n) || n < 0 || n > MAX[FIELDS[i]]))) bad.push(name);
+      if (numbers.some((n) => n === null)) incomplete.push(name);
+
+      records.push({ studentId: row.dataset.sid, ca1: numbers[0], ca2: numbers[1], ca3: numbers[2], exam: numbers[3] });
+    });
+
+    return { records, bad, incomplete };
+  }
+
+  const names = (list) => `${list.slice(0, 3).join(', ')}${list.length > 3 ? ` (+${list.length - 3} more)` : ''}`;
+
+  function assertValid(bad) {
+    if (bad.length > 0) {
+      throw new Error(`Fix the scores for: ${names(bad)}. CA scores are 0 to 20 and the exam is 0 to 40, whole numbers only.`);
+    }
+  }
+
+
+  // ---------- Save draft ----------
+  async function saveDraft() {
+    const pick = choice();
+    const { records, bad } = readRows();
+
+    assertValid(bad);
+
+    const result = await put('/results/draft', { ...pick, records });
+
+    toast(`Draft saved (${result.saved} student(s) with scores).`);
+    draw();
+  }
+
+
+  // ---------- Submit ----------
+  async function submitSheet() {
+    const pick = choice();
+    const { records, bad, incomplete } = readRows();
+
+    assertValid(bad);
+
+    if (incomplete.length > 0) {
+      throw new Error(`Scores are missing for: ${names(incomplete)}. Every student needs all four scores (enter 0 for a student who was absent), or save a draft and finish later.`);
+    }
+
+    const note = isAdmin || !settings.requireApproval
+      ? 'The results will be final.'
+      : 'The scores will be locked until an administrator approves them.';
+
+    if (!(await confirmBox(`Submit scores for ${records.length} student(s)? ${note}`))) return;
+
+    const result = await post('/results/submit', { ...pick, records });
+
+    toast(result.status === 'approved' ? 'Results submitted and approved.' : 'Scores submitted. They are waiting for approval.');
+    draw();
+  }
+
+
+  // ---------- Administrator actions ----------
+  const approve = async () => {
+    await post('/results/review', { ...choice(), decision: 'approve' });
+    toast('Results approved.');
+    draw();
+  };
+
+  function askReturn() {
+    modal(
+      'Return to the teacher',
+      `<div><p class="mu small">The teacher will see your note and can fix and resubmit. Until then these results are left out of printed report cards.</p>
+        <label>What should be fixed?<textarea name="note" rows="3" style="width:100%"></textarea></label></div>`,
+      async (data) => {
+        await post('/results/review', { ...choice(), decision: 'return', note: data.note || '' });
+        toast('Returned to the teacher.');
+        draw();
+      },
+      { ok: 'Return' }
+    );
+  }
+
+  async function saveCorrection() {
+    const { records, bad, incomplete } = readRows();
+
+    assertValid(bad);
+
+    if (incomplete.length > 0) {
+      throw new Error(`Scores are missing for: ${names(incomplete)}. A corrected sheet must have all four scores for each student.`);
+    }
+
+    modal(
+      'Reason for the correction',
+      `<div><p class="mu small">This is saved with the old and new scores.</p>
+        <label>Reason<textarea name="reason" rows="3" style="width:100%" placeholder="For example: Exam score was entered wrongly"></textarea></label></div>`,
+      async (data) => {
+        const result = await post('/results/correct', { ...choice(), reason: data.reason || '', records });
+
+        toast(`Correction saved (${result.corrected} score set(s) changed).`);
+        correcting = false;
+        draw();
+      },
+      { ok: 'Save correction' }
+    );
+  }
 
 
   // ---------- Excel template (download) ----------
@@ -181,7 +424,8 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
 
 
   // ---------- Excel template (upload) ----------
-  // Fills the on-screen sheet so the teacher can check it, then press Save scores.
+  // Fills the on-screen sheet so the teacher can check it, then save a draft or submit.
+  // Blank cells are left as they are, so a partly filled file is fine.
   async function readTemplate(file) {
     const X = xlsx();
 
@@ -219,88 +463,58 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
       if (values.every((v) => String(v).trim() === '')) return; // nothing entered for this student
 
       const bad = FIELDS.filter((f, i) => {
+        const text = String(values[i]).trim();
         const number = Number(values[i]);
 
-        return String(values[i]).trim() === '' || !Number.isInteger(number) || number < 0 || number > MAX[f];
+        return text !== '' && (!Number.isInteger(number) || number < 0 || number > MAX[f]);
       });
 
       if (bad.length > 0) {
-        problems.push(`Row ${rowNumber} (${admission}): check ${bad.map((f) => f.toUpperCase()).join(', ')}. All four scores are needed (CA 0-20, Exam 0-40).`);
+        problems.push(`Row ${rowNumber} (${admission}): check ${bad.map((f) => f.toUpperCase()).join(', ')} (CA 0-20, Exam 0-40, whole numbers).`);
         return;
       }
 
-      FIELDS.forEach((f, i) => { row.querySelector(`[data-f=${f}]`).value = Number(values[i]); });
+      FIELDS.forEach((f, i) => {
+        if (String(values[i]).trim() !== '') row.querySelector(`[data-f=${f}]`).value = Number(values[i]);
+      });
+
       calculate(row);
       filled += 1;
     });
 
+    updateCount();
+
     if (problems.length > 0) {
       modal(
         `${filled} row(s) filled, ${problems.length} problem(s)`,
-        `<div><p class="mu small">Rows with problems were skipped. Fix them in the file or type them in on screen, then press Save scores.</p>
+        `<div><p class="mu small">Rows with problems were skipped. Fix them in the file or type them in on screen, then save a draft or submit.</p>
           ${table([['Problem', (p) => esc(p)]], problems)}</div>`
       );
     } else {
-      toast(`${filled} row(s) filled from the file. Check them, then press Save scores.`);
+      toast(`${filled} row(s) filled from the file. Check them, then save a draft or submit.`);
     }
-  }
-
-
-  // ---------- Save ----------
-  async function saveScores() {
-    const pick = choice();
-    const records = [];
-    const bad = [];
-
-    $$('#sheet tbody tr').forEach((row) => {
-      const values = {};
-      let any = false;
-      let invalid = false;
-
-      for (const f of FIELDS) {
-        const text = row.querySelector(`[data-f=${f}]`).value;
-
-        if (text !== '') any = true;
-
-        values[f] = text === '' ? NaN : Number(text);
-      }
-
-      if (!any) return;
-
-      for (const f of FIELDS) {
-        if (!Number.isInteger(values[f]) || values[f] < 0 || values[f] > MAX[f]) invalid = true;
-      }
-
-      if (invalid) bad.push(row.children[1].firstChild.textContent);
-      else records.push({ studentId: row.dataset.sid, ...values });
-    });
-
-    if (bad.length > 0) {
-      throw new Error(`Fix scores for: ${bad.slice(0, 3).join(', ')}${bad.length > 3 ? ` (+${bad.length - 3} more)` : ''}. All four scores are required (CA 0-20, Exam 0-40).`);
-    }
-
-    if (records.length === 0) throw new Error('Enter at least one student\'s scores.');
-
-    const result = await put('/assessments/bulk', {
-      classId: pick.classId, subjectId: pick.subjectId, year: pick.year, term: pick.term, records,
-    });
-
-    toast(`Saved: ${result.created} new, ${result.updated} updated.`);
-    draw();
   }
 
 
   // ---------- Events ----------
-  $('#c').onchange = safe(async () => {
-    const subjects = $('#c').value ? await subjectsFor($('#c').value) : [];
+  async function openSheetFor(classId, subjectId) {
+    $('#c').value = classId;
+    await loadSubjects();
+    $('#s').value = subjectId;
+    correcting = false;
+    draw();
+    $('#sheet').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
-    $('#s').innerHTML = options([['', 'Select subject'], ...subjects.map((s) => [s.id, s.name])]);
+  $('#c').onchange = safe(async () => {
+    await loadSubjects();
     page = 1;
+    correcting = false;
     draw();
   });
 
   for (const id of ['y', 't', 's', 'tc']) {
-    $('#' + id).onchange = () => { page = 1; draw(); };
+    $('#' + id).onchange = () => { page = 1; correcting = false; draw(); };
   }
 
   if (isAdmin) {
@@ -314,7 +528,10 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
   }
 
   main.oninput = (event) => {
-    if (event.target.dataset.f) calculate(event.target.closest('tr'));
+    if (event.target.dataset.f) {
+      calculate(event.target.closest('tr'));
+      updateCount();
+    }
   };
 
   main.onchange = safe(async (event) => {
@@ -334,10 +551,41 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
       return draw();
     }
 
-    if (button.id === 'tpl') return downloadTemplate();
-    if (button.id === 'upl') return $('#file').click();
-    if (button.id === 'save') return saveScores();
+    if (button.dataset.open) {
+      const [classId, subjectId] = button.dataset.open.split('|');
+
+      return openSheetFor(classId, subjectId);
+    }
+
+    switch (button.id) {
+      case 'tpl': return downloadTemplate();
+      case 'upl': return $('#file').click();
+      case 'saveDraft': return saveDraft();
+      case 'submit': return submitSheet();
+      case 'approve': return approve();
+      case 'returnSheet': return askReturn();
+      case 'correct': correcting = true; return draw();
+      case 'cancelCorrect': correcting = false; return draw();
+      case 'saveCorrection': return saveCorrection();
+      default: return undefined;
+    }
   });
 
-  draw();
+
+  // ---------- Opened from a link (for example from Results review) ----------
+  const wanted = new URLSearchParams(location.search);
+
+  if (wanted.get('class') && wanted.get('subject')) {
+    for (const [id, key] of [['y', 'year'], ['t', 'term']]) {
+      const value = wanted.get(key);
+
+      if (value && [...$('#' + id).options].some((option) => option.value === value || option.text === value)) {
+        $('#' + id).value = value;
+      }
+    }
+
+    await openSheetFor(wanted.get('class'), wanted.get('subject'));
+  } else {
+    draw();
+  }
 });

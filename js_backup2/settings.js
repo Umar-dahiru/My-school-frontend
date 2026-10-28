@@ -80,6 +80,35 @@ boot('settings', ['admin'], async (main) => {
       </div>
     </div>
 
+    <div class="panel" style="margin-bottom:16px">
+      <h3>${ic('settings')} Term dates, results and attendance rules</h3>
+
+      <div class="settings-grid">
+        <div class="full">
+          <p class="mu small" style="margin:-6px 0 8px">The closing and resumption dates, next term's fees and the report card header are now set on the Report cards page.</p>
+        </div>
+
+        <div class="full">
+          <label style="flex-direction:row;align-items:center;gap:10px">
+            <input type="checkbox" name="requireApproval"${settings.requireApproval ? ' checked' : ''}>
+            Report cards show only approved results
+          </label>
+          <p class="mu small" style="margin:-6px 0 8px">When on, scores submitted by teachers are reviewed under Results review before they appear on printed report cards. When off, submitted scores appear straight away.</p>
+        </div>
+
+        ${field('Teachers can edit attendance for the last (days)', 'attendanceEditDays', settings.attendanceEditDays ?? 3, 'number', 'min="0" max="60"')}
+        <div class="full">
+          <p class="mu small" style="margin:-6px 0 8px">Today and this many days before it. Older dates need your approval. Use 0 for today only.</p>
+        </div>
+
+        ${field('Promotion pass mark (average)', 'promotionPassMark', settings.promotionPassMark ?? 40, 'number', 'min="0" max="100"')}
+        ${field('Minimum attendance for promotion (%)', 'promotionMinAttendance', settings.promotionMinAttendance ?? 0, 'number', 'min="0" max="100"')}
+        <div class="full">
+          <p class="mu small" style="margin:-6px 0 0">Used for the advice on the Promotion page: promote at or above the pass mark, review within 5 points below it, consider repeating below that. Use 0 to ignore attendance.</p>
+        </div>
+      </div>
+    </div>
+
     <button class="btn" id="save" data-ic="save" data-busy="Saving...">Save settings</button>`;
 
 
@@ -124,6 +153,10 @@ boot('settings', ['admin'], async (main) => {
       academicYear: value('academicYear'),
       currentTerm: value('currentTerm'),
       admissionPrefix: value('admissionPrefix'),
+      requireApproval: $('[name=requireApproval]').checked,
+      attendanceEditDays: Number(value('attendanceEditDays')),
+      promotionPassMark: Number(value('promotionPassMark')),
+      promotionMinAttendance: Number(value('promotionMinAttendance')),
     };
 
     if (logo !== undefined) body.logo = logo;

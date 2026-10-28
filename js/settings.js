@@ -84,9 +84,8 @@ boot('settings', ['admin'], async (main) => {
       <h3>${ic('settings')} Term dates, results and attendance rules</h3>
 
       <div class="settings-grid">
-        ${field("Next term begins", 'nextTermBegins', settings.nextTermBegins || '', 'date')}
         <div class="full">
-          <p class="mu small" style="margin:-6px 0 8px">Printed on every report card as the resumption date. Leave empty to print nothing.</p>
+          <p class="mu small" style="margin:-6px 0 8px">The closing and resumption dates, next term's fees and the report card header are now set on the Report cards page.</p>
         </div>
 
         <div class="full">
@@ -154,7 +153,6 @@ boot('settings', ['admin'], async (main) => {
       academicYear: value('academicYear'),
       currentTerm: value('currentTerm'),
       admissionPrefix: value('admissionPrefix'),
-      nextTermBegins: value('nextTermBegins') || null,
       requireApproval: $('[name=requireApproval]').checked,
       attendanceEditDays: Number(value('attendanceEditDays')),
       promotionPassMark: Number(value('promotionPassMark')),

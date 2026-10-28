@@ -1,0 +1,591 @@
+import { boot } from './app.js';
+import { get, put, post } from './api.js';
+import { esc, $, $$, toast, grade, MAX, TERMS, years, table, pager, fmt, safe, modal, xlsx, confirmBox, field } from './utils.js';
+import { statusTag, progress, when } from './workflow.js';
+
+
+const FIELDS = Object.keys(MAX); // ca1, ca2, ca3, exam
+
+
+boot('assessments', ['admin', 'teacher'], async (main, user) => {
+  const isAdmin = user.role === 'admin';
+
+  const [settings, classResult] = await Promise.all([get('/settings'), get('/classes')]);
+  const classes = classResult.data;
+
+  const mine = isAdmin ? [] : (await get('/assignments/mine')).data;
+  const teachers = isAdmin ? (await get('/teachers')).data : [];
+
+  let browsing = false;
+  let page = 1;
+  let sheetRows = [];      // students shown in the current score sheet
+  let sheetInfo = null;    // where this sheet stands: draft, submitted, approved ...
+  let correcting = false;  // admin is correcting an approved or submitted sheet
+
+  const submitLabel = isAdmin || !settings.requireApproval ? 'Submit results' : 'Submit for approval';
+
+
+  // ---------- Helpers ----------
+  const options = (list) => list.map(([value, label]) => `<option value="${value}">${esc(label)}</option>`).join('');
+  const selected = (id) => $('#' + id).options[$('#' + id).selectedIndex]?.text || '';
+
+  const choice = () => ({ year: $('#y').value, term: $('#t').value, classId: $('#c').value, subjectId: $('#s').value });
+
+  async function subjectsFor(classId) {
+    if (!isAdmin) {
+      return mine.filter((a) => a.classId === classId).map((a) => ({ id: a.subjectId, name: a.subjectName }));
+    }
+
+    const level = classes.find((c) => c.id === classId).level;
+
+    return (await get('/subjects', { level, status: 'active' })).data;
+  }
+
+  async function loadSubjects() {
+    const subjects = $('#c').value ? await subjectsFor($('#c').value) : [];
+
+    $('#s').innerHTML = options([['', 'Select subject'], ...subjects.map((s) => [s.id, s.name])]);
+  }
+
+
+  main.innerHTML = `
+    <div class="bar">
+      <h2>Assessments</h2>
+      <span class="sp"></span>
+      ${isAdmin ? '<a class="btn ghost" href="review.html" data-ic="assessments">Results review</a><button class="btn ghost" id="mode">Browse all records</button>' : ''}
+    </div>
+
+    <div class="filters">
+      <select id="y" aria-label="Academic year">${years(settings.academicYear).map((y) => `<option${y === settings.academicYear ? ' selected' : ''}>${y}</option>`).join('')}</select>
+      <select id="t" aria-label="Term">${TERMS.map((t) => `<option${t === settings.currentTerm ? ' selected' : ''}>${t}</option>`).join('')}</select>
+      <select id="c" aria-label="Class">${options([['', 'Select class'], ...classes.map((c) => [c.id, c.name])])}</select>
+      <select id="s" aria-label="Subject"><option value="">Select subject</option></select>
+      <select id="tc" aria-label="Teacher" hidden><option value="">All teachers</option>${options(teachers.map((t) => [t.id, t.name]))}</select>
+    </div>
+
+    <div id="mine"></div>
+    <div id="sheet"></div>`;
+
+
+  // ---------- Row calculations ----------
+  function calculate(row) {
+    const values = FIELDS.map((f) => row.querySelector(`[data-f=${f}]`).value);
+    const hasAny = values.some((v) => v !== '');
+
+    FIELDS.forEach((f, index) => {
+      const number = Number(values[index]);
+      const invalid = values[index] !== '' && (!Number.isInteger(number) || number < 0 || number > MAX[f]);
+
+      row.querySelector(`[data-f=${f}]`).classList.toggle('bad', invalid);
+    });
+
+    const total = values.reduce((sum, v) => sum + (Number(v) || 0), 0);
+    const complete = values.every((v) => v !== '');
+    const result = complete ? grade(total) : { g: '', remark: '' };
+
+    row.querySelector('.tot').textContent = complete ? total : '';
+    row.querySelector('.gr').textContent = result.g;
+    row.querySelector('.rm').textContent = result.remark;
+    row.classList.toggle('incomplete', !complete);
+    row.dataset.any = hasAny ? '1' : '';
+  }
+
+  function updateCount() {
+    const rows = $$('#sheet tbody tr');
+    const done = rows.filter((row) => !row.classList.contains('incomplete')).length;
+    const label = $('#count');
+
+    if (label) label.textContent = `${done} of ${rows.length} students complete`;
+  }
+
+
+  // ---------- Where this sheet stands ----------
+  function statusBanner(sheet) {
+    const submitted = sheet.submittedAt ? ` on ${esc(when(sheet.submittedAt))}` : '';
+    const reviewed = sheet.reviewedAt ? ` on ${esc(when(sheet.reviewedAt))}` : '';
+
+    if (correcting) {
+      return `<div class="banner bad">
+        <p><b>Correction mode.</b> Change the scores that are wrong, then press <b>Save correction</b>. You will be asked for a reason, and every change is recorded (old score, new score, who and why).</p>
+      </div>`;
+    }
+
+    switch (sheet.status) {
+      case 'draft':
+        return `<div class="banner"><p><b>Draft.</b> Your scores are saved but not submitted yet. Nothing reaches report cards until you submit. Blank boxes are fine in a draft.</p></div>`;
+
+      case 'returned':
+        return `<div class="banner warn">
+          <p><b>Returned for correction.</b>${sheet.reviewNote ? ` Note: ${esc(sheet.reviewNote)}` : ''}</p>
+          <p>Fix the scores, then submit again.</p>
+        </div>`;
+
+      case 'submitted':
+        return `<div class="banner warn">
+          <p><b>Submitted${submitted}.</b> These scores are locked while they wait for approval.</p>
+          ${isAdmin ? `<div class="bar">
+            <button class="btn" id="approve" data-ic="save" data-busy="Approving...">Approve</button>
+            <button class="btn ghost" id="returnSheet">Return to teacher</button>
+            <button class="btn ghost" id="correct">Correct scores</button>
+          </div>` : '<p>An administrator will review them. You can change them only if they are returned to you.</p>'}
+        </div>`;
+
+      case 'approved':
+        return `<div class="banner ok">
+          <p><b>Approved${reviewed}.</b> These results are final and appear on report cards.</p>
+          ${isAdmin ? `<div class="bar">
+            <button class="btn ghost" id="correct">Correct scores</button>
+            <button class="btn ghost" id="returnSheet">Return to teacher</button>
+          </div>` : '<p>They are locked. Ask an administrator if something must be corrected.</p>'}
+        </div>`;
+
+      default:
+        return '';
+    }
+  }
+
+
+  // ---------- Draw the page ----------
+  const draw = safe(async () => {
+    const pick = choice();
+    const box = $('#sheet');
+
+    // Browse mode (admin): read-only list of everything saved
+    if (browsing) {
+      $('#mine').innerHTML = '';
+
+      const result = await get('/assessments', { ...pick, year: pick.year, term: pick.term, teacherId: $('#tc').value, page, limit: 20 });
+
+      box.innerHTML =
+        table(
+          [
+            ['Student', (a) => esc(a.studentName)],
+            ['Class', (a) => esc(a.className)],
+            ['Subject', (a) => esc(a.subjectName)],
+            ['Teacher', (a) => esc(a.teacherName || '-')],
+            ['CA1', (a) => a.ca1], ['CA2', (a) => a.ca2], ['CA3', (a) => a.ca3], ['Exam', (a) => a.exam],
+            ['Total', (a) => a.total], ['Grade', (a) => a.grade],
+            ['Status', (a) => (a.sheetStatus ? statusTag(a.sheetStatus) : '-')],
+            ['Updated', (a) => fmt(a.updatedAt)],
+          ],
+          result.data,
+          'No assessments match these filters.'
+        ) + pager(result.total, page, 20);
+
+      return;
+    }
+
+    loadMine();
+
+    if (!pick.classId || !pick.subjectId) {
+      box.innerHTML = '<div class="empty">Choose a class and subject to enter scores.</div>';
+      return;
+    }
+
+    const { data, sheet } = await get('/assessments/sheet', pick);
+
+    sheetRows = data;
+    sheetInfo = sheet || { status: 'not_started', canEdit: true };
+
+    if (data.length === 0) {
+      box.innerHTML = '<div class="empty">This class has no active students.</div>';
+      return;
+    }
+
+    const open = sheetInfo.canEdit && !correcting;       // normal entry: draft and submit
+    const editable = open || (isAdmin && correcting);    // boxes can be typed in
+
+    box.innerHTML = `
+      ${statusBanner(sheetInfo)}
+
+      ${editable ? `<div class="bar">
+        <button class="btn ghost" id="tpl" data-ic="download">Download Excel template</button>
+        <button class="btn ghost" id="upl" data-ic="upload">Upload filled template</button>
+        <input type="file" id="file" accept=".xlsx,.xls,.csv" hidden>
+      </div>` : ''}
+
+      <div class="tw sc">
+        <table>
+          <thead>
+            <tr><th>S/N</th><th>Student</th><th>CA1 /20</th><th>CA2 /20</th><th>CA3 /20</th><th>Exam /40</th><th>Total</th><th>Grade</th><th>Remark</th></tr>
+          </thead>
+          <tbody>
+            ${data.map((s, index) => `
+              <tr data-sid="${s.studentId}" data-adm="${esc(s.admissionNo)}">
+                <td>${index + 1}</td>
+                <td>${esc(s.name)}${s.isDraft ? ' <span class="tag info">draft</span>' : ''}<br><span class="mu small">${esc(s.admissionNo)}</span></td>
+                ${FIELDS.map((f) => `<td><input type="number" min="0" max="${MAX[f]}" step="1" data-f="${f}" value="${s[f] ?? ''}"${editable ? '' : ' disabled'}></td>`).join('')}
+                <td class="tot"></td><td class="gr"></td><td class="rm"></td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sheet-actions">
+        ${open ? `
+          <button class="btn ghost" id="saveDraft" data-ic="save" data-busy="Saving draft...">Save draft</button>
+          <button class="btn" id="submit" data-ic="save" data-busy="Submitting...">${submitLabel}</button>` : ''}
+        ${correcting ? `
+          <button class="btn" id="saveCorrection" data-ic="save">Save correction</button>
+          <button class="btn ghost" id="cancelCorrect">Cancel</button>` : ''}
+        <span class="mu small" id="count"></span>
+      </div>
+      ${open ? '<p class="mu small">Save a draft any time, even with blank boxes. Submit when every student has all four scores (enter 0 for a student who was absent).</p>' : ''}`;
+
+    $$('#sheet tbody tr').forEach(calculate);
+    updateCount();
+  });
+
+
+  // ---------- Teacher's list of sheets and their status ----------
+  const loadMine = async () => {
+    if (isAdmin) return;
+
+    try {
+      const result = await get('/results/status', { year: $('#y').value, term: $('#t').value });
+
+      if (result.data.length === 0) {
+        $('#mine').innerHTML = '';
+        return;
+      }
+
+      const s = result.summary;
+
+      $('#mine').innerHTML = `
+        <div class="panel" style="margin-bottom:14px">
+          <h3>Submission status: ${esc(result.term)}, ${esc(result.year)}</h3>
+          <p class="mu small" style="margin-top:0">
+            ${s.approved} approved &middot; ${s.submitted} awaiting approval &middot;
+            ${s.returned} returned &middot; ${s.draft} draft &middot; ${s.notStarted} not started
+          </p>
+          ${table(
+            [
+              ['Class', (r) => esc(r.className)],
+              ['Subject', (r) => esc(r.subjectName)],
+              ['Scores', (r) => progress(Math.max(r.entered, r.drafted), r.students)],
+              ['Status', (r) => `${statusTag(r.status)}${r.status === 'returned' && r.reviewNote ? `<br><span class="mu small">${esc(r.reviewNote)}</span>` : ''}`],
+              ['', (r) => `<button class="btn ghost sm" data-open="${r.classId}|${r.subjectId}">Open</button>`],
+            ],
+            result.data
+          )}
+        </div>`;
+    } catch {
+      $('#mine').innerHTML = ''; // the status list is a convenience; the sheet itself still works
+    }
+  };
+
+
+  // ---------- Reading the boxes ----------
+  function readRows() {
+    const records = [];
+    const bad = [];
+    const incomplete = [];
+
+    $$('#sheet tbody tr').forEach((row) => {
+      const name = row.children[1].firstChild.textContent.trim();
+      const numbers = FIELDS.map((f) => {
+        const text = row.querySelector(`[data-f=${f}]`).value;
+
+        return text === '' ? null : Number(text);
+      });
+
+      if (numbers.some((n, i) => n !== null && (!Number.isInteger(n) || n < 0 || n > MAX[FIELDS[i]]))) bad.push(name);
+      if (numbers.some((n) => n === null)) incomplete.push(name);
+
+      records.push({ studentId: row.dataset.sid, ca1: numbers[0], ca2: numbers[1], ca3: numbers[2], exam: numbers[3] });
+    });
+
+    return { records, bad, incomplete };
+  }
+
+  const names = (list) => `${list.slice(0, 3).join(', ')}${list.length > 3 ? ` (+${list.length - 3} more)` : ''}`;
+
+  function assertValid(bad) {
+    if (bad.length > 0) {
+      throw new Error(`Fix the scores for: ${names(bad)}. CA scores are 0 to 20 and the exam is 0 to 40, whole numbers only.`);
+    }
+  }
+
+
+  // ---------- Save draft ----------
+  async function saveDraft() {
+    const pick = choice();
+    const { records, bad } = readRows();
+
+    assertValid(bad);
+
+    const result = await put('/results/draft', { ...pick, records });
+
+    toast(`Draft saved (${result.saved} student(s) with scores).`);
+    draw();
+  }
+
+
+  // ---------- Submit ----------
+  async function submitSheet() {
+    const pick = choice();
+    const { records, bad, incomplete } = readRows();
+
+    assertValid(bad);
+
+    if (incomplete.length > 0) {
+      throw new Error(`Scores are missing for: ${names(incomplete)}. Every student needs all four scores (enter 0 for a student who was absent), or save a draft and finish later.`);
+    }
+
+    const note = isAdmin || !settings.requireApproval
+      ? 'The results will be final.'
+      : 'The scores will be locked until an administrator approves them.';
+
+    if (!(await confirmBox(`Submit scores for ${records.length} student(s)? ${note}`))) return;
+
+    const result = await post('/results/submit', { ...pick, records });
+
+    toast(result.status === 'approved' ? 'Results submitted and approved.' : 'Scores submitted. They are waiting for approval.');
+    draw();
+  }
+
+
+  // ---------- Administrator actions ----------
+  const approve = async () => {
+    await post('/results/review', { ...choice(), decision: 'approve' });
+    toast('Results approved.');
+    draw();
+  };
+
+  function askReturn() {
+    modal(
+      'Return to the teacher',
+      `<div><p class="mu small">The teacher will see your note and can fix and resubmit. Until then these results are left out of printed report cards.</p>
+        <label>What should be fixed?<textarea name="note" rows="3" style="width:100%"></textarea></label></div>`,
+      async (data) => {
+        await post('/results/review', { ...choice(), decision: 'return', note: data.note || '' });
+        toast('Returned to the teacher.');
+        draw();
+      },
+      { ok: 'Return' }
+    );
+  }
+
+  async function saveCorrection() {
+    const { records, bad, incomplete } = readRows();
+
+    assertValid(bad);
+
+    if (incomplete.length > 0) {
+      throw new Error(`Scores are missing for: ${names(incomplete)}. A corrected sheet must have all four scores for each student.`);
+    }
+
+    modal(
+      'Reason for the correction',
+      `<div><p class="mu small">This is saved with the old and new scores.</p>
+        <label>Reason<textarea name="reason" rows="3" style="width:100%" placeholder="For example: Exam score was entered wrongly"></textarea></label></div>`,
+      async (data) => {
+        const result = await post('/results/correct', { ...choice(), reason: data.reason || '', records });
+
+        toast(`Correction saved (${result.corrected} score set(s) changed).`);
+        correcting = false;
+        draw();
+      },
+      { ok: 'Save correction' }
+    );
+  }
+
+
+  // ---------- Excel template (download) ----------
+  function downloadTemplate() {
+    const X = xlsx();
+
+    if (!X) return;
+
+    const pick = choice();
+    const className = selected('c');
+    const subjectName = selected('s');
+
+    const header = ['S/N', 'Admission No', 'Student name', 'CA1 (20)', 'CA2 (20)', 'CA3 (20)', 'Exam (40)'];
+    const body = sheetRows.map((s, index) => [index + 1, s.admissionNo, s.name, s.ca1 ?? '', s.ca2 ?? '', s.ca3 ?? '', s.exam ?? '']);
+
+    const scores = X.utils.aoa_to_sheet([header, ...body]);
+    scores['!cols'] = [{ wch: 6 }, { wch: 24 }, { wch: 34 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 }];
+
+    const info = X.utils.aoa_to_sheet([
+      ['Class', className],
+      ['Subject', subjectName],
+      ['Term', pick.term],
+      ['Academic year', pick.year],
+      ['How to fill', 'Enter CA1, CA2 and CA3 (0 to 20 each) and Exam (0 to 40) as whole numbers. Do not change the Admission No column or the header row.'],
+    ]);
+
+    const book = X.utils.book_new();
+
+    X.utils.book_append_sheet(book, scores, 'Scores');
+    X.utils.book_append_sheet(book, info, 'Info');
+    X.writeFile(book, `Scores - ${className} - ${subjectName} - ${pick.term}.xlsx`.replace(/[\\/:*?"<>|]/g, '-'));
+  }
+
+
+  // ---------- Excel template (upload) ----------
+  // Fills the on-screen sheet so the teacher can check it, then save a draft or submit.
+  // Blank cells are left as they are, so a partly filled file is fine.
+  async function readTemplate(file) {
+    const X = xlsx();
+
+    if (!X) return;
+
+    const book = X.read(await file.arrayBuffer(), { type: 'array' });
+    const sheet = book.Sheets.Scores || book.Sheets[book.SheetNames[0]];
+    const records = X.utils.sheet_to_json(sheet, { defval: '' });
+
+    // Find a column whatever its exact heading ("CA1 (20)", "ca1" ...)
+    const cell = (record, name) => {
+      const key = Object.keys(record).find((k) => k.toLowerCase().replace(/[^a-z0-9]/g, '').startsWith(name));
+
+      return key === undefined ? '' : record[key];
+    };
+
+    const problems = [];
+    let filled = 0;
+
+    records.forEach((record, index) => {
+      const admission = String(cell(record, 'admissionno')).trim();
+
+      if (!admission) return;
+
+      const row = $$('#sheet tbody tr').find((tr) => tr.dataset.adm === admission);
+      const rowNumber = index + 2; // row 1 is the header
+
+      if (!row) {
+        problems.push(`Row ${rowNumber}: ${admission} is not in this class.`);
+        return;
+      }
+
+      const values = FIELDS.map((f) => cell(record, f));
+
+      if (values.every((v) => String(v).trim() === '')) return; // nothing entered for this student
+
+      const bad = FIELDS.filter((f, i) => {
+        const text = String(values[i]).trim();
+        const number = Number(values[i]);
+
+        return text !== '' && (!Number.isInteger(number) || number < 0 || number > MAX[f]);
+      });
+
+      if (bad.length > 0) {
+        problems.push(`Row ${rowNumber} (${admission}): check ${bad.map((f) => f.toUpperCase()).join(', ')} (CA 0-20, Exam 0-40, whole numbers).`);
+        return;
+      }
+
+      FIELDS.forEach((f, i) => {
+        if (String(values[i]).trim() !== '') row.querySelector(`[data-f=${f}]`).value = Number(values[i]);
+      });
+
+      calculate(row);
+      filled += 1;
+    });
+
+    updateCount();
+
+    if (problems.length > 0) {
+      modal(
+        `${filled} row(s) filled, ${problems.length} problem(s)`,
+        `<div><p class="mu small">Rows with problems were skipped. Fix them in the file or type them in on screen, then save a draft or submit.</p>
+          ${table([['Problem', (p) => esc(p)]], problems)}</div>`
+      );
+    } else {
+      toast(`${filled} row(s) filled from the file. Check them, then save a draft or submit.`);
+    }
+  }
+
+
+  // ---------- Events ----------
+  async function openSheetFor(classId, subjectId) {
+    $('#c').value = classId;
+    await loadSubjects();
+    $('#s').value = subjectId;
+    correcting = false;
+    draw();
+    $('#sheet').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  $('#c').onchange = safe(async () => {
+    await loadSubjects();
+    page = 1;
+    correcting = false;
+    draw();
+  });
+
+  for (const id of ['y', 't', 's', 'tc']) {
+    $('#' + id).onchange = () => { page = 1; correcting = false; draw(); };
+  }
+
+  if (isAdmin) {
+    $('#mode').onclick = () => {
+      browsing = !browsing;
+      $('#mode').textContent = browsing ? 'Back to score entry' : 'Browse all records';
+      $('#tc').hidden = !browsing;
+      page = 1;
+      draw();
+    };
+  }
+
+  main.oninput = (event) => {
+    if (event.target.dataset.f) {
+      calculate(event.target.closest('tr'));
+      updateCount();
+    }
+  };
+
+  main.onchange = safe(async (event) => {
+    if (event.target.id === 'file' && event.target.files[0]) {
+      await readTemplate(event.target.files[0]);
+      event.target.value = '';
+    }
+  });
+
+  main.onclick = safe(async (event) => {
+    const button = event.target.closest('button, [data-p]');
+
+    if (!button) return;
+
+    if (button.dataset.p) {
+      page = Number(button.dataset.p);
+      return draw();
+    }
+
+    if (button.dataset.open) {
+      const [classId, subjectId] = button.dataset.open.split('|');
+
+      return openSheetFor(classId, subjectId);
+    }
+
+    switch (button.id) {
+      case 'tpl': return downloadTemplate();
+      case 'upl': return $('#file').click();
+      case 'saveDraft': return saveDraft();
+      case 'submit': return submitSheet();
+      case 'approve': return approve();
+      case 'returnSheet': return askReturn();
+      case 'correct': correcting = true; return draw();
+      case 'cancelCorrect': correcting = false; return draw();
+      case 'saveCorrection': return saveCorrection();
+      default: return undefined;
+    }
+  });
+
+
+  // ---------- Opened from a link (for example from Results review) ----------
+  const wanted = new URLSearchParams(location.search);
+
+  if (wanted.get('class') && wanted.get('subject')) {
+    for (const [id, key] of [['y', 'year'], ['t', 'term']]) {
+      const value = wanted.get(key);
+
+      if (value && [...$('#' + id).options].some((option) => option.value === value || option.text === value)) {
+        $('#' + id).value = value;
+      }
+    }
+
+    await openSheetFor(wanted.get('class'), wanted.get('subject'));
+  } else {
+    draw();
+  }
+});

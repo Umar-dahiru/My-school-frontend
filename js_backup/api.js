@@ -55,3 +55,41 @@ export async function apiBlob(path, params) {
 
   return res.blob();
 }
+
+
+/**
+ * Send one file (such as a PDF or image) as the raw request body.
+ */
+export async function apiUpload(path, file, params) {
+  const url = new URL(API_URL + path);
+
+  if (params) {
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== '' && value != null) url.searchParams.set(key, value);
+    }
+  }
+
+  let res;
+
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': file.type, ...(token() ? { Authorization: 'Bearer ' + token() } : {}) },
+      body: file,
+    });
+  } catch {
+    throw new Error('Cannot reach the server. Check that the API is running and API_URL in js/config.js is correct.');
+  }
+
+  const data = await res.json().catch(() => ({}));
+
+  if (res.status === 401 && token() && !location.pathname.endsWith('login.html')) {
+    clearSession();
+    location.href = 'login.html';
+    throw new Error('Session expired.');
+  }
+
+  if (!res.ok) throw new Error(data.error || 'Could not upload the file.');
+
+  return data;
+}

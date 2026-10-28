@@ -60,7 +60,16 @@ export const debounce=(f,ms=300)=>{let t;return(...a)=>{clearTimeout(t);t=setTim
 // Wraps a click handler: shows errors as a toast, and if the clicked button has
 // data-busy="Saving..." it is disabled with a spinner until the work finishes.
 export const safe = (fn) => async (...args) => {
-  const button = args[0]?.target?.closest?.('button[data-busy]');
+  const event = args[0];
+  const button = event?.target?.closest?.('button[data-busy]');
+
+  // The busy label below replaces the button's contents, which would leave event.target
+  // pointing at a removed label (and "event.target.closest('button')" finding nothing).
+  // Point it at the button itself, which stays on the page.
+  if (button) {
+    try { Object.defineProperty(event, 'target', { value: button, configurable: true }); } catch { /* keep the original */ }
+  }
+
   const done = startBusy(button, button?.dataset.busy);
 
   try {

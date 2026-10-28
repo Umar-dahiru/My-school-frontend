@@ -10,10 +10,13 @@
  *   | A | B |            table (first row is the header; a |---|---| line is optional)
  *   ---                  divider line
  *   **bold**             bold text
+ *   _italic_             italic text
+ *   ++underline++        underlined text
  *
  * Anything else is a normal paragraph (line breaks are kept).
  */
 import { esc } from './utils.js';
+import { sanitizeHtml, htmlToText } from './richhtml.js';
 
 export const RICH_HINT =
   'Formatting: <code>## Heading</code> &middot; <code>- item</code> for a list &middot; ' +
@@ -29,8 +32,15 @@ const isSeparatorRow = (cells) => cells.every((cell) => /^:?-{2,}:?$/.test(cell)
 
 const splitRow = (line) => line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim());
 
-// Escape first, then allow **bold**. Nothing typed can become a tag.
-const inline = (text) => esc(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+// _italic_ only counts at word edges, so snake_case_words are left alone.
+const ITALIC = /(^|[^\w])_([^_\s](?:[^_]*[^_\s])?)_(?!\w)/g;
+const UNDERLINE = /\+\+([^\s+](?:[^+]*[^\s+])?)\+\+/g;
+
+// Escape first, then allow the formatting marks. Nothing typed can become a tag.
+const inline = (text) => esc(text)
+  .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+  .replace(UNDERLINE, '<u>$1</u>')
+  .replace(ITALIC, '$1<em>$2</em>');
 
 
 export function parseBlocks(body) {
@@ -130,7 +140,8 @@ export function renderRich(body) {
  * lists stay as lists, and table rows are written one per line.
  */
 export function toWhatsAppText(title, body) {
-  const bold = (text) => String(text).replace(/\*\*(.+?)\*\*/g, '*$1*');
+  // WhatsApp: *bold* and _italic_ work, underline does not exist (marks are dropped).
+  const bold = (text) => String(text).replace(/\*\*(.+?)\*\*/g, '*$1*').replace(UNDERLINE, '$1');
 
   const parts = parseBlocks(body).map((block) => {
     if (block.type === 'heading') return `*${bold(block.text).replace(/\*/g, '')}*`;
@@ -150,4 +161,23 @@ export function toWhatsAppText(title, body) {
   });
 
   return [`*${title}*`, ...parts].join('\n\n');
+}
+
+
+/**
+ * An announcement's message ready to show. Messages written in the visual editor
+ * are HTML (cleaned again here); older ones are text with simple marks.
+ */
+export function renderBody(announcement) {
+  return announcement.bodyFormat === 'html'
+    ? sanitizeHtml(announcement.body)
+    : renderRich(announcement.body);
+}
+
+
+/** The same message as text for WhatsApp and "Copy message". */
+export function whatsAppText(announcement) {
+  return announcement.bodyFormat === 'html'
+    ? `*${announcement.title}*\n\n${htmlToText(announcement.body, { whatsapp: true })}`
+    : toWhatsAppText(announcement.title, announcement.body);
 }

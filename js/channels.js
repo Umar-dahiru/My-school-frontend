@@ -15,7 +15,7 @@ export const AUDIENCES = [
   ['parents_class', 'Parents of one class'],
 ];
 
-export const LEVELS = ['Nursery', 'Primary', 'JSS', 'SSS'];
+export const LEVELS = ['Nursery', 'Primary', 'JSS', 'SS'];
 
 export const isParents = (audience) => audience.startsWith('parents_');
 
