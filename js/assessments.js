@@ -207,7 +207,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
       <div class="tw sc">
         <table>
           <thead>
-            <tr><th>S/N</th><th>Student</th><th>CA1 /20</th><th>CA2 /20</th><th>CA3 /20</th><th>Exam /40</th><th>Total</th><th>Grade</th><th>Remark</th></tr>
+            <tr><th>S/N</th><th>Student</th><th>CA1 /10</th><th>CA2 /10</th><th>CA3 /10</th><th>Exam /70</th><th>Total</th><th>Grade</th><th>Remark</th></tr>
           </thead>
           <tbody>
             ${data.map((s, index) => `
@@ -302,7 +302,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
 
   function assertValid(bad) {
     if (bad.length > 0) {
-      throw new Error(`Fix the scores for: ${names(bad)}. CA scores are 0 to 20 and the exam is 0 to 40, whole numbers only.`);
+      throw new Error(`Fix the scores for: ${names(bad)}. CA scores are 0 to 10 and the exam is 0 to 70, whole numbers only.`);
     }
   }
 
@@ -401,7 +401,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
     const className = selected('c');
     const subjectName = selected('s');
 
-    const header = ['S/N', 'Admission No', 'Student name', 'CA1 (20)', 'CA2 (20)', 'CA3 (20)', 'Exam (40)'];
+    const header = ['S/N', 'Admission No', 'Student name', 'CA1 (10)', 'CA2 (10)', 'CA3 (10)', 'Exam (70)'];
     const body = sheetRows.map((s, index) => [index + 1, s.admissionNo, s.name, s.ca1 ?? '', s.ca2 ?? '', s.ca3 ?? '', s.exam ?? '']);
 
     const scores = X.utils.aoa_to_sheet([header, ...body]);
@@ -412,7 +412,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
       ['Subject', subjectName],
       ['Term', pick.term],
       ['Academic year', pick.year],
-      ['How to fill', 'Enter CA1, CA2 and CA3 (0 to 20 each) and Exam (0 to 40) as whole numbers. Do not change the Admission No column or the header row.'],
+      ['How to fill', 'Enter CA1, CA2 and CA3 (0 to 10 each) and Exam (0 to 70) as whole numbers. Do not change the Admission No column or the header row.'],
     ]);
 
     const book = X.utils.book_new();
@@ -470,7 +470,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
       });
 
       if (bad.length > 0) {
-        problems.push(`Row ${rowNumber} (${admission}): check ${bad.map((f) => f.toUpperCase()).join(', ')} (CA 0-20, Exam 0-40, whole numbers).`);
+        problems.push(`Row ${rowNumber} (${admission}): check ${bad.map((f) => f.toUpperCase()).join(', ')} (CA 0-10, Exam 0-70, whole numbers).`);
         return;
       }
 

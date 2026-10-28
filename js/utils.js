@@ -9,7 +9,7 @@ export const uniq=a=>[...new Set(a)];
 // Grading: change these two to change the school's scale.
 export const GRADES=[[80,'A','Excellent'],[70,'B','Very Good'],[60,'C','Good'],[50,'D','Credit'],[40,'E','Pass'],[0,'F','Fail']];
 export const grade=t=>{const g=GRADES.find(x=>t>=x[0]);return{g:g[1],remark:g[2]}};
-export const MAX={ca1:20,ca2:20,ca3:20,exam:40};
+export const MAX={ca1:10,ca2:10,ca3:10,exam:70};
 export function toast(msg,bad){const t=document.createElement('div');t.className='toast'+(bad?' bad':'');t.textContent=msg;($('#toasts')||document.body).append(t);setTimeout(()=>t.remove(),3500)}
 export const field=(l,n,v='',t='text',x='')=>`<label>${esc(l)}<input name="${n}" type="${t}" value="${esc(v)}" ${x}></label>`;
 export const select=(l,n,o,v='',x='')=>`<label>${esc(l)}<select name="${n}" ${x}>${o.map(a=>`<option value="${esc(a[0])}"${String(a[0])===String(v)?' selected':''}>${esc(a[1])}</option>`).join('')}</select></label>`;
