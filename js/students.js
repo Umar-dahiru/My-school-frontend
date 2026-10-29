@@ -395,7 +395,61 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
 
         const cellOf = (row, key) => (headerFor[key] ? row[headerFor[key]] : '');
         const text = (value) => String(value ?? '').trim();
-        const date = (value) => (value instanceof Date ? value.toISOString().slice(0, 10) : text(value));
+        // Dates are sent as YYYY-MM-DD. Accepts real Excel dates, Excel date numbers,
+        // 2026-09-08, 2026/09/08, 08/09/2026 (day first), 8-Sep-2026 and 8 September 2026.
+        const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+        const pad2 = (n) => String(n).padStart(2, '0');
+
+        const build = (year, month, day) => {
+          const check = new Date(Date.UTC(year, month - 1, day));
+          const valid = check.getUTCFullYear() === year && check.getUTCMonth() === month - 1 && check.getUTCDate() === day;
+
+          return valid ? `${year}-${pad2(month)}-${pad2(day)}` : null;
+        };
+
+        const fullYear = (value) => {
+          if (value >= 100) return value;
+
+          return value > (new Date().getFullYear() % 100) + 1 ? 1900 + value : 2000 + value;
+        };
+
+        const date = (value) => {
+          if (value instanceof Date) {
+            // Noon avoids the one-day shift Excel dates can have in our time zone.
+            const noon = new Date(value.getTime() + 12 * 3600 * 1000);
+
+            return `${noon.getFullYear()}-${pad2(noon.getMonth() + 1)}-${pad2(noon.getDate())}`;
+          }
+
+          const raw = text(value);
+
+          if (raw === '') return '';
+
+          if (/^\d{5}(\.\d+)?$/.test(raw)) {
+            const days = Math.floor(Number(raw));
+            const fromSerial = new Date(Date.UTC(1899, 11, 30) + days * 86400000);
+
+            return build(fromSerial.getUTCFullYear(), fromSerial.getUTCMonth() + 1, fromSerial.getUTCDate()) || raw;
+          }
+
+          let match = raw.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+
+          if (match) return build(+match[1], +match[2], +match[3]) || raw;
+
+          match = raw.match(/^(\d{1,2})[-/.\s](\d{1,2})[-/.\s](\d{2,4})$/);
+
+          if (match) return build(fullYear(+match[3]), +match[2], +match[1]) || raw;
+
+          match = raw.match(/^(\d{1,2})(?:st|nd|rd|th)?[-/.,\s]+([A-Za-z]{3,9})[-/.,\s]+(\d{2,4})$/);
+
+          if (match) {
+            const month = MONTHS.indexOf(match[2].slice(0, 3).toLowerCase()) + 1;
+
+            return (month && build(fullYear(+match[3]), month, +match[1])) || raw;
+          }
+
+          return raw; // unreadable: the server rejects this row and says why
+        };
 
         // Admission numbers: remove stray spaces. Excel drops the zeros of 0001 (it stores 1),
         // so a number made only of digits is padded back to 4 digits.
