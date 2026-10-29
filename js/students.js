@@ -359,38 +359,93 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
 
         if (sheetRows.length === 0) throw new Error('The file has no rows.');
 
+        // Headings are matched ignoring capitals, spaces and symbols,
+        // so "Admission No", "admission_no" and "AdmissionNo" all work.
+        const norm = (value) => String(value).toLowerCase().replace(/[^a-z0-9]/g, '');
+
+        const ALIASES = {
+          AdmissionNo: ['admissionno', 'admissionnumber', 'admno', 'admissionnum', 'regno'],
+          Name: ['name', 'fullname', 'studentname', 'student'],
+          Gender: ['gender', 'sex'],
+          DOB: ['dob', 'dateofbirth', 'birthdate'],
+          Class: ['class', 'classname'],
+          GuardianName: ['guardianname', 'parentname', 'guardian', 'parent'],
+          GuardianPhone: ['guardianphone', 'parentphone', 'guardiannumber', 'phone', 'phonenumber'],
+          GuardianEmail: ['guardianemail', 'parentemail', 'email'],
+          AdmissionDate: ['admissiondate', 'dateadmitted', 'dateofadmission'],
+          Status: ['status'],
+          FirstName: ['firstname'],
+          MiddleName: ['middlename'],
+          LastName: ['lastname', 'surname'],
+        };
+
         const headers = Object.keys(sheetRows[0]);
-        const missing = REQUIRED.filter((name) => !headers.includes(name));
+        const headerFor = {};
 
-        if (!headers.includes('Name') && !headers.includes('FirstName')) missing.unshift('Name');
-        if (missing.length) throw new Error('Missing required column(s): ' + missing.join(', '));
+        Object.entries(ALIASES).forEach(([key, names]) => {
+          headerFor[key] = headers.find((header) => names.includes(norm(header)));
+        });
 
+        const missing = REQUIRED.filter((name) => !headerFor[name]);
+
+        if (!headerFor.Name && !headerFor.FirstName) missing.unshift('Name');
+        if (missing.length) {
+          throw new Error(`Missing required column(s): ${missing.join(', ')}. Your file has: ${headers.join(', ')}.`);
+        }
+
+        const cellOf = (row, key) => (headerFor[key] ? row[headerFor[key]] : '');
         const text = (value) => String(value ?? '').trim();
         const date = (value) => (value instanceof Date ? value.toISOString().slice(0, 10) : text(value));
 
-        payload = sheetRows.map((row) => {
+        // Admission numbers: remove stray spaces. Excel drops the zeros of 0001 (it stores 1),
+        // so a number made only of digits is padded back to 4 digits.
+        const dateInNumber = [];
+
+        const admissionOf = (value, rowNumber) => {
+          if (value instanceof Date) {
+            dateInNumber.push(rowNumber);
+            return '';
+          }
+
+          let number = text(value).replace(/\s+/g, '');
+
+          if (/^\d+$/.test(number) && number.length < 4) number = number.padStart(4, '0');
+
+          return number;
+        };
+
+        payload = sheetRows.map((row, index) => {
           // Older files with FirstName / LastName columns still work.
-          const name = text(row.Name) || [row.FirstName, row.MiddleName, row.LastName].map(text).filter(Boolean).join(' ');
-          const gender = text(row.Gender);
+          const name = text(cellOf(row, 'Name'))
+            || ['FirstName', 'MiddleName', 'LastName'].map((key) => text(cellOf(row, key))).filter(Boolean).join(' ');
+          const gender = text(cellOf(row, 'Gender'));
 
           return {
-            admissionNo: text(row.AdmissionNo),
+            admissionNo: admissionOf(cellOf(row, 'AdmissionNo'), index + 2),
             name,
             gender: /^m/i.test(gender) ? 'Male' : /^f/i.test(gender) ? 'Female' : gender,
-            dob: date(row.DOB),
-            className: text(row.Class),
-            guardianName: text(row.GuardianName),
-            guardianPhone: text(row.GuardianPhone),
-            guardianEmail: text(row.GuardianEmail),
-            admissionDate: date(row.AdmissionDate),
-            status: text(row.Status) || 'Active',
+            dob: date(cellOf(row, 'DOB')),
+            className: text(cellOf(row, 'Class')),
+            guardianName: text(cellOf(row, 'GuardianName')),
+            guardianPhone: text(cellOf(row, 'GuardianPhone')),
+            guardianEmail: text(cellOf(row, 'GuardianEmail')),
+            admissionDate: date(cellOf(row, 'AdmissionDate')),
+            status: text(cellOf(row, 'Status')) || 'Active',
           };
         });
+
+        if (dateInNumber.length > 0) {
+          payload = [];
+          throw new Error(
+            `Excel changed the admission number into a date in row(s) ${dateInNumber.slice(0, 5).join(', ')}. ` +
+            'Select the AdmissionNo column, format it as Text, type the numbers again and save.'
+          );
+        }
 
         $('#pv', dialog.el).innerHTML =
           `<p><b>${payload.length}</b> row(s) ready. Preview of the first 10:</p>` +
           table(
-            [['Admission no.', (s) => esc(s.admissionNo)], ['Name', (s) => esc(s.name)], ['Class', (s) => esc(s.className)]],
+            [['Will be saved as', (s) => esc(s.admissionNo.includes('/') ? s.admissionNo : prefix + s.admissionNo)], ['Name', (s) => esc(s.name)], ['Class', (s) => esc(s.className)]],
             payload.slice(0, 10)
           ) +
           '<p class="mu small">Press Import to send them to the server. Invalid rows are rejected with reasons.</p>';
