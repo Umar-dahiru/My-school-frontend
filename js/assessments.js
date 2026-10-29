@@ -36,15 +36,14 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
       return mine.filter((a) => a.classId === classId).map((a) => ({ id: a.subjectId, name: a.subjectName }));
     }
 
-    const level = classes.find((c) => c.id === classId).level;
-
-    return (await get('/subjects', { level, status: 'active' })).data;
+    const offered = await get(`/classes/${classId}`);
+    return offered.subjects;
   }
 
   async function loadSubjects() {
     const subjects = $('#c').value ? await subjectsFor($('#c').value) : [];
 
-    $('#s').innerHTML = options([['', 'Select subject'], ...subjects.map((s) => [s.id, s.name])]);
+    $('#s').innerHTML = options([['', 'Select subject'], ...subjects.map((s) => [s.id, `${s.name}${s.type === 'elective' ? ' (Elective)' : ' (General)'}`])]);
   }
 
 

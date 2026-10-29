@@ -8,7 +8,7 @@ import {
 const STATUSES = ['Active', 'Inactive', 'Graduated', 'Withdrawn'];
 
 // Excel columns (AdmissionNo can be just the number, for example 0001)
-const COLUMNS = ['AdmissionNo', 'Name', 'Gender', 'DOB', 'Class', 'GuardianName', 'GuardianPhone', 'GuardianEmail', 'AdmissionDate', 'Status'];
+const COLUMNS = ['AdmissionNo', 'Name', 'Gender', 'DOB', 'Class', 'ElectiveSubjectCode', 'GuardianName', 'GuardianPhone', 'GuardianEmail', 'AdmissionDate', 'Status'];
 const REQUIRED = ['AdmissionNo', 'Gender', 'Class'];
 
 
@@ -26,7 +26,7 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
 
 
   // ---------- Add / edit form ----------
-  function studentForm(student) {
+  function studentForm(student, electives = []) {
     const isNew = !student.id;
 
     // New students: the prefix is fixed, only the number is typed.
@@ -45,6 +45,7 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
       select('Gender', 'gender', [['Male', 'Male'], ['Female', 'Female']], student.gender) +
       field('Date of birth', 'dob', student.dob, 'date') +
       select('Class', 'classId', classes.map((c) => [c.id, c.name]), student.classId) +
+      `<label>Elective subject<select name="electiveSubjectId" id="electiveSubjectId" ${electives.length ? 'required' : ''}><option value="">${electives.length ? 'Select exactly one elective' : 'No elective subjects for this class'}</option>${electives.map((subject) => `<option value="${subject.id}"${student.electiveSubjectId === subject.id ? ' selected' : ''}>${esc(subject.name)}</option>`).join('')}</select><small class="mu">General subjects are assigned automatically.</small></label>` +
       select('Status', 'status', STATUSES.map((s) => [s, s]), student.status || 'Active') +
       field('Guardian name', 'guardianName', student.guardianName) +
       field('Guardian phone', 'guardianPhone', student.guardianPhone, 'tel') +
@@ -53,11 +54,15 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
     );
   }
 
-  function openForm(student) {
-    modal(
+  async function openForm(student) {
+    const initial = student || { admissionDate: new Date().toISOString().slice(0, 10), classId: classes[0]?.id || '' };
+    const loadElectives = async (classId) => classId ? (await get(`/classes/${classId}/subjects`)).electives : [];
+    const electives = await loadElectives(initial.classId);
+    const mo = modal(
       student ? 'Edit student' : 'Add student',
-      studentForm(student || { admissionDate: new Date().toISOString().slice(0, 10) }),
+      studentForm(initial, electives),
       async (data) => {
+        data.electiveSubjectId = data.electiveSubjectId || null;
         if (student) {
           await put('/students/' + student.id, data);
         } else {
@@ -69,6 +74,17 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
         loadLast();
       }
     );
+    const classSelect = mo.el.querySelector('[name="classId"]');
+    classSelect?.addEventListener('change', async () => {
+      const selectEl = mo.el.querySelector('#electiveSubjectId');
+      if (!selectEl) return;
+      selectEl.innerHTML = '<option value="">Loading elective subjects...</option>';
+      try {
+        const options = await loadElectives(classSelect.value);
+        selectEl.required = options.length > 0;
+        selectEl.innerHTML = `<option value="">${options.length ? 'Select exactly one elective' : 'No elective subjects for this class'}</option>` + options.map((subject) => `<option value="${subject.id}">${esc(subject.name)}</option>`).join('');
+      } catch (error) { selectEl.innerHTML = '<option value="">Could not load elective subjects</option>'; toast(error.message, true); }
+    });
   }
 
 
@@ -173,6 +189,7 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
         Gender: esc(student.gender),
         'Date of birth': fmtD(student.dob),
         Class: esc(student.className),
+        'Elective subject': esc(student.electiveSubjectName || '-'),
         Status: esc(student.status),
         Guardian: esc(student.guardianName),
         'Guardian phone': esc(student.guardianPhone),
