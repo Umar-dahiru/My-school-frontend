@@ -184,16 +184,16 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
 
     if (button.dataset.a === 'v') {
       modal('Student details', dl({
-        'Admission no.': esc(student.admissionNo),
-        Name: esc(student.name),
-        Gender: esc(student.gender),
+        'Admission no.': student.admissionNo,
+        Name: student.name,
+        Gender: student.gender,
         'Date of birth': fmtD(student.dob),
-        Class: esc(student.className),
-        'Elective subject': esc(student.electiveSubjectName || '-'),
-        Status: esc(student.status),
-        Guardian: esc(student.guardianName),
-        'Guardian phone': esc(student.guardianPhone),
-        'Guardian email': esc(student.guardianEmail || '-'),
+        Class: student.className,
+        'Elective subject': student.electiveSubjectName || '-',
+        Status: student.status,
+        Guardian: student.guardianName,
+        'Guardian phone': student.guardianPhone,
+        'Guardian email': student.guardianEmail || '-',
         Admitted: fmtD(student.admissionDate),
       }));
     }
