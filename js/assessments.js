@@ -1,14 +1,29 @@
 import { boot } from './app.js';
 import { get, put, post } from './api.js';
-import { esc, $, $$, toast, grade, MAX, TERMS, years, table, pager, fmt, safe, modal, xlsx, confirmBox, field } from './utils.js';
+import { esc, $, $, toast, TERMS, years, table, pager, fmt, safe, modal, xlsx, confirmBox, field } from './utils.js';
 import { statusTag, progress, when } from './workflow.js';
 
 
-const FIELDS = Object.keys(MAX); // ca1, ca2, ca3, exam
+const SCORE_FIELDS = ['ca1', 'ca2', 'ca3', 'exam'];
+const CA_FIELDS = ['ca1', 'ca2', 'ca3'];
 
 
 boot('assessments', ['admin', 'teacher'], async (main, user) => {
   const isAdmin = user.role === 'admin';
+  let gradingConfig = null;
+  let FIELDS = [...SCORE_FIELDS];
+  let MAX = { ca1: 10, ca2: 10, ca3: 10, exam: 70 };
+
+  function applyGradingConfig(config) {
+    gradingConfig = config;
+    FIELDS = [...CA_FIELDS.slice(0, config.caCount), 'exam'];
+    MAX = { ca1: config.caCount >= 1 ? config.caMarks[0] : 0, ca2: config.caCount >= 2 ? config.caMarks[1] : 0, ca3: config.caCount >= 3 ? config.caMarks[2] : 0, exam: config.examMarks };
+  }
+
+  function gradeForTotal(total) {
+    const found = gradingConfig?.grades?.find((item) => total >= item.min);
+    return found ? { g: found.grade, remark: found.remark } : { g: '', remark: '' };
+  }
 
   const [settings, classResult] = await Promise.all([get('/settings'), get('/classes')]);
   const classes = classResult.data;
@@ -80,7 +95,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
 
     const total = values.reduce((sum, v) => sum + (Number(v) || 0), 0);
     const complete = values.every((v) => v !== '');
-    const result = complete ? grade(total) : { g: '', remark: '' };
+    const result = complete ? gradeForTotal(total) : { g: '', remark: '' };
 
     row.querySelector('.tot').textContent = complete ? total : '';
     row.querySelector('.gr').textContent = result.g;
@@ -185,6 +200,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
 
     sheetRows = data;
     sheetInfo = sheet || { status: 'not_started', canEdit: true };
+    if (sheetInfo.gradingConfig) applyGradingConfig(sheetInfo.gradingConfig);
 
     if (data.length === 0) {
       box.innerHTML = '<div class="empty">This class has no active students.</div>';
@@ -206,7 +222,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
       <div class="tw sc">
         <table>
           <thead>
-            <tr><th>S/N</th><th>Student</th><th>CA1 /10</th><th>CA2 /10</th><th>CA3 /10</th><th>Exam /70</th><th>Total</th><th>Grade</th><th>Remark</th></tr>
+            <tr><th>S/N</th><th>Student</th>${FIELDS.map((f) => '<th>' + f.toUpperCase() + ' /' + MAX[f] + '</th>').join('')}<th>Total</th><th>Grade</th><th>Remark</th></tr>
           </thead>
           <tbody>
             ${data.map((s, index) => `
@@ -229,7 +245,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
           <button class="btn ghost" id="cancelCorrect">Cancel</button>` : ''}
         <span class="mu small" id="count"></span>
       </div>
-      ${open ? '<p class="mu small">Save a draft any time, even with blank boxes. Submit when every student has all four scores (enter 0 for a student who was absent).</p>' : ''}`;
+      ${open ? '<p class="mu small">Save a draft any time, even with blank boxes. Submit when every student has all ' + FIELDS.length + ' enabled score component(s) (enter 0 for a student who was absent).</p>' : ''}`;
 
     $$('#sheet tbody tr').forEach(calculate);
     updateCount();
@@ -284,14 +300,14 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
       const name = row.children[1].firstChild.textContent.trim();
       const numbers = FIELDS.map((f) => {
         const text = row.querySelector(`[data-f=${f}]`).value;
-
         return text === '' ? null : Number(text);
       });
 
       if (numbers.some((n, i) => n !== null && (!Number.isInteger(n) || n < 0 || n > MAX[FIELDS[i]]))) bad.push(name);
       if (numbers.some((n) => n === null)) incomplete.push(name);
 
-      records.push({ studentId: row.dataset.sid, ca1: numbers[0], ca2: numbers[1], ca3: numbers[2], exam: numbers[3] });
+      const scores = Object.fromEntries(SCORE_FIELDS.map((f) => [f, FIELDS.includes(f) ? Number(row.querySelector(`[data-f=${f}]`).value || 0) : 0]));
+      records.push({ studentId: row.dataset.sid, ...scores });
     });
 
     return { records, bad, incomplete };
@@ -301,7 +317,8 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
 
   function assertValid(bad) {
     if (bad.length > 0) {
-      throw new Error(`Fix the scores for: ${names(bad)}. CA scores are 0 to 10 and the exam is 0 to 70, whole numbers only.`);
+      const ranges = FIELDS.map((f) => f.toUpperCase() + ' 0-' + MAX[f]).join(', ');
+      throw new Error(`Fix the scores for: ${names(bad)}. Allowed ranges: ${ranges}; whole numbers only.`);
     }
   }
 
@@ -328,7 +345,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
     assertValid(bad);
 
     if (incomplete.length > 0) {
-      throw new Error(`Scores are missing for: ${names(incomplete)}. Every student needs all four scores (enter 0 for a student who was absent), or save a draft and finish later.`);
+      throw new Error(`Scores are missing for: ${names(incomplete)}. Every student needs all enabled score components (enter 0 for a student who was absent), or save a draft and finish later.`);
     }
 
     const note = isAdmin || !settings.requireApproval
@@ -400,18 +417,18 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
     const className = selected('c');
     const subjectName = selected('s');
 
-    const header = ['S/N', 'Admission No', 'Student name', 'CA1 (10)', 'CA2 (10)', 'CA3 (10)', 'Exam (70)'];
-    const body = sheetRows.map((s, index) => [index + 1, s.admissionNo, s.name, s.ca1 ?? '', s.ca2 ?? '', s.ca3 ?? '', s.exam ?? '']);
+    const header = ['S/N', 'Admission No', 'Student name', ...FIELDS.map((f) => f.toUpperCase() + ' (' + MAX[f] + ')')];
+    const body = sheetRows.map((s, index) => [index + 1, s.admissionNo, s.name, ...FIELDS.map((f) => s[f] ?? '')]);
 
     const scores = X.utils.aoa_to_sheet([header, ...body]);
-    scores['!cols'] = [{ wch: 6 }, { wch: 24 }, { wch: 34 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 }];
+    scores['!cols'] = [{ wch: 6 }, { wch: 24 }, { wch: 34 }, ...FIELDS.map(() => ({ wch: 12 }))];
 
     const info = X.utils.aoa_to_sheet([
       ['Class', className],
       ['Subject', subjectName],
       ['Term', pick.term],
       ['Academic year', pick.year],
-      ['How to fill', 'Enter CA1, CA2 and CA3 (0 to 10 each) and Exam (0 to 70) as whole numbers. Do not change the Admission No column or the header row.'],
+      ['How to fill', 'Enter ' + FIELDS.map((f) => f.toUpperCase() + ' (0 to ' + MAX[f] + ')').join(', ') + ' as whole numbers. Do not change the Admission No column or the header row.'],
     ]);
 
     const book = X.utils.book_new();
@@ -469,7 +486,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
       });
 
       if (bad.length > 0) {
-        problems.push(`Row ${rowNumber} (${admission}): check ${bad.map((f) => f.toUpperCase()).join(', ')} (CA 0-10, Exam 0-70, whole numbers).`);
+        problems.push(`Row ${rowNumber} (${admission}): check ${bad.map((f) => f.toUpperCase()).join(', ')}. Allowed ranges: ${FIELDS.map((f) => f.toUpperCase() + ' 0-' + MAX[f]).join(', ')}.`);
         return;
       }
 
