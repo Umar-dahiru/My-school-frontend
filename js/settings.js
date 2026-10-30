@@ -123,7 +123,7 @@ boot('settings', ['admin'], async (main) => {
       <h4 style="margin:18px 0 8px">Grade boundaries and remarks</h4>
       <div class="tw"><table><thead><tr><th>Grade</th><th>Minimum mark</th><th>Remark</th></tr></thead><tbody id="gradeRows"></tbody></table></div>
       <div class="bar" style="margin-top:12px"><button type="button" class="btn" id="saveGrading" data-ic="save">Save this level's grading</button><button type="button" class="btn ghost" id="resetGrading">Restore default for this level</button><span class="mu small" id="gradingStatus"></span></div>
-      <p class="mu small" style="margin-top:10px">Each assessment sheet stores a snapshot of the grading rules used when that sheet is first saved. Changes made here apply to new sheets; existing submitted and approved results keep their original scoring limits and grade boundaries.</p>
+      <p class="mu small" style="margin-top:10px">New assessment sheets save a snapshot of the grading rules when first saved. Changes made here apply only to new sheets. Existing sheets keep their migration-assigned grading snapshot and are not regraded.</p>
     </div>
 
     <button class="btn" id="save" data-ic="save" data-busy="Saving...">Save settings</button>`;
