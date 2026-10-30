@@ -96,7 +96,7 @@ export function setupReportSettings(box, getPeriod) {
 
 
   function draw() {
-    const { header, period, fees, gradeKey } = data;
+    const { header, period, fees, gradeKeys } = data;
 
     box.innerHTML = `
       <details class="panel rs-panel">
@@ -168,11 +168,17 @@ export function setupReportSettings(box, getPeriod) {
         </div>
 
         <div class="rs-section">
-          <h4>5. Key to grades (printed on every card)</h4>
-          <table class="rs-key">
-            <thead><tr><th>Score</th><th>Grade</th><th>Meaning</th></tr></thead>
-            <tbody>${gradeKey.map((k) => `<tr><td>${esc(k.range)}</td><td><b>${esc(k.grade)}</b></td><td>${esc(k.remark)}</td></tr>`).join('')}</tbody>
-          </table>
+          <h4>5. Grading keys by education level</h4>
+          <p class="mu small">These are the current rules for new assessment sheets. Each report card uses the grading snapshot saved with its subject assessment sheet, so older results retain their original grade boundaries.</p>
+          ${LEVELS.map((level) => `
+            <div class="rs-layout-level">
+              <h5>${esc(LEVEL_NAMES[level])}</h5>
+              <table class="rs-key">
+                <thead><tr><th>Score</th><th>Grade</th><th>Meaning</th></tr></thead>
+                <tbody>${(gradeKeys[level] || []).map((k) => `<tr><td>${esc(k.range)}</td><td><b>${esc(k.grade)}</b></td><td>${esc(k.remark)}</td></tr>`).join('')}</tbody>
+              </table>
+            </div>
+          `).join('')}
         </div>
       </details>`;
 
