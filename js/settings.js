@@ -123,7 +123,7 @@ boot('settings', ['admin'], async (main) => {
       <h4 style="margin:18px 0 8px">Grade boundaries and remarks</h4>
       <div class="tw"><table><thead><tr><th>Grade</th><th>Minimum mark</th><th>Remark</th></tr></thead><tbody id="gradeRows"></tbody></table></div>
       <div class="bar" style="margin-top:12px"><button type="button" class="btn" id="saveGrading" data-ic="save">Save this level's grading</button><button type="button" class="btn ghost" id="resetGrading">Restore default for this level</button><span class="mu small" id="gradingStatus"></span></div>
-      <p class="mu small" style="margin-top:10px">Safety note: this configuration editor does not rewrite existing assessment rows. The existing assessment-entry and report-generation workflow still uses its current fixed CA1/CA2/CA3 fields; connect the new per-level configuration to those workflows in the next integration step before relying on custom settings for live grading.</p>
+      <p class="mu small" style="margin-top:10px">Each assessment sheet stores a snapshot of the grading rules used when that sheet is first saved. Changes made here apply to new sheets; existing submitted and approved results keep their original scoring limits and grade boundaries.</p>
     </div>
 
     <button class="btn" id="save" data-ic="save" data-busy="Saving...">Save settings</button>`;
