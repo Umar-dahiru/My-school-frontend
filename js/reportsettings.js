@@ -4,6 +4,17 @@ import { esc, $, $$, toast, safe, field } from './utils.js';
 // The database stores the senior level as "SSS".
 const LEVELS = ['Nursery', 'Primary', 'JSS', 'SSS'];
 
+const SECTION_OPTIONS = [
+  ['header', 'School header'], ['studentInfo', 'Student information'],
+  ['subjectResults', 'Subject results table'], ['subjectSummary', 'Subject performance summary'],
+  ['attendanceSummary', 'Attendance summary'], ['gradeKey', 'Key to grades'],
+  ['parentInfo', 'Parent / guardian information'],
+  ['classTeacherComment', "Class teacher's comment"],
+  ['assistantClassTeacherComment', "Assistant class teacher's comment and signature"],
+  ['principalComment', "Principal's comment"],
+  ['principalSignature', "Principal's signature"],
+];
+
 const LEVEL_NAMES = {
   Nursery: 'Nursery',
   Primary: 'Primary',
@@ -142,7 +153,22 @@ export function setupReportSettings(box, getPeriod) {
         </div>
 
         <div class="rs-section">
-          <h4>4. Key to grades (printed on every card)</h4>
+          <h4>4. Report card sections by education level</h4>
+          <p class="mu small">Choose which sections appear for each level. Disabled sections are removed and the remaining sections automatically rearrange to use the available space. Settings apply to printed PDFs independently for Nursery, Primary, JSS and SS.</p>
+          ${LEVELS.map((level) => `
+            <div class="rs-layout-level">
+              <h5>${esc(LEVEL_NAMES[level])}</h5>
+              <div class="rs-layout-grid">
+                ${SECTION_OPTIONS.map(([key, label]) => `
+                  <label class="rs-layout-option"><input type="checkbox" data-layout-level="${level}" data-layout-key="${key}"${data.layouts[level]?.[key] !== false ? ' checked' : ''}> ${esc(label)}</label>
+                `).join('')}
+              </div>
+              <button type="button" class="btn sm" data-layout-save="${level}" data-busy="Saving...">Save ${esc(LEVEL_NAMES[level])} layout</button>
+            </div>`).join('')}
+        </div>
+
+        <div class="rs-section">
+          <h4>5. Key to grades (printed on every card)</h4>
           <table class="rs-key">
             <thead><tr><th>Score</th><th>Grade</th><th>Meaning</th></tr></thead>
             <tbody>${gradeKey.map((k) => `<tr><td>${esc(k.range)}</td><td><b>${esc(k.grade)}</b></td><td>${esc(k.remark)}</td></tr>`).join('')}</tbody>
@@ -191,6 +217,19 @@ export function setupReportSettings(box, getPeriod) {
       });
 
       toast(`Saved for ${term} ${year}.`);
+    });
+
+    $$('[data-layout-save]', box).forEach((button) => {
+      button.onclick = safe(async () => {
+        const level = button.dataset.layoutSave;
+        const sections = {};
+        $$(`[data-layout-level="${level}"]`, box).forEach((input) => {
+          sections[input.dataset.layoutKey] = input.checked;
+        });
+        const saved = await put(`/report-settings/layout/${level}`, sections);
+        data.layouts[level] = saved.sections;
+        toast(`${LEVEL_NAMES[level]} report card layout saved.`);
+      });
     });
 
     $$('[data-sigfile]', box).forEach((input) => {

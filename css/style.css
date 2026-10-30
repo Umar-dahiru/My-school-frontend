@@ -696,3 +696,27 @@ code { background: var(--soft); padding: 1px 5px; border-radius: 5px; font-size:
   .fee-row, .sig-row { grid-template-columns: 1fr; }
   .fee-level { padding-bottom: 0; }
 }
+
+/* Per-level report card section visibility controls */
+.rs-layout-level {
+  border: 1px solid var(--line, #d8e2df);
+  border-radius: 10px;
+  padding: 12px;
+  margin: 12px 0;
+  background: var(--surface, #fff);
+}
+.rs-layout-level h5 { margin: 0 0 10px; font-size: 1rem; }
+.rs-layout-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 9px 14px;
+  margin-bottom: 12px;
+}
+.rs-layout-option {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px !important;
+  font-size: .9rem;
+}
+.rs-layout-option input { width: auto; margin: 0; }
