@@ -306,7 +306,11 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
       if (numbers.some((n, i) => n !== null && (!Number.isInteger(n) || n < 0 || n > MAX[FIELDS[i]]))) bad.push(name);
       if (numbers.some((n) => n === null)) incomplete.push(name);
 
-      const scores = Object.fromEntries(SCORE_FIELDS.map((f) => [f, FIELDS.includes(f) ? Number(row.querySelector(`[data-f=${f}]`).value || 0) : 0]));
+      const scores = Object.fromEntries(SCORE_FIELDS.map((f) => {
+        if (!FIELDS.includes(f)) return [f, 0];
+        const value = row.querySelector(`[data-f=${f}]`).value;
+        return [f, value === '' ? null : Number(value)];
+      }));
       records.push({ studentId: row.dataset.sid, ...scores });
     });
 
