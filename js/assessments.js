@@ -1,6 +1,6 @@
 import { boot } from './app.js';
 import { get, put, post } from './api.js';
-import { esc, $, $, toast, TERMS, years, table, pager, fmt, safe, modal, xlsx, confirmBox, field } from './utils.js';
+import { esc, $, $$, toast, TERMS, years, table, pager, fmt, safe, modal, xlsx, confirmBox, field } from './utils.js';
 import { statusTag, progress, when } from './workflow.js';
 
 
