@@ -33,7 +33,8 @@ function resizeLogo(file) {
 
 
 boot('settings', ['admin'], async (main) => {
-  const [settings, brand] = await Promise.all([get('/settings'), get('/public/branding')]);
+  const [settings, brand, grading] = await Promise.all([get('/settings'), get('/public/branding'), get('/grading-config')]);
+  let gradingLevels = grading.levels;
 
   // undefined = keep the current logo, '' = remove it, text = a new logo
   let logo;
@@ -109,10 +110,91 @@ boot('settings', ['admin'], async (main) => {
       </div>
     </div>
 
+    <div class="panel" style="margin-bottom:16px">
+      <h3>${ic('calculator')} Section grading configuration</h3>
+      <p class="mu small">Each level has its own assessment structure. CA components can be enabled or disabled (up to three), and the enabled CA marks plus exam marks must total 100. These settings are stored separately from student assessment records.</p>
+      <div class="settings-grid">
+        <div><label>Education level<select id="gradeLevel"><option>Nursery</option><option>Primary</option><option>JSS</option><option>SSS</option></select></label></div>
+        <div><label>Number of CA columns<select id="caCount"><option value="0">No CA</option><option value="1">1 CA</option><option value="2">2 CAs</option><option value="3">3 CAs</option></select></label></div>
+        <div id="caMarkFields" class="full settings-grid"></div>
+        <div id="examMarkField"></div>
+        <div><label>Total maximum<input id="gradingTotal" type="number" readonly value="100"></label></div>
+      </div>
+      <h4 style="margin:18px 0 8px">Grade boundaries and remarks</h4>
+      <div class="tw"><table><thead><tr><th>Grade</th><th>Minimum mark</th><th>Remark</th></tr></thead><tbody id="gradeRows"></tbody></table></div>
+      <div class="bar" style="margin-top:12px"><button type="button" class="btn" id="saveGrading" data-ic="save">Save this level's grading</button><button type="button" class="btn ghost" id="resetGrading">Restore default for this level</button><span class="mu small" id="gradingStatus"></span></div>
+      <p class="mu small" style="margin-top:10px">Safety note: this configuration editor does not rewrite existing assessment rows. The existing assessment-entry and report-generation workflow still uses its current fixed CA1/CA2/CA3 fields; connect the new per-level configuration to those workflows in the next integration step before relying on custom settings for live grading.</p>
+    </div>
+
     <button class="btn" id="save" data-ic="save" data-busy="Saving...">Save settings</button>`;
 
 
   const value = (name) => $(`[name=${name}]`).value.trim();
+
+  const gradeDefaults = [
+    { min: 80, grade: 'A', remark: 'Excellent' }, { min: 70, grade: 'B', remark: 'Very Good' },
+    { min: 60, grade: 'C', remark: 'Good' }, { min: 50, grade: 'D', remark: 'Credit' },
+    { min: 40, grade: 'E', remark: 'Pass' }, { min: 0, grade: 'F', remark: 'Fail' },
+  ];
+  let activeLevel = 'Nursery';
+  let activeConfig = null;
+  const defaultConfig = () => ({ version: 1, caCount: 3, caMarks: [10, 10, 10], examMarks: 70, grades: gradeDefaults.map((g) => ({ ...g })) });
+  function readGradeForm() {
+    const caCount = Number($('#caCount').value);
+    const caMarks = [1, 2, 3].map((n) => Number($(`#ca${n}Max`)?.value || 0));
+    const examMarks = Number($('#examMax').value);
+    const grades = $$('#gradeRows tr').map((tr) => ({
+      grade: tr.dataset.grade,
+      min: Number(tr.querySelector('[data-min]').value),
+      remark: tr.querySelector('[data-remark]').value.trim(),
+    }));
+    return { version: 1, caCount, caMarks, examMarks, grades };
+  }
+  function renderGradeForm() {
+    const c = activeConfig;
+    $('#caCount').value = String(c.caCount);
+    $('#caMarkFields').innerHTML = [1, 2, 3].map((n) => `<label>CA${n} maximum marks<input id="ca${n}Max" type="number" min="0" max="100" value="${c.caMarks[n - 1]}" ${n > c.caCount ? 'disabled' : ''}></label>`).join('');
+    $('#examMarkField').innerHTML = `<label>Exam maximum marks<input id="examMax" type="number" min="1" max="100" value="${c.examMarks}"></label>`;
+    $('#gradeRows').innerHTML = c.grades.map((g) => `<tr data-grade="${g.grade}"><td><b>${g.grade}</b></td><td><input data-min type="number" min="0" max="100" value="${g.min}"></td><td><input data-remark value="${esc(g.remark)}" maxlength="40"></td></tr>`).join('');
+    updateGradingTotal();
+  }
+  function updateGradingTotal() {
+    if (!$('#gradingTotal')) return;
+    const count = Number($('#caCount').value);
+    const ca = [1, 2, 3].slice(0, count).reduce((sum, n) => sum + Number($(`#ca${n}Max`)?.value || 0), 0);
+    $('#gradingTotal').value = ca + Number($('#examMax')?.value || 0);
+  }
+  function loadLevel(level) {
+    activeLevel = level;
+    activeConfig = structuredClone(gradingLevels[level] || defaultConfig());
+    renderGradeForm();
+    $('#gradingStatus').textContent = `Editing ${level}`;
+  }
+  $('#gradeLevel').onchange = () => loadLevel($('#gradeLevel').value);
+  $('#caCount').onchange = renderGradeForm;
+  $('#caMarkFields').oninput = updateGradingTotal;
+  $('#examMarkField').oninput = updateGradingTotal;
+  $('#saveGrading').onclick = safe(async () => {
+    const config = readGradeForm();
+    const total = config.examMarks + config.caMarks.slice(0, config.caCount).reduce((a, b) => a + b, 0);
+    if (total !== 100) throw new Error(`Maximum marks must total 100. Current total: ${total}.`);
+    if (config.grades[0].min !== 80 || config.grades[5].min !== 0 || config.grades.some((g, i) => !g.remark || (i && config.grades[i - 1].min <= g.min))) throw new Error('Check grade boundaries and remarks. Minimums must descend from A (80) to F (0).');
+    const saved = await put('/grading-config', { level: activeLevel, config });
+    gradingLevels[activeLevel] = saved.config;
+    activeConfig = structuredClone(saved.config);
+    $('#gradingStatus').textContent = `${activeLevel} grading saved.`;
+    toast(`${activeLevel} grading settings saved.`);
+  });
+  $('#resetGrading').onclick = safe(async () => {
+    const config = defaultConfig();
+    const saved = await put('/grading-config', { level: activeLevel, config });
+    gradingLevels[activeLevel] = saved.config;
+    activeConfig = structuredClone(saved.config);
+    renderGradeForm();
+    $('#gradingStatus').textContent = `${activeLevel} restored to default.`;
+    toast(`${activeLevel} default restored.`);
+  });
+  loadLevel(activeLevel);
 
   function drawPreview() {
     $('#preview').innerHTML = currentLogo ? `<img src="${currentLogo}" alt="School logo">` : 'No logo';
