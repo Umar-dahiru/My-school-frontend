@@ -15,7 +15,7 @@ export const field=(l,n,v='',t='text',x='')=>`<label>${esc(l)}<input name="${n}"
 export const select=(l,n,o,v='',x='')=>`<label>${esc(l)}<select name="${n}" ${x}>${o.map(a=>`<option value="${esc(a[0])}"${String(a[0])===String(v)?' selected':''}>${esc(a[1])}</option>`).join('')}</select></label>`;
 export const table=(cols,rows,empty='No records found.')=>rows.length?`<div class="tw"><table class="stack"><thead><tr>${cols.map(c=>`<th>${esc(c[0])}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td data-label="${esc(c[0])}">${c[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:`<div class="empty">${esc(empty)}</div>`;
 export const pager=(t,p,s)=>`<div class="pager"><span>${t} record(s)</span><span class="sp"></span><button class="btn ghost sm" data-p="${p-1}" ${p<=1?'disabled':''}>Prev</button><span>Page ${p} of ${Math.max(1,Math.ceil(t/s))}</span><button class="btn ghost sm" data-p="${p+1}" ${p*s>=t?'disabled':''}>Next</button></div>`;
-export const dl=o=>`<dl>${Object.entries(o).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>`;
+export const dl=o=>`<dl>${Object.entries(o).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
 /**
  * Disable a button and show a spinner with a label such as "Saving...".
  * Returns a function that puts the button back to normal.
