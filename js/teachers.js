@@ -168,13 +168,13 @@ boot('teachers', ['admin'], async (main) => {
     const profile = modal(
       'Teacher profile',
       dl({
-        Name: esc(teacher.name),
-        Email: esc(teacher.email),
-        Phone: esc(teacher.phone),
-        Gender: esc(teacher.gender || '-'),
-        Qualification: esc(teacher.qualification),
+        Name: teacher.name,
+        Email: teacher.email,
+        Phone: teacher.phone,
+        Gender: teacher.gender || '-',
+        Qualification: teacher.qualification,
         Employed: fmtD(teacher.employmentDate),
-        Status: esc(teacher.status),
+        Status: teacher.status,
         'Assessments submitted': teacher.assessments.submitted,
       }) +
         `<div>
