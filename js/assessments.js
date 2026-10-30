@@ -388,7 +388,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
     assertValid(bad);
 
     if (incomplete.length > 0) {
-      throw new Error(`Scores are missing for: ${names(incomplete)}. A corrected sheet must have all four scores for each student.`);
+      throw new Error(`Scores are missing for: ${names(incomplete)}. A corrected sheet must have every enabled score component for each student.`);
     }
 
     modal(
