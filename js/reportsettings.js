@@ -169,7 +169,7 @@ export function setupReportSettings(box, getPeriod) {
 
         <div class="rs-section">
           <h4>5. Grading keys by education level</h4>
-          <p class="mu small">These are the current rules for new assessment sheets. Each report card uses the grading snapshot saved with its subject assessment sheet, so older results retain their original grade boundaries.</p>
+          <p class="mu small">These are the current rules for new assessment sheets. Each report card uses the snapshot saved with its subject sheet; historical sheets without a snapshot receive the legacy baseline during migration.</p>
           ${LEVELS.map((level) => `
             <div class="rs-layout-level">
               <h5>${esc(LEVEL_NAMES[level])}</h5>
