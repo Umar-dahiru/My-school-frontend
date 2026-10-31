@@ -15,7 +15,7 @@ function teacherForm(teacher) {
     field('Qualification', 'qualification', teacher.qualification) +
     field('Employment date', 'employmentDate', teacher.employmentDate, 'date') +
     select('Account status', 'status', [['active', 'Active'], ['disabled', 'Disabled']], teacher.status || 'active') +
-    (teacher.id ? '' : field('Initial password (at least 8, optional)', 'password', '', 'password'))
+    (teacher.id ? '' : field('Initial password (at least 8 characters)', 'password', '', 'password', 'required minlength="8" autocomplete="new-password"'))
   );
 }
 
@@ -108,7 +108,6 @@ boot('teachers', ['admin'], async (main) => {
         if (teacher) {
           await put('/teachers/' + teacher.id, data);
         } else {
-          if (!data.password) delete data.password;
           await post('/teachers', data);
         }
 
