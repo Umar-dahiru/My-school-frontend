@@ -191,16 +191,17 @@ boot('promotions', ['admin'], async (main) => {
     const toClassId = $('[name=to]').value;
     const toName = $('[name=to]').selectedOptions[0]?.text || 'the new class';
 
-    if (studentIds.length === 0) throw new Error('Select at least one student.');
     if (!toClassId) throw new Error('Choose the class to promote to.');
 
-    const sure = await confirmBox(`Move ${studentIds.length} student(s) from ${info.class.name} to ${toName}?`);
-
+    const repeated = info.students.length - studentIds.length;
+    const message = studentIds.length
+      ? `Move ${studentIds.length} student(s) from ${info.class.name} to ${toName}, and record ${repeated} as repeating?`
+      : `No students are selected. This will record all ${info.students.length} student(s) in ${info.class.name} as repeating. Continue?`;
+    const sure = await confirmBox(message);
     if (!sure) return;
 
     const result = await post('/promotions/promote', { fromClassId: info.class.id, toClassId, studentIds });
-
-    toast(`${result.moved} student(s) moved to ${toName}.`);
+    toast(`${result.moved} promoted, ${repeated} recorded as repeating.`);
   }
 
 
