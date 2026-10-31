@@ -138,7 +138,18 @@ boot('settings', ['admin'], async (main) => {
   ];
   let activeLevel = 'Nursery';
   let activeConfig = null;
-  const defaultConfig = () => ({ version: 1, caCount: 3, caMarks: [10, 10, 10], examMarks: 70, grades: gradeDefaults.map((g) => ({ ...g })) });
+  const defaultConfig = (level = activeLevel) => {
+    const marks = level === 'Nursery' || level === 'Primary'
+      ? { caMarks: [15, 15, 15], examMarks: 55 }
+      : { caMarks: [10, 10, 10], examMarks: 70 };
+
+    return {
+      version: 1,
+      caCount: 3,
+      ...marks,
+      grades: gradeDefaults.map((g) => ({ ...g })),
+    };
+  };
   function readGradeForm() {
     const caCount = Number($('#caCount').value);
     const caMarks = [1, 2, 3].map((n) => Number($(`#ca${n}Max`)?.value || 0));
