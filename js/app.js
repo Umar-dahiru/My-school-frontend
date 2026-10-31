@@ -79,7 +79,7 @@ export function boot(page, roles, render) {
 
   document.documentElement.dataset.theme = localStorage.getItem('ss_theme') || 'light';
 
-  const pageTitle = NAV.find((item) => item[0] === page)?.[1] || 'Ibnu Abbas';
+  const pageTitle = NAV_GROUPS.flatMap((group) => group[1]).find((item) => item[0] === page)?.[1] || 'Ibnu Abbas';
   const brand = cachedBrand() || DEFAULT_BRAND;
 
   document.title = `${brand.shortName} - ${pageTitle}`;
