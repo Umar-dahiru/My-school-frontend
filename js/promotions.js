@@ -99,8 +99,8 @@ boot('promotions', ['admin'], async (main) => {
       controls = select('Promote to', 'to', targets, defaultId);
     }
 
-    // Students recommended to repeat, or who need a closer look, start unticked.
-    const needsDecision = (s) => s.recommendation === 'repeat' || s.recommendation === 'review';
+    // Only students explicitly recommended for promotion start selected.
+    const needsDecision = (s) => s.recommendation !== 'promote';
 
     const ADVICE = {
       promote: isExit ? 'Pass' : 'Promote',
