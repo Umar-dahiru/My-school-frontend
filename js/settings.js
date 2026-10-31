@@ -1,6 +1,6 @@
 import { boot } from './app.js';
 import { get, put } from './api.js';
-import { esc, $, $ as queryAll, toast, safe, field, select } from './utils.js';
+import { esc, $, queryAll, toast, safe, field, select } from './utils.js';
 import { ic } from './icons.js';
 
 
