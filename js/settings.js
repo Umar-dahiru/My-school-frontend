@@ -1,6 +1,6 @@
 import { boot } from './app.js';
 import { get, put } from './api.js';
-import { esc, $, toast, safe, field, select } from './utils.js';
+import { esc, $, $, toast, safe, field, select } from './utils.js';
 import { ic } from './icons.js';
 
 
@@ -121,7 +121,7 @@ boot('settings', ['admin'], async (main) => {
         <div><label>Total maximum<input id="gradingTotal" type="number" readonly value="100"></label></div>
       </div>
       <h4 style="margin:18px 0 8px">Grade boundaries and remarks</h4>
-      <div class="tw"><table><thead><tr><th>Grade</th><th>Minimum mark</th><th>Remark</th></tr></thead><tbody id="gradeRows"></tbody></table></div>
+      <div class="tw grading-table-wrap"><table class="grading-table"><thead><tr><th>Grade</th><th>Minimum mark</th><th>Remark</th></tr></thead><tbody id="gradeRows"></tbody></table></div>
       <div class="bar" style="margin-top:12px"><button type="button" class="btn" id="saveGrading" data-ic="save">Save this level's grading</button><button type="button" class="btn ghost" id="resetGrading">Restore default for this level</button><span class="mu small" id="gradingStatus"></span></div>
       <p class="mu small" style="margin-top:10px">New assessment sheets save a snapshot of the grading rules when first saved. Changes made here apply only to new sheets. Existing sheets keep their migration-assigned grading snapshot and are not regraded.</p>
     </div>
