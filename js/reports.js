@@ -1,5 +1,5 @@
 import { boot } from './app.js';
-import { get, apiBlob } from './api.js';
+import { get, put, apiBlob } from './api.js';
 import { esc, $, toast, TERMS, years, safe, table } from './utils.js';
 import { saveBlob } from './workflow.js';
 import { setupReportSettings } from './reportsettings.js';
@@ -29,6 +29,7 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
       <select id="s" aria-label="Student"><option value="">Whole class</option></select>
     </div>
 
+    <div id="evalbox"></div>
     ${isAdmin ? '<div id="rs"></div>' : ''}
 
     <div class="bar">
@@ -44,6 +45,20 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
     <div id="rev"></div>
     <div id="pdfbox"></div>`;
 
+
+  const AFFECTIVE_FIELDS = [
+    ['punctuality', 'Punctuality'], ['neatness', 'Neatness'], ['honesty', 'Honesty'],
+    ['cooperation', 'Cooperation'], ['attentiveness', 'Attentiveness'], ['obedience', 'Obedience'],
+  ];
+  const PSYCHOMOTOR_FIELDS = [
+    ['handwriting', 'Handwriting'], ['drawing', 'Drawing'], ['sports', 'Sports'],
+    ['practicalSkills', 'Practical skills'], ['creativity', 'Creativity'], ['coordination', 'Coordination'],
+  ];
+  const SCALE = [
+    [5, 'Excellent'], [4, 'Very Good'], [3, 'Good'], [2, 'Fair'], [1, 'Needs Improvement'],
+  ];
+  let evalData = null;
+  let evalStudentId = '';
 
   const optionText = (id) => {
     const el = $('#' + id);
@@ -107,8 +122,86 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
       .join('');
   });
 
-  $('#c').onchange = loadStudents;
-  $('#y').onchange = loadStudents;
+  function ratingSelect(key, label, values) {
+    const selected = values?.[key] ?? '';
+    return `<label class="eval-rating">${esc(label)}
+      <select data-rating="${key}" required>
+        <option value="">Choose rating</option>
+        ${SCALE.map(([value, text]) => `<option value="${value}"${Number(selected) === value ? ' selected' : ''}>${text}</option>`).join('')}
+      </select>
+    </label>`;
+  }
+
+  function drawEvaluationEditor() {
+    const box = $('#evalbox');
+    if (!evalData) { box.innerHTML = ''; return; }
+    if (!evalData.students.length) {
+      box.innerHTML = '<div class="panel"><p>No active students are available in this class for evaluation entry.</p></div>';
+      return;
+    }
+    const student = evalData.students.find((item) => item.id === evalStudentId) || evalData.students[0];
+    evalStudentId = student.id;
+    const saved = evalData.evaluations.find((item) => item.studentId === student.id) || {};
+    const affective = saved.affective || {};
+    const psychomotor = saved.psychomotor || {};
+    box.innerHTML = `
+      <section class="panel eval-panel">
+        <div class="bar eval-heading">
+          <div><h3>Report-card assessments</h3><p class="mu small">Enter ratings for one student. Ratings are saved separately for each term.</p></div>
+          <select id="evalStudent" aria-label="Student for evaluation">
+            ${evalData.students.map((item) => `<option value="${item.id}"${item.id === student.id ? ' selected' : ''}>${esc(item.name)} — ${esc(item.admissionNo)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="eval-scale small mu">5 Excellent · 4 Very Good · 3 Good · 2 Fair · 1 Needs Improvement</div>
+        <div class="eval-columns">
+          <div><h4>Affective development</h4><div class="eval-grid">${AFFECTIVE_FIELDS.map(([key, label]) => ratingSelect(key, label, affective)).join('')}</div></div>
+          <div><h4>Psychomotor skills</h4><div class="eval-grid">${PSYCHOMOTOR_FIELDS.map(([key, label]) => ratingSelect(key, label, psychomotor)).join('')}</div></div>
+        </div>
+        <label>Class teacher's comment
+          <textarea id="teacherComment" rows="3" maxlength="600" placeholder="Enter the class teacher's actual comment...">${esc(saved.teacherComment || '')}</textarea>
+        </label>
+        ${isAdmin ? `<label>Principal's comment
+          <textarea id="principalComment" rows="3" maxlength="600" placeholder="Enter the principal's actual comment...">${esc(saved.principalComment || '')}</textarea>
+        </label>` : ''}
+        <div class="bar"><button class="btn" id="saveEvaluation" data-busy="Saving...">Save assessments and comments</button>
+          <span class="mu small">${saved.updatedAt ? 'Last saved: ' + new Date(saved.updatedAt).toLocaleString() : 'Not saved yet'}</span>
+        </div>
+      </section>`;
+    $('#evalStudent').onchange = () => { evalStudentId = $('#evalStudent').value; drawEvaluationEditor(); };
+    $('#saveEvaluation').onclick = safe(async () => {
+      const affectiveValues = {};
+      const psychomotorValues = {};
+      const affectiveKeys = new Set(AFFECTIVE_FIELDS.map(([key]) => key));
+      $('[data-rating]', box).forEach((select) => {
+        if (!select.value) throw new Error('Choose a rating for every assessment item.');
+        (affectiveKeys.has(select.dataset.rating) ? affectiveValues : psychomotorValues)[select.dataset.rating] = Number(select.value);
+      });
+      const body = {
+        year: $('#y').value, term: $('#t').value, studentId: student.id,
+        affective: affectiveValues, psychomotor: psychomotorValues,
+        teacherComment: $('#teacherComment').value.trim(),
+      };
+      if (isAdmin) body.principalComment = $('#principalComment').value.trim();
+      await put('/report-evaluations/' + $('#c').value, body);
+      current.key = '';
+      await loadEvaluations();
+      toast('Report-card assessments and comments saved.');
+    });
+  }
+
+  async function loadEvaluations() {
+    const classId = $('#c').value;
+    if (!classId) { evalData = null; drawEvaluationEditor(); return; }
+    evalData = await get('/report-evaluations/' + classId, { year: $('#y').value, term: $('#t').value });
+    if (!evalData.students.some((item) => item.id === evalStudentId)) {
+      evalStudentId = evalData.students[0]?.id || '';
+    }
+    drawEvaluationEditor();
+  }
+
+  $('#c').onchange = safe(async () => { await loadStudents(); await loadEvaluations(); });
+  $('#y').onchange = safe(async () => { await loadStudents(); await loadEvaluations(); });
+  $('#t').onchange = safe(loadEvaluations);
 
   // Administrators also set the report card header, dates, fees and signatures here.
   if (isAdmin) {
