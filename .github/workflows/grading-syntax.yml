@@ -1,8 +1,8 @@
-name: Frontend grading syntax checks
+name: Frontend JavaScript syntax checks
 
 on:
   push:
-    branches: [main, feature/section-grading-integration, feature/report-card-workflows]
+    branches: [main, audit/full-codebase-review]
   pull_request:
     branches: [main]
 
@@ -14,13 +14,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Check changed JavaScript syntax
+      - name: Check every frontend JavaScript module
         run: |
-          node --check js/app.js
-          node --check js/smspage.js
-          node --check js/assessments.js
-          node --check js/reportsettings.js
-          node --check js/reports.js
-          node --check js/promotions.js
-          node --check js/settings.js
-          node --check js/utils.js
+          find js -type f -name '*.js' -print0 | xargs -0 -n1 node --check
