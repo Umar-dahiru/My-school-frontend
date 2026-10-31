@@ -746,9 +746,9 @@ code { background: var(--soft); padding: 1px 5px; border-radius: 5px; font-size:
   gap: 8px;
   padding: 9px 12px 6px;
   color: #91aaa1;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: .08em;
+  letter-spacing: .045em;
   text-transform: uppercase;
   cursor: pointer;
   user-select: none;
