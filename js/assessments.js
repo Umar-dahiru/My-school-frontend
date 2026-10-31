@@ -38,6 +38,52 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
   let correcting = false;  // admin is correcting an approved or submitted sheet
 
   const submitLabel = isAdmin || !settings.requireApproval ? 'Submit results' : 'Submit for approval';
+  let autoAdvance = localStorage.getItem('ss_assessment_auto_advance') !== 'off';
+  let advanceMode = localStorage.getItem('ss_assessment_advance_mode') || 'vertical';
+  let activeLocalDraftKey = null;
+  let recoveredLocalDraft = false;
+
+  function localDraftKey(pick) {
+    const owner = user.id || user.email || user.name || 'user';
+    return 'ss_assessment_unsaved:' + encodeURIComponent(owner) + ':' +
+      [pick.year, pick.term, pick.classId, pick.subjectId].map(encodeURIComponent).join(':');
+  }
+
+  function saveLocalDraft() {
+    if (!activeLocalDraftKey) return;
+    try {
+      const { records } = readRows();
+      localStorage.setItem(activeLocalDraftKey, JSON.stringify({ savedAt: new Date().toISOString(), records }));
+    } catch {
+      toast('Could not save the local recovery copy. Check available device storage.', true);
+    }
+  }
+
+  function clearLocalDraft() {
+    if (activeLocalDraftKey) localStorage.removeItem(activeLocalDraftKey);
+    recoveredLocalDraft = false;
+  }
+
+  function advanceFocus(input) {
+    if (!autoAdvance || !input?.dataset?.f) return;
+    const rows = $$('#sheet tbody tr');
+    const row = input.closest('tr');
+    const rowIndex = rows.indexOf(row);
+    const fieldIndex = FIELDS.indexOf(input.dataset.f);
+    let next = null;
+
+    if (advanceMode === 'horizontal') {
+      next = row.querySelector('[data-f="' + FIELDS[fieldIndex + 1] + '"]') || null;
+      if (!next && rows[rowIndex + 1]) next = rows[rowIndex + 1].querySelector('[data-f="' + FIELDS[0] + '"]');
+    } else if (rows[rowIndex + 1]) {
+      next = rows[rowIndex + 1].querySelector('[data-f="' + input.dataset.f + '"]');
+    }
+
+    if (next) {
+      next.focus({ preventScroll: true });
+      next.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  }
 
 
   // ---------- Helpers ----------
@@ -77,6 +123,15 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
       <select id="tc" aria-label="Teacher" hidden><option value="">All teachers</option>${options(teachers.map((t) => [t.id, t.name]))}</select>
     </div>
 
+    <div class="assessment-entry-options">
+      <label class="assessment-auto-option"><input type="checkbox" id="autoAdvance" \${autoAdvance ? 'checked' : ''}> Automatically move to the next score</label>
+      <label class="assessment-direction">Movement
+        <select id="advanceMode">
+          <option value="vertical" \${advanceMode === 'vertical' ? 'selected' : ''}>Vertical — next student</option>
+          <option value="horizontal" \${advanceMode === 'horizontal' ? 'selected' : ''}>Horizontal — next score</option>
+        </select>
+      </label>
+    </div>
     <div id="mine"></div>
     <div id="sheet"></div>`;
 
@@ -209,9 +264,28 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
 
     const open = sheetInfo.canEdit && !correcting;       // normal entry: draft and submit
     const editable = open || (isAdmin && correcting);    // boxes can be typed in
+    activeLocalDraftKey = editable ? localDraftKey(pick) : null;
+    let localDraft = null;
+    if (activeLocalDraftKey) {
+      try { localDraft = JSON.parse(localStorage.getItem(activeLocalDraftKey) || 'null'); } catch {}
+    }
+    recoveredLocalDraft = Boolean(editable && Array.isArray(localDraft?.records));
+    if (recoveredLocalDraft) {
+      const saved = new Map(localDraft.records.map((record) => [record.studentId, record]));
+      data.forEach((student) => {
+        const local = saved.get(student.studentId);
+        if (local) SCORE_FIELDS.forEach((field) => {
+          if (FIELDS.includes(field) && Object.prototype.hasOwnProperty.call(local, field)) student[field] = local[field];
+        });
+      });
+    }
+    const localDraftBanner = recoveredLocalDraft
+      ? '<div class="banner warn"><p><b>Recovered unsaved entries.</b> Scores typed on this device have been restored. Save a draft or submit them to keep the work on the server.</p><button class="btn ghost sm" id="discardLocalDraft">Discard recovered entries</button></div>'
+      : '';
 
-    box.innerHTML = `
+    box.innerHTML = \`
       ${statusBanner(sheetInfo)}
+      ${localDraftBanner}
 
       ${editable ? `<div class="bar">
         <button class="btn ghost" id="tpl" data-ic="download">Download Excel template</button>
@@ -336,6 +410,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
 
     const result = await put('/results/draft', { ...pick, records });
 
+    clearLocalDraft();
     toast(`Draft saved (${result.saved} student(s) with scores).`);
     draw();
   }
@@ -359,6 +434,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
     if (!(await confirmBox(`Submit scores for ${records.length} student(s)? ${note}`))) return;
 
     const result = await post('/results/submit', { ...pick, records });
+    clearLocalDraft();
 
     toast(result.status === 'approved' ? 'Results submitted and approved.' : 'Scores submitted. They are waiting for approval.');
     draw();
@@ -402,6 +478,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
       async (data) => {
         const result = await post('/results/correct', { ...choice(), reason: data.reason || '', records });
 
+        clearLocalDraft();
         toast(`Correction saved (${result.corrected} score set(s) changed).`);
         correcting = false;
         draw();
@@ -503,6 +580,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
     });
 
     updateCount();
+    saveLocalDraft();
 
     if (problems.length > 0) {
       modal(
@@ -551,6 +629,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
     if (event.target.dataset.f) {
       calculate(event.target.closest('tr'));
       updateCount();
+      saveLocalDraft();
     }
   };
 
@@ -558,7 +637,19 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
     if (event.target.id === 'file' && event.target.files[0]) {
       await readTemplate(event.target.files[0]);
       event.target.value = '';
+      return;
     }
+    if (event.target.id === 'autoAdvance') {
+      autoAdvance = event.target.checked;
+      localStorage.setItem('ss_assessment_auto_advance', autoAdvance ? 'on' : 'off');
+      return;
+    }
+    if (event.target.id === 'advanceMode') {
+      advanceMode = event.target.value === 'horizontal' ? 'horizontal' : 'vertical';
+      localStorage.setItem('ss_assessment_advance_mode', advanceMode);
+      return;
+    }
+    if (event.target.dataset.f) advanceFocus(event.target);
   });
 
   main.onclick = safe(async (event) => {
@@ -578,6 +669,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
     }
 
     switch (button.id) {
+      case 'discardLocalDraft': clearLocalDraft(); toast('Recovered local entries discarded.'); return draw();
       case 'tpl': return downloadTemplate();
       case 'upl': return $('#file').click();
       case 'saveDraft': return saveDraft();
