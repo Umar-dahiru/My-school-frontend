@@ -720,3 +720,17 @@ code { background: var(--soft); padding: 1px 5px; border-radius: 5px; font-size:
   font-size: .9rem;
 }
 .rs-layout-option input { width: auto; margin: 0; }
+
+
+/* Section grading form: keep remark inputs inside the settings panel on phones. */
+.grading-table-wrap { width: 100%; min-width: 0; }
+.grading-table { width: 100%; min-width: 0; table-layout: fixed; }
+.grading-table th,
+.grading-table td { padding: 8px 6px; white-space: normal; }
+.grading-table th:nth-child(1),
+.grading-table td:nth-child(1) { width: 48px; }
+.grading-table th:nth-child(2),
+.grading-table td:nth-child(2) { width: 108px; }
+.grading-table th:nth-child(3),
+.grading-table td:nth-child(3) { width: auto; }
+.grading-table input { display: block; width: 100%; min-width: 0; max-width: 100%; padding: 8px 6px; }
