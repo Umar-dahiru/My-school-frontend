@@ -1,6 +1,6 @@
 import { boot } from './app.js';
 import { get, put } from './api.js';
-import { esc, $, $, toast, safe, field, select } from './utils.js';
+import { esc, $, $ as queryAll, toast, safe, field, select } from './utils.js';
 import { ic } from './icons.js';
 
 
@@ -143,7 +143,7 @@ boot('settings', ['admin'], async (main) => {
     const caCount = Number($('#caCount').value);
     const caMarks = [1, 2, 3].map((n) => Number($(`#ca${n}Max`)?.value || 0));
     const examMarks = Number($('#examMax').value);
-    const grades = $$('#gradeRows tr').map((tr) => ({
+    const grades = queryAll('#gradeRows tr').map((tr) => ({
       grade: tr.dataset.grade,
       min: Number(tr.querySelector('[data-min]').value),
       remark: tr.querySelector('[data-remark]').value.trim(),
