@@ -201,7 +201,7 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
     if (button.dataset.a === 'e') openForm(student);
 
     if (button.dataset.a === 'd') {
-      const sure = await confirmBox(`Delete ${student.name}? Their assessment records will also be deleted.`);
+      const sure = await confirmBox(`Permanently delete ${student.name}? Students with academic or attendance history must be set to Withdrawn or Inactive instead.`);
 
       if (sure) {
         await safe(async () => {
