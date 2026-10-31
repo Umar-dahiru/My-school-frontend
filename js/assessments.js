@@ -11,13 +11,41 @@ const CA_FIELDS = ['ca1', 'ca2', 'ca3'];
 boot('assessments', ['admin', 'teacher'], async (main, user) => {
   const isAdmin = user.role === 'admin';
   let gradingConfig = null;
+  let gradingLevels = null;
   let FIELDS = [...SCORE_FIELDS];
   let MAX = { ca1: 10, ca2: 10, ca3: 10, exam: 70 };
 
   function applyGradingConfig(config) {
     gradingConfig = config;
     FIELDS = [...CA_FIELDS.slice(0, config.caCount), 'exam'];
-    MAX = { ca1: config.caCount >= 1 ? config.caMarks[0] : 0, ca2: config.caCount >= 2 ? config.caMarks[1] : 0, ca3: config.caCount >= 3 ? config.caMarks[2] : 0, exam: config.examMarks };
+    MAX = {
+      ca1: config.caCount >= 1 ? config.caMarks[0] : 0,
+      ca2: config.caCount >= 2 ? config.caMarks[1] : 0,
+      ca3: config.caCount >= 3 ? config.caMarks[2] : 0,
+      exam: config.examMarks
+    };
+  }
+
+  async function loadGradingConfig(classId) {
+    const selectedClass = classes.find((item) => String(item.id) === String(classId));
+
+    if (!selectedClass?.level) {
+      throw new Error('Could not determine the education level of the selected class.');
+    }
+
+    // Load saved settings from the database once, then select by class level.
+    if (!gradingLevels) {
+      const result = await get('/grading-config');
+      gradingLevels = result.levels || {};
+    }
+
+    const config = gradingLevels[selectedClass.level];
+
+    if (!config) {
+      throw new Error(`No grading configuration found for ${selectedClass.level}.`);
+    }
+
+    applyGradingConfig(config);
   }
 
   function gradeForTotal(total) {
@@ -253,11 +281,13 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
       return;
     }
 
+    // Use the database grading settings for the selected class level.
+    await loadGradingConfig(pick.classId);
+
     const { data, sheet } = await get('/assessments/sheet', pick);
 
     sheetRows = data;
     sheetInfo = sheet || { status: 'not_started', canEdit: true };
-    if (sheetInfo.gradingConfig) applyGradingConfig(sheetInfo.gradingConfig);
 
     if (data.length === 0) {
       box.innerHTML = '<div class="empty">This class has no active students.</div>';
