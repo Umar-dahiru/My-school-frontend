@@ -143,7 +143,7 @@ boot('settings', ['admin'], async (main) => {
     const caCount = Number($('#caCount').value);
     const caMarks = [1, 2, 3].map((n) => Number($(`#ca${n}Max`)?.value || 0));
     const examMarks = Number($('#examMax').value);
-    const grades = $$('#gradeRows tr').map((tr) => ({
+    const grades = [...$('#gradeRows').querySelectorAll('tr')].map((tr) => ({
       grade: tr.dataset.grade,
       min: Number(tr.querySelector('[data-min]').value),
       remark: tr.querySelector('[data-remark]').value.trim(),
