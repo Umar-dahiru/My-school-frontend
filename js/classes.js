@@ -20,7 +20,7 @@ boot('classes',['admin'],async m=>{
    const mo=modal(c.name,dl({Level:esc(d.level),'Class teacher':esc(d.classTeacherName||'-'),Students:d.students.length})+`<div><h4>Subjects and teachers</h4>${table([['Subject',a=>esc(a.subjectName)],['Teacher',a=>esc(a.teacherName)]],d.teachers,'No teachers assigned.')}<p><button type="button" class="btn ghost sm" data-sub="1">Set offered subjects</button></p><h4>Students</h4>${table([['Admission no.',s=>esc(s.admissionNo)],['Name',s=>esc(s.name)]],d.students,'No students enrolled.')}</div>`);
    mo.el.onclick=ev=>{if(ev.target.dataset.sub){mo.close();subjectsModal(c)}}})();
   if(b.dataset.a==='d'){if(c.studentCount)return toast(`${c.name} has ${c.studentCount} student(s). Move or delete them first.`,1);
-   if(await confirmBox(`Delete ${c.name} and its teacher assignments?`))safe(async()=>{await del('/classes/'+c.id);toast('Class deleted.');load()})()}};
+   if(await confirmBox(`Permanently delete ${c.name}? Classes with academic, attendance, exam or report history must be marked inactive instead.`))safe(async()=>{await del('/classes/'+c.id);toast('Class deleted.');load()})()}};
  $('#add').onclick=()=>open();
  if(new URLSearchParams(location.search).get('add'))open();
  load();
