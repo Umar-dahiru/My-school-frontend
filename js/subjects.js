@@ -13,7 +13,7 @@ boot('subjects',['admin'],async m=>{
   const s=rows.find(x=>x.id===b.dataset.id);if(!s)return;
   if(b.dataset.a==='e')open(s);
   if(b.dataset.a==='v')safe(async()=>{const cs=(await get(`/subjects/${s.id}/classes`)).data;modal(s.name,dl({Code:esc(s.code),Levels:esc(s.levels.join(', '))})+`<div><h4>Classes offering this subject</h4>${cs.length?cs.map(c=>`<span class="tag">${esc(c.name)}</span>`).join(''):'<p class="mu">Not offered by any class yet.</p>'}</div>`)})();
-  if(b.dataset.a==='d'&&await confirmBox(`Delete ${s.name}? This is blocked if scores exist for it.`))safe(async()=>{await del('/subjects/'+s.id);toast('Subject deleted.');load()})()};
+  if(b.dataset.a==='d'&&await confirmBox(`Permanently delete ${s.name}? Subjects linked to classes, teachers, students, exams or academic records must be marked inactive instead.`))safe(async()=>{await del('/subjects/'+s.id);toast('Subject deleted.');load()})()};
  $('#add').onclick=()=>open();
  if(new URLSearchParams(location.search).get('add'))open();
  load();
