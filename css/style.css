@@ -762,3 +762,33 @@ code { background: var(--soft); padding: 1px 5px; border-radius: 5px; font-size:
 .sb-group[open] > summary::after { transform: rotate(90deg); }
 .sb-group-links { padding: 0 0 2px; }
 .sb-group-links a { padding-left: 12px; }
+
+
+/* Assessment score-entry recovery and keyboard movement controls */
+.assessment-entry-options {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px 18px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  margin: 0 0 12px;
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  background: var(--card);
+}
+.assessment-entry-options label {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  gap: 8px;
+  margin: 0;
+}
+.assessment-entry-options input[type="checkbox"] { flex: 0 0 auto; }
+.assessment-entry-options select { min-height: 38px; padding: 7px 10px; }
+.assessment-auto-option { color: var(--tx); }
+.assessment-direction { color: var(--mu); }
+@media (max-width: 520px) {
+  .assessment-entry-options { justify-content: flex-start; }
+  .assessment-direction { width: 100%; justify-content: space-between; }
+}
