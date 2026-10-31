@@ -132,6 +132,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
         </select>
       </label>
     </div>
+    <p class="mu small" id="autoAdvanceHint" style="margin:-4px 0 12px;display:${autoAdvance ? 'block' : 'none'}">Fast entry tip: every score field accepts two digits. For a single-digit score, type a leading zero (for example, 05). The cursor moves automatically as soon as you enter the second digit.</p>
     <p class="mu small" style="margin:-4px 0 12px">Recovery is automatic on this device: unfinished score entries are saved in this browser and restored after a refresh or when you reopen this sheet. Use Save draft or Submit to store them on the school server.</p>
     <div id="mine"></div>
     <div id="sheet"></div>`;
@@ -304,7 +305,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
               <tr data-sid="${s.studentId}" data-adm="${esc(s.admissionNo)}">
                 <td>${index + 1}</td>
                 <td>${esc(s.name)}${s.isDraft ? ' <span class="tag info">draft</span>' : ''}<br><span class="mu small">${esc(s.admissionNo)}</span></td>
-                ${FIELDS.map((f) => `<td><input type="number" min="0" max="${MAX[f]}" step="1" data-f="${f}" value="${s[f] ?? ''}"${editable ? '' : ' disabled'}></td>`).join('')}
+                ${FIELDS.map((f) => `<td><input type="text" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" autocomplete="off" min="0" max="${MAX[f]}" data-f="${f}" value="${s[f] ?? ''}"${editable ? '' : ' disabled'}></td>`).join('')}
                 <td class="tot"></td><td class="gr"></td><td class="rm"></td>
               </tr>`).join('')}
           </tbody>
@@ -628,9 +629,14 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
 
   main.oninput = (event) => {
     if (event.target.dataset.f) {
-      calculate(event.target.closest('tr'));
+      const input = event.target;
+      // Only advance once the teacher has entered exactly two digits (e.g. 05).
+      input.value = input.value.replace(/\\D/g, '').slice(0, 2);
+      calculate(input.closest('tr'));
       updateCount();
       saveLocalDraft();
+
+      if (input.value.length === 2) advanceFocus(input);
     }
   };
 
@@ -643,6 +649,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
     if (event.target.id === 'autoAdvance') {
       autoAdvance = event.target.checked;
       localStorage.setItem('ss_assessment_auto_advance', autoAdvance ? 'on' : 'off');
+      $('#autoAdvanceHint').style.display = autoAdvance ? 'block' : 'none';
       return;
     }
     if (event.target.id === 'advanceMode') {
@@ -650,7 +657,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
       localStorage.setItem('ss_assessment_advance_mode', advanceMode);
       return;
     }
-    if (event.target.dataset.f) advanceFocus(event.target);
+
   });
 
   main.onclick = safe(async (event) => {
