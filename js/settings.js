@@ -1,6 +1,6 @@
 import { boot } from './app.js';
 import { get, put } from './api.js';
-import { esc, $, toast, safe, field, select } from './utils.js';
+import { esc, $, queryAll, toast, safe, field, select } from './utils.js';
 import { ic } from './icons.js';
 
 
@@ -121,9 +121,9 @@ boot('settings', ['admin'], async (main) => {
         <div><label>Total maximum<input id="gradingTotal" type="number" readonly value="100"></label></div>
       </div>
       <h4 style="margin:18px 0 8px">Grade boundaries and remarks</h4>
-      <div class="tw"><table><thead><tr><th>Grade</th><th>Minimum mark</th><th>Remark</th></tr></thead><tbody id="gradeRows"></tbody></table></div>
+      <div class="tw grading-table-wrap"><table class="grading-table"><thead><tr><th>Grade</th><th>Minimum mark</th><th>Remark</th></tr></thead><tbody id="gradeRows"></tbody></table></div>
       <div class="bar" style="margin-top:12px"><button type="button" class="btn" id="saveGrading" data-ic="save">Save this level's grading</button><button type="button" class="btn ghost" id="resetGrading">Restore default for this level</button><span class="mu small" id="gradingStatus"></span></div>
-      <p class="mu small" style="margin-top:10px">Safety note: this configuration editor does not rewrite existing assessment rows. The existing assessment-entry and report-generation workflow still uses its current fixed CA1/CA2/CA3 fields; connect the new per-level configuration to those workflows in the next integration step before relying on custom settings for live grading.</p>
+      <p class="mu small" style="margin-top:10px">New assessment sheets save a snapshot of the grading rules when first saved. Changes made here apply only to new sheets. Existing sheets keep their migration-assigned grading snapshot and are not regraded.</p>
     </div>
 
     <button class="btn" id="save" data-ic="save" data-busy="Saving...">Save settings</button>`;
@@ -138,12 +138,23 @@ boot('settings', ['admin'], async (main) => {
   ];
   let activeLevel = 'Nursery';
   let activeConfig = null;
-  const defaultConfig = () => ({ version: 1, caCount: 3, caMarks: [10, 10, 10], examMarks: 70, grades: gradeDefaults.map((g) => ({ ...g })) });
+  const defaultConfig = (level = activeLevel) => {
+    const marks = level === 'Nursery' || level === 'Primary'
+      ? { caMarks: [15, 15, 10], examMarks: 60 }
+      : { caMarks: [10, 10, 10], examMarks: 70 };
+
+    return {
+      version: 1,
+      caCount: 3,
+      ...marks,
+      grades: gradeDefaults.map((g) => ({ ...g })),
+    };
+  };
   function readGradeForm() {
     const caCount = Number($('#caCount').value);
     const caMarks = [1, 2, 3].map((n) => Number($(`#ca${n}Max`)?.value || 0));
     const examMarks = Number($('#examMax').value);
-    const grades = $$('#gradeRows tr').map((tr) => ({
+    const grades = queryAll('#gradeRows tr').map((tr) => ({
       grade: tr.dataset.grade,
       min: Number(tr.querySelector('[data-min]').value),
       remark: tr.querySelector('[data-remark]').value.trim(),

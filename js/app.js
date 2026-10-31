@@ -8,24 +8,34 @@ import { cachedBrand, fetchBrand, DEFAULT_BRAND } from './brand.js';
 const ALL = ['admin', 'teacher'];
 
 // [page file, label, roles allowed to see it]
-const NAV = [
-  ['dashboard', 'Dashboard', ALL],
-  ['announcements', 'Announcements', ALL],
-  ['sms', 'SMS', ['admin']],
-  ['students', 'Students', ALL],
-  ['teachers', 'Teachers', ['admin']],
-  ['classes', 'Classes', ['admin']],
-  ['overview', 'Needs attention', ['admin']],
-  ['promotions', 'Promotion', ['admin']],
-  ['subjects', 'Subjects', ['admin']],
-  ['assessments', 'Assessments', ALL],
-  ['review', 'Results review', ['admin']],
-  ['attendance', 'Attendance', ALL],
-  ['exams', 'Exam questions', ALL],
-  ['reports', 'Report cards', ALL],
-  ['activity', 'Activity log', ALL],
-  ['admins', 'Administrators', ['admin']],
-  ['settings', 'Settings', ['admin']],
+const NAV_GROUPS = [
+  ['Overview', [
+    ['dashboard', 'Dashboard', ALL],
+    ['overview', 'Needs attention', ['admin']],
+  ]],
+  ['People and classes', [
+    ['students', 'Students', ALL],
+    ['teachers', 'Teachers', ['admin']],
+    ['classes', 'Classes', ['admin']],
+    ['subjects', 'Subjects', ['admin']],
+    ['promotions', 'Promotion', ['admin']],
+  ]],
+  ['Teaching and learning', [
+    ['assessments', 'Assessments', ALL],
+    ['review', 'Results review', ['admin']],
+    ['attendance', 'Attendance', ALL],
+    ['exams', 'Exam questions', ALL],
+    ['reports', 'Results', ALL],
+  ]],
+  ['Communication', [
+    ['announcements', 'Announcements', ALL],
+    ['sms', 'SMS', ['admin']],
+  ]],
+  ['Administration', [
+    ['activity', 'Activity log', ALL],
+    ['admins', 'Administrators', ['admin']],
+    ['settings', 'Settings', ['admin']],
+  ]],
 ];
 
 const isPhone = () => window.innerWidth <= 900;
@@ -69,18 +79,25 @@ export function boot(page, roles, render) {
 
   document.documentElement.dataset.theme = localStorage.getItem('ss_theme') || 'light';
 
-  const pageTitle = NAV.find((item) => item[0] === page)?.[1] || 'Ibnu Abbas';
+  const pageTitle = NAV_GROUPS.flatMap((group) => group[1]).find((item) => item[0] === page)?.[1] || 'Ibnu Abbas';
   const brand = cachedBrand() || DEFAULT_BRAND;
 
   document.title = `${brand.shortName} - ${pageTitle}`;
 
-  const links = NAV
-    .filter((item) => item[2].includes(user.role))
-    .map(([file, label]) => `
-      <a href="${file}.html" class="${file === page ? 'on' : ''}">
-        ${ic(file === 'reports' ? 'reports' : file)}<span>${label}</span>
-      </a>`)
-    .join('');
+  let savedGroups = [];
+  try { savedGroups = JSON.parse(localStorage.getItem('ss_nav_groups') || '[]'); } catch {}
+
+  const links = NAV_GROUPS.map(([group, items]) => {
+    const visible = items.filter((item) => item[2].includes(user.role));
+    if (!visible.length) return '';
+    const expanded = visible.some((item) => item[0] === page) || savedGroups.includes(group);
+    const groupLinks = visible.map(([file, label]) =>
+      '<a href="' + file + '.html" class="' + (file === page ? 'on' : '') + '">' +
+        ic(file === 'reports' ? 'reports' : file) + '<span>' + label + '</span></a>'
+    ).join('');
+    return '<details class="sb-group" data-group="' + esc(group) + '"' + (expanded ? ' open' : '') + '>' +
+      '<summary>' + esc(group) + '</summary><div class="sb-group-links">' + groupLinks + '</div></details>';
+  }).join('');
 
   document.body.innerHTML = `
     <aside class="sidebar" id="sidebar">
@@ -129,6 +146,13 @@ export function boot(page, roles, render) {
   $('#menu').onclick = () => setSidebar(document.body.classList.contains('sb-closed'));
   $('#sb-close').onclick = () => setSidebar(false);
   $('#backdrop').onclick = () => setSidebar(false);
+
+  document.querySelectorAll('.sb-group').forEach((group) => {
+    group.addEventListener('toggle', () => {
+      const opened = [...document.querySelectorAll('.sb-group[open]')].map((item) => item.dataset.group);
+      localStorage.setItem('ss_nav_groups', JSON.stringify(opened));
+    });
+  });
 
   $('.sb-nav').onclick = (event) => {
     if (event.target.closest('a') && isPhone()) setSidebar(false);

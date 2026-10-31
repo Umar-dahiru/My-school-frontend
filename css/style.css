@@ -720,3 +720,75 @@ code { background: var(--soft); padding: 1px 5px; border-radius: 5px; font-size:
   font-size: .9rem;
 }
 .rs-layout-option input { width: auto; margin: 0; }
+
+
+/* Section grading form: keep remark inputs inside the settings panel on phones. */
+.grading-table-wrap { width: 100%; min-width: 0; }
+.grading-table { width: 100%; min-width: 0; table-layout: fixed; }
+.grading-table th,
+.grading-table td { padding: 8px 6px; white-space: normal; }
+.grading-table th:nth-child(1),
+.grading-table td:nth-child(1) { width: 48px; }
+.grading-table th:nth-child(2),
+.grading-table td:nth-child(2) { width: 108px; }
+.grading-table th:nth-child(3),
+.grading-table td:nth-child(3) { width: auto; }
+.grading-table input { display: block; width: 100%; min-width: 0; max-width: 100%; padding: 8px 6px; }
+
+
+/* Sidebar navigation categories */
+.sb-group { margin: 2px 0 8px; }
+.sb-group > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px 6px;
+  color: #91aaa1;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+  cursor: pointer;
+  user-select: none;
+}
+.sb-group > summary::-webkit-details-marker { display: none; }
+.sb-group > summary::after {
+  content: "▸";
+  font-size: 13px;
+  transition: transform .15s ease;
+}
+.sb-group[open] > summary::after { transform: rotate(90deg); }
+.sb-group-links { padding: 0 0 2px; }
+.sb-group-links a { padding-left: 12px; }
+
+
+/* Assessment score-entry recovery and keyboard movement controls */
+.assessment-entry-options {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px 18px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  margin: 0 0 12px;
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  background: var(--card);
+}
+.assessment-entry-options label {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  gap: 8px;
+  margin: 0;
+}
+.assessment-entry-options input[type="checkbox"] { flex: 0 0 auto; }
+.assessment-entry-options select { min-height: 38px; padding: 7px 10px; }
+.assessment-auto-option { color: var(--tx); }
+.assessment-direction { color: var(--mu); }
+@media (max-width: 520px) {
+  .assessment-entry-options { justify-content: flex-start; }
+  .assessment-direction { width: 100%; justify-content: space-between; }
+}
