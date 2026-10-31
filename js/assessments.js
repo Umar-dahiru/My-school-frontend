@@ -286,6 +286,9 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
 
     const { data, sheet } = await get('/assessments/sheet', pick);
 
+    // Existing sheets keep their saved grading snapshot; new sheets use the current DB config.
+    if (sheet?.gradingConfig) applyGradingConfig(sheet.gradingConfig);
+
     sheetRows = data;
     sheetInfo = sheet || { status: 'not_started', canEdit: true };
 
