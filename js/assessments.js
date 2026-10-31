@@ -132,6 +132,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
         </select>
       </label>
     </div>
+    <p class="mu small" style="margin:-4px 0 12px">Recovery is automatic on this device: unfinished score entries are saved in this browser and restored after a refresh or when you reopen this sheet. Use Save draft or Submit to store them on the school server.</p>
     <div id="mine"></div>
     <div id="sheet"></div>`;
 
