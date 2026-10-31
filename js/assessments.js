@@ -631,12 +631,12 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
     if (event.target.dataset.f) {
       const input = event.target;
       // Only advance once the teacher has entered exactly two digits (e.g. 05).
-      input.value = input.value.replace(/\\D/g, '').slice(0, 2);
+      input.value = input.value.replace(/\D/g, '').slice(0, 2);
       calculate(input.closest('tr'));
       updateCount();
       saveLocalDraft();
 
-      if (input.value.length === 2) advanceFocus(input);
+      if (input.value.length === 2 && Number(input.value) <= MAX[input.dataset.f]) advanceFocus(input);
     }
   };
 
