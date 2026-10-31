@@ -16,6 +16,9 @@ jobs:
           node-version: 20
       - name: Check changed JavaScript syntax
         run: |
+          node --check js/app.js
+          node --check js/smspage.js
           node --check js/assessments.js
           node --check js/reportsettings.js
           node --check js/settings.js
+          node --check js/utils.js
