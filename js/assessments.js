@@ -124,11 +124,11 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
     </div>
 
     <div class="assessment-entry-options">
-      <label class="assessment-auto-option"><input type="checkbox" id="autoAdvance" \${autoAdvance ? 'checked' : ''}> Automatically move to the next score</label>
+      <label class="assessment-auto-option"><input type="checkbox" id="autoAdvance" ${autoAdvance ? 'checked' : ''}> Automatically move to the next score</label>
       <label class="assessment-direction">Movement
         <select id="advanceMode">
-          <option value="vertical" \${advanceMode === 'vertical' ? 'selected' : ''}>Vertical — next student</option>
-          <option value="horizontal" \${advanceMode === 'horizontal' ? 'selected' : ''}>Horizontal — next score</option>
+          <option value="vertical" ${advanceMode === 'vertical' ? 'selected' : ''}>Vertical — next student</option>
+          <option value="horizontal" ${advanceMode === 'horizontal' ? 'selected' : ''}>Horizontal — next score</option>
         </select>
       </label>
     </div>
@@ -283,7 +283,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
       ? '<div class="banner warn"><p><b>Recovered unsaved entries.</b> Scores typed on this device have been restored. Save a draft or submit them to keep the work on the server.</p><button class="btn ghost sm" id="discardLocalDraft">Discard recovered entries</button></div>'
       : '';
 
-    box.innerHTML = \`
+    box.innerHTML = `
       ${statusBanner(sheetInfo)}
       ${localDraftBanner}
 
