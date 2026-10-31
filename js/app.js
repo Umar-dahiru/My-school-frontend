@@ -25,7 +25,7 @@ const NAV_GROUPS = [
     ['review', 'Results review', ['admin']],
     ['attendance', 'Attendance', ALL],
     ['exams', 'Exam questions', ALL],
-    ['reports', 'Report cards', ALL],
+    ['reports', 'Results', ALL],
   ]],
   ['Communication', [
     ['announcements', 'Announcements', ALL],
