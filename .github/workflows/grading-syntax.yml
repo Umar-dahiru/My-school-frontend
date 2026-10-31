@@ -2,7 +2,7 @@ name: Frontend grading syntax checks
 
 on:
   push:
-    branches: [main, feature/section-grading-integration]
+    branches: [main, feature/section-grading-integration, feature/report-card-workflows]
   pull_request:
     branches: [main]
 
@@ -20,5 +20,7 @@ jobs:
           node --check js/smspage.js
           node --check js/assessments.js
           node --check js/reportsettings.js
+          node --check js/reports.js
+          node --check js/promotions.js
           node --check js/settings.js
           node --check js/utils.js
