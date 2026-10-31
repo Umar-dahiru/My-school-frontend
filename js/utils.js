@@ -1,5 +1,6 @@
 export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const $=(s,r=document)=>r.querySelector(s);
+export const queryAll=(s,r=document)=>[...r.querySelectorAll(s)];
 export const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 export const fmt=d=>d?new Date(d).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'';
 export const fmtD=d=>d?new Date(d).toLocaleDateString('en-GB',{dateStyle:'medium'}):'';
