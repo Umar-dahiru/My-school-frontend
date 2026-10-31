@@ -283,7 +283,24 @@ export function setupReportSettings(box, getPeriod) {
   async function load() {
     const wasOpen = $('details', box)?.open;
 
-    data = await get('/report-settings', getPeriod());
+    const [reportSettings, gradingSettings] = await Promise.all([
+      get('/report-settings', getPeriod()),
+      get('/grading-config'),
+    ]);
+
+    // Convert each level's saved minimum-grade configuration into the
+    // score ranges displayed in the report settings table.
+    reportSettings.gradeKeys = Object.fromEntries(LEVELS.map((level) => {
+      const grades = gradingSettings.levels?.[level]?.grades || [];
+
+      return [level, grades.map((grade, index) => ({
+        range: `${grade.min}-${index === 0 ? 100 : grades[index - 1].min - 1}`,
+        grade: grade.grade,
+        remark: grade.remark,
+      }))];
+    }));
+
+    data = reportSettings;
     draw();
 
     if (wasOpen) $('details', box).open = true;
