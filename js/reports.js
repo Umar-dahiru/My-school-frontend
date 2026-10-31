@@ -13,7 +13,7 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
   let current = { key: '', url: '', name: '' };
 
   main.innerHTML = `
-    <div class="bar"><h2>Report cards</h2></div>
+    <div class="bar"><h2>Results</h2></div>
 
     <div class="filters">
       <select id="y" aria-label="Academic year">
