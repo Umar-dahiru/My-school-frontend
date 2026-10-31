@@ -140,7 +140,7 @@ boot('settings', ['admin'], async (main) => {
   let activeConfig = null;
   const defaultConfig = (level = activeLevel) => {
     const marks = level === 'Nursery' || level === 'Primary'
-      ? { caMarks: [15, 15, 15], examMarks: 55 }
+      ? { caMarks: [15, 15, 10], examMarks: 60 }
       : { caMarks: [10, 10, 10], examMarks: 70 };
 
     return {
