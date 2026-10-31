@@ -734,3 +734,31 @@ code { background: var(--soft); padding: 1px 5px; border-radius: 5px; font-size:
 .grading-table th:nth-child(3),
 .grading-table td:nth-child(3) { width: auto; }
 .grading-table input { display: block; width: 100%; min-width: 0; max-width: 100%; padding: 8px 6px; }
+
+
+/* Sidebar navigation categories */
+.sb-group { margin: 2px 0 8px; }
+.sb-group > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px 6px;
+  color: #91aaa1;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  user-select: none;
+}
+.sb-group > summary::-webkit-details-marker { display: none; }
+.sb-group > summary::after {
+  content: "▸";
+  font-size: 13px;
+  transition: transform .15s ease;
+}
+.sb-group[open] > summary::after { transform: rotate(90deg); }
+.sb-group-links { padding: 0 0 2px; }
+.sb-group-links a { padding-left: 12px; }
