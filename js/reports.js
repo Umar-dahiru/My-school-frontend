@@ -193,7 +193,10 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
   const loadStudents = safe(async () => {
     $('#s').innerHTML = '<option value="">Whole class</option>';
 
-    if (!$('#c').value) return;
+    if (!$('#c').value) {
+      await loadHeadTeacherData();
+      return;
+    }
 
     const { data } = await get(`/reports/class/${$('#c').value}/students`, { year: $('#y').value });
 
