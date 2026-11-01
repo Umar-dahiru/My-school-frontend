@@ -8,7 +8,6 @@ const SECTION_OPTIONS = [
   ['header', 'School header'], ['studentInfo', 'Student information'],
   ['subjectResults', 'Subject results table'], ['subjectSummary', 'Subject performance summary'],
   ['attendanceSummary', 'Attendance summary'], ['gradeKey', 'Key to grades'],
-  ['affectiveAssessment', 'Affective development'], ['psychomotorAssessment', 'Psychomotor skills'],
   ['parentInfo', 'Parent / guardian information'],
   ['classTeacherComment', "Class teacher's comment"],
   ['assistantClassTeacherComment', "Assistant class teacher's comment and signature"],
