@@ -69,8 +69,6 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
       return;
     }
 
-    const studentId = $('#s').value;
-    const savedComment = headTeacherData.comments.find((item) => item.studentId === studentId)?.comment || '';
     const headTeacher = headTeacherData.headTeacher || { name: '', signature: '' };
     const shownSignature = pendingHeadTeacherSignature !== undefined
       ? pendingHeadTeacherSignature
@@ -85,10 +83,9 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
         '<div id="htSignaturePreview" class="sig-preview">' + (shownSignature ? '<img src="' + shownSignature + '" alt="Head Teacher signature">' : 'No signature uploaded') + '</div>' +
         '<button type="button" class="btn ghost sm" id="htRemoveSignature">Remove signature</button>' +
       '</div></div>' +
-      '<label>Head Teacher\'s comment' + (studentId ? ' for ' + esc(optionText('s')) : '') +
-        '<textarea id="htComment" rows="3" maxlength="500" ' + (studentId ? '' : 'disabled') + ' placeholder="Enter the student\'s Head Teacher comment">' + esc(savedComment) + '</textarea>' +
+      '<label>Head Teacher\'s general comment (applies to every student in this class)' +
+        '<textarea id="htComment" rows="3" maxlength="500" placeholder="Enter the general Head Teacher comment for all students">' + esc(headTeacherData.comment || '') + '</textarea>' +
       '</label>' +
-      (studentId ? '' : '<p class="mu small">Choose an individual student in the Student filter to enter a comment. You can still save the Head Teacher name and signature now.</p>') +
       '<button type="button" class="btn sm" id="htSave" data-busy="Saving...">Save Head Teacher details</button>';
 
     $('#htSignatureFile').onchange = safe(async () => {
@@ -110,7 +107,7 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
         year: $('#y').value,
         term: $('#t').value,
         headTeacherName: $('#htName').value.trim(),
-        comments: studentId ? [{ studentId, comment: $('#htComment').value.trim() }] : [],
+        comment: $('#htComment').value.trim(),
       };
       if (pendingHeadTeacherSignature !== undefined) {
         payload.headTeacherSignature = pendingHeadTeacherSignature;
@@ -118,15 +115,14 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
 
       const saved = await put('/reports/class/' + classId + '/head-teacher', payload);
       headTeacherData.headTeacher = saved.headTeacher;
-      headTeacherData.comments = saved.comments;
+      headTeacherData.comment = saved.comment;
       pendingHeadTeacherSignature = undefined;
       current.key = '';
       $('#pdfbox').innerHTML = '';
       drawHeadTeacherEditor();
-      toast(studentId ? 'Head Teacher details and student comment saved.' : 'Head Teacher name and signature saved.');
+      toast('Head Teacher details and general class comment saved for all students.');
     });
   }
-
 
   async function loadHeadTeacherData() {
     if (!isAdmin) return;
@@ -209,7 +205,6 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
 
   $('#c').onchange = loadStudents;
   $('#y').onchange = loadStudents;
-  $('#s').onchange = drawHeadTeacherEditor;
   if (isAdmin) $('#t').onchange = safe(loadHeadTeacherData);
 
   // Administrators also set the report card header, dates, fees and signatures here.
