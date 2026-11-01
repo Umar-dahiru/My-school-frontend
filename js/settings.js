@@ -1,6 +1,6 @@
 import { boot } from './app.js';
 import { get, put } from './api.js';
-import { esc, $, queryAll, toast, safe, field, select } from './utils.js';
+import { esc, $, queryAll, toast, safe, field, select, LEVELS } from './utils.js';
 import { ic } from './icons.js';
 
 
@@ -81,6 +81,19 @@ boot('settings', ['admin'], async (main) => {
       </div>
     </div>
 
+    <div class="panel" style="margin-bottom:16px">
+      <h3>${ic('school')} Education section settings</h3>
+      <p class="mu small">Choose which education sections offer elective courses. When disabled, students in that section will not be asked to select an elective. For enabled sections, electives are still selected class by class under Classes → Set offered subjects.</p>
+      <div class="settings-grid">
+        ${LEVELS.map((level) => `
+          <div class="full">
+            <label style="flex-direction:row;align-items:center;gap:10px">
+              <input type="checkbox" id="electives_${level}" data-electives-level="${level}"${settings.educationSections?.[level]?.electivesEnabled ? ' checked' : ''}>
+              <b>${esc(level)}</b> offers elective courses
+            </label>
+          </div>`).join('')}
+      </div>
+    </div>
     <div class="panel" style="margin-bottom:16px">
       <h3>${ic('settings')} Term dates, results and attendance rules</h3>
 
@@ -250,6 +263,9 @@ boot('settings', ['admin'], async (main) => {
       attendanceEditDays: Number(value('attendanceEditDays')),
       promotionPassMark: Number(value('promotionPassMark')),
       promotionMinAttendance: Number(value('promotionMinAttendance')),
+      educationSections: Object.fromEntries(LEVELS.map((level) => [
+        level, { electivesEnabled: $(`#electives_${level}`).checked },
+      ])),
     };
 
     if (logo !== undefined) body.logo = logo;
