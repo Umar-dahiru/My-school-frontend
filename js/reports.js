@@ -83,9 +83,7 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
         '<div id="htSignaturePreview" class="sig-preview">' + (shownSignature ? '<img src="' + shownSignature + '" alt="Head Teacher signature">' : 'No signature uploaded') + '</div>' +
         '<button type="button" class="btn ghost sm" id="htRemoveSignature">Remove signature</button>' +
       '</div></div>' +
-      '<label>Head Teacher\'s general comment (applies to every student in this class)' +
-        '<textarea id="htComment" rows="3" maxlength="500" placeholder="Enter the general Head Teacher comment for all students">' + esc(headTeacherData.comment || '') + '</textarea>' +
-      '</label>' +
+      '<p class="mu small">Head Teacher comments are generated automatically for each student using their individual overall result, grade and strongest or weakest subjects. No manual comment entry is required.</p>' +
       '<button type="button" class="btn sm" id="htSave" data-busy="Saving...">Save Head Teacher details</button>';
 
     $('#htSignatureFile').onchange = safe(async () => {
@@ -107,7 +105,6 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
         year: $('#y').value,
         term: $('#t').value,
         headTeacherName: $('#htName').value.trim(),
-        comment: $('#htComment').value.trim(),
       };
       if (pendingHeadTeacherSignature !== undefined) {
         payload.headTeacherSignature = pendingHeadTeacherSignature;
@@ -115,12 +112,11 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
 
       const saved = await put('/reports/class/' + classId + '/head-teacher', payload);
       headTeacherData.headTeacher = saved.headTeacher;
-      headTeacherData.comment = saved.comment;
       pendingHeadTeacherSignature = undefined;
       current.key = '';
       $('#pdfbox').innerHTML = '';
       drawHeadTeacherEditor();
-      toast('Head Teacher details and general class comment saved for all students.');
+      toast('Head Teacher name and signature saved. Individual performance comments are generated automatically.');
     });
   }
 
