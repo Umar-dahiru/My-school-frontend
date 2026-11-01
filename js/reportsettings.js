@@ -75,7 +75,7 @@ export function setupReportSettings(box, getPeriod) {
 
 
   function signatureRow(level) {
-    const info = data.levels[level];
+    const info = data.levels?.[level] || { principalName: '', signature: '' };
     const shown = pending[level] !== undefined ? pending[level] : info.signature;
 
     return `
@@ -97,7 +97,10 @@ export function setupReportSettings(box, getPeriod) {
 
 
   function draw() {
-    const { header, period, fees, gradeKeys } = data;
+    const header = data.header || { title: 'STUDENT REPORT CARD', motto: '', phone: '', email: '', showLogo: true };
+    const period = data.period || getPeriod();
+    const fees = data.fees || {};
+    const gradeKeys = data.gradeKeys || {};
 
     box.innerHTML = `
       <details class="panel rs-panel">
@@ -136,8 +139,8 @@ export function setupReportSettings(box, getPeriod) {
             ${LEVELS.map((level) => `
               <div class="fee-row">
                 <span class="fee-level">${esc(LEVEL_NAMES[level])}</span>
-                ${field('Amount (NGN)', `rs_fee_${level}`, fees[level].amount ?? '', 'number', 'min="0" step="0.01" inputmode="decimal"')}
-                ${field('Note (optional)', `rs_feenote_${level}`, fees[level].note)}
+                ${field('Amount (NGN)', `rs_fee_${level}`, (fees[level] || {}).amount ?? '', 'number', 'min="0" step="0.01" inputmode="decimal"')}
+                ${field('Note (optional)', `rs_feenote_${level}`, ((fees[level] || {}).note || ''))}
               </div>`).join('')}
           </div>
 
@@ -161,7 +164,7 @@ export function setupReportSettings(box, getPeriod) {
               <h5>${esc(LEVEL_NAMES[level])}</h5>
               <div class="rs-layout-grid">
                 ${SECTION_OPTIONS.map(([key, label]) => `
-                  <label class="rs-layout-option"><input type="checkbox" data-layout-level="${level}" data-layout-key="${key}"${data.layouts[level]?.[key] !== false ? ' checked' : ''}> ${esc(label)}</label>
+                  <label class="rs-layout-option"><input type="checkbox" data-layout-level="${level}" data-layout-key="${key}"${data.layouts?.[level]?.[key] !== false ? ' checked' : ''}> ${esc(label)}</label>
                 `).join('')}
               </div>
               <button type="button" class="btn sm" data-layout-save="${level}" data-busy="Saving...">Save ${esc(LEVEL_NAMES[level])} layout</button>
