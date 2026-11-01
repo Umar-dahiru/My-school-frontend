@@ -10,7 +10,7 @@ const SECTION_OPTIONS = [
   ['attendanceSummary', 'Attendance summary'], ['gradeKey', 'Key to grades'],
   ['parentInfo', 'Parent / guardian information'],
   ['classTeacherComment', "Class teacher's comment"],
-  ['assistantClassTeacherComment', "Assistant class teacher's comment and signature"],
+  ['headTeacherComment', "Head Teacher's comment and signature"],
   ['principalComment', "Principal's comment"],
   ['principalSignature', "Principal's signature"],
 ];
@@ -24,7 +24,7 @@ const LEVEL_NAMES = {
 
 
 // Shrink a chosen signature to fit 400 x 150 pixels. It stays a PNG so a transparent background is kept.
-function resizeSignature(file) {
+export function resizeSignature(file) {
   return new Promise((resolve, reject) => {
     if (file.type !== 'image/png') {
       reject(new Error('The signature must be a PNG file.'));
