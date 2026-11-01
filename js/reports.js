@@ -107,8 +107,8 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
       .join('');
   });
 
-  $('#c').onchange = safe(loadStudents);
-  $('#y').onchange = safe(loadStudents);
+  $('#c').onchange = loadStudents;
+  $('#y').onchange = loadStudents;
 
   // Administrators also set the report card header, dates, fees and signatures here.
   if (isAdmin) {
