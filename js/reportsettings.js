@@ -156,6 +156,15 @@ export function setupReportSettings(box, getPeriod) {
                   <label class="rs-layout-option"><input type="checkbox" data-layout-level="${level}" data-layout-key="${key}"${data.layouts?.[level]?.[key] !== false ? " checked" : ""}> ${esc(label)}</label>
                 `).join("")}
               </div>
+              <h6>Additional report-card information</h6>
+              <p class="mu small">Configure up to 8 extra items such as tuition, examination fee, PTA levy, development levy, books/materials or a school notice. Leave the value blank to omit it.</p>
+              <label>Staff designation
+                <select data-staff-title="${level}">
+                  ${["Class Teacher", "Form Master", "Form Mistress", "Head Teacher"].map((title) => `<option value="${title}"${(data.layouts?.[level]?.staffTitle || "Class Teacher") === title ? " selected" : ""}>${title}</option>`).join("")}
+                </select>
+              </label>
+              <textarea rows="5" maxlength="2500" data-custom-fields="${level}" placeholder="One item per line: Label | Value">${esc((data.layouts?.[level]?.customFields || []).map((item) => `${item.label} | ${item.value}`).join("\n"))}</textarea>
+              <div class="rs-live-preview"><b>Live layout preview</b><div style="border:1px solid #bbb;background:#fff;color:#222;padding:12px;margin:8px 0"><strong>STUDENT REPORT CARD</strong><hr>Student details · Subject results · Summary<hr>Additional information and staff comment/signature are shown when enabled.<div data-preview-fields style="margin-top:6px"></div></div></div>
               <button type="button" class="btn sm" data-level-save="${level}" data-busy="Saving...">Save ${esc(LEVEL_NAMES[level])} settings</button>
             </div>`).join("")}
         </div>
@@ -214,7 +223,10 @@ export function setupReportSettings(box, getPeriod) {
           const savedSignature = await put(`/report-settings/signature/${level}`, body);
           completed = "report-card layout";
           const sections = {};
-          $$(`[data-layout-level="${level}"]`, box).forEach((input) => { sections[input.dataset.layoutKey] = input.checked; });
+          $(`[data-layout-level="${level}"]`, box).forEach((input) => { sections[input.dataset.layoutKey] = input.checked; });
+          sections.staffTitle = $(`[data-staff-title="${level}"]`, box).value;
+          sections.customFields = $(`[data-custom-fields="${level}"]`, box).value.split(/\r?\n/).map((line, index) => { const parts = line.split("|"); return { id: `${level.toLowerCase()}-${index + 1}`, label: (parts.shift() || "").trim(), value: parts.join("|").trim(), visible: true }; }).filter((item) => item.label);
+          if (sections.customFields.length > 8) throw new Error("A maximum of 8 additional fields is allowed.");
           const savedLayout = await put(`/report-settings/layout/${level}`, sections);
           data.fees = { ...(data.fees || {}), [level]: fees[level] };
           data.levels[level] = { principalName: savedSignature.principalName, signature: savedSignature.signature };
@@ -227,7 +239,14 @@ export function setupReportSettings(box, getPeriod) {
       });
     });
 
-    $$("[data-sigfile]", box).forEach((input) => {
+    box.addEventListener('input', (event) => {
+      if (!event.target.matches('[data-custom-fields]')) return;
+      const level = event.target.dataset.customFields;
+      const preview = $(`[data-preview-fields]`, event.target.parentElement);
+      if (preview) preview.textContent = event.target.value.split(/\r?\n/).filter(Boolean).join(' · ');
+    });
+
+    $("[data-sigfile]", box).forEach((input) => {
       input.onchange = safe(async () => {
         const file = input.files[0];
         if (!file) return;
