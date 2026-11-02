@@ -1,8 +1,8 @@
 import { boot } from './app.js';
-import { get, put, apiBlob } from './api.js';
+import { get, apiBlob } from './api.js';
 import { esc, $, toast, TERMS, years, safe, table } from './utils.js';
 import { saveBlob } from './workflow.js';
-import { setupReportSettings, resizeSignature } from './reportsettings.js';
+import { setupReportSettings } from './reportsettings.js';
 
 
 boot('reports', ['admin', 'teacher'], async (main, user) => {
@@ -11,8 +11,6 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
 
   // The last PDF we fetched, so Print and Download do not ask the server again.
   let current = { key: '', url: '', name: '' };
-  let headTeacherData = null;
-  let pendingHeadTeacherSignature;
 
   main.innerHTML = `
     <div class="bar"><h2>Results</h2></div>
@@ -31,7 +29,7 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
       <select id="s" aria-label="Student"><option value="">Whole class</option></select>
     </div>
 
-    ${isAdmin ? '<section id="htPanel" class="panel" style="margin-bottom:14px"><h3>Head Teacher\'s comments and signature</h3><p class="mu small">The Head Teacher\'s name and signature are shared by this class for the selected session and term. Select a student above to enter or update that student\'s comment. The report-layout checkbox controls whether this section prints.</p><div id="htFields"><p class="mu small">Select a class to manage Head Teacher details.</p></div></section><div id="rs"></div>' : ''}
+    ${isAdmin ? '<div id="rs"></div>' : ''}
 
     <div class="bar">
       <button class="btn" id="pv" data-ic="eye" data-busy="Preparing...">Preview</button>
@@ -54,90 +52,6 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
     return el.options[el.selectedIndex]?.text || '';
   };
 
-
-  function drawHeadTeacherEditor() {
-    if (!isAdmin) return;
-    const box = $('#htFields');
-    if (!box) return;
-
-    if (!$('#c').value) {
-      box.innerHTML = '<p class="mu small">Select a class to manage Head Teacher details.</p>';
-      return;
-    }
-
-    if (!headTeacherData) {
-      box.innerHTML = '<p class="mu small">Loading Head Teacher details...</p>';
-      return;
-    }
-
-    const headTeacher = headTeacherData.headTeacher || { name: '', signature: '' };
-    const shownSignature = pendingHeadTeacherSignature !== undefined
-      ? pendingHeadTeacherSignature
-      : headTeacher.signature;
-
-    box.innerHTML =
-      '<div class="settings-grid">' +
-        '<label>Head Teacher\'s full name<input id="htName" type="text" maxlength="100" value="' + esc(headTeacher.name || '') + '" placeholder="Enter Head Teacher name"></label>' +
-        '<label>Head Teacher\'s signature (PNG)<input id="htSignatureFile" type="file" accept="image/png"><small class="mu">PNG signature shared by this class for this session and term.</small></label>' +
-      '</div>' +
-      '<div class="sig-row" style="margin:8px 0 14px"><div class="sig-file">' +
-        '<div id="htSignaturePreview" class="sig-preview">' + (shownSignature ? '<img src="' + shownSignature + '" alt="Head Teacher signature">' : 'No signature uploaded') + '</div>' +
-        '<button type="button" class="btn ghost sm" id="htRemoveSignature">Remove signature</button>' +
-      '</div></div>' +
-      '<p class="mu small">Head Teacher comments are generated automatically for each student using their individual overall result, grade and strongest or weakest subjects. No manual comment entry is required.</p>' +
-      '<button type="button" class="btn sm" id="htSave" data-busy="Saving...">Save Head Teacher details</button>';
-
-    $('#htSignatureFile').onchange = safe(async () => {
-      const file = $('#htSignatureFile').files[0];
-      if (!file) return;
-      pendingHeadTeacherSignature = await resizeSignature(file);
-      $('#htSignaturePreview').innerHTML = '<img src="' + pendingHeadTeacherSignature + '" alt="Head Teacher signature">';
-    });
-
-    $('#htRemoveSignature').onclick = () => {
-      pendingHeadTeacherSignature = '';
-      $('#htSignatureFile').value = '';
-      $('#htSignaturePreview').textContent = 'No signature uploaded';
-    };
-
-    $('#htSave').onclick = safe(async () => {
-      const classId = $('#c').value;
-      const payload = {
-        year: $('#y').value,
-        term: $('#t').value,
-        headTeacherName: $('#htName').value.trim(),
-      };
-      if (pendingHeadTeacherSignature !== undefined) {
-        payload.headTeacherSignature = pendingHeadTeacherSignature;
-      }
-
-      const saved = await put('/reports/class/' + classId + '/head-teacher', payload);
-      headTeacherData.headTeacher = saved.headTeacher;
-      pendingHeadTeacherSignature = undefined;
-      current.key = '';
-      $('#pdfbox').innerHTML = '';
-      drawHeadTeacherEditor();
-      toast('Head Teacher name and signature saved. Individual performance comments are generated automatically.');
-    });
-  }
-
-  async function loadHeadTeacherData() {
-    if (!isAdmin) return;
-    const classId = $('#c').value;
-    pendingHeadTeacherSignature = undefined;
-
-    if (!classId) {
-      headTeacherData = null;
-      drawHeadTeacherEditor();
-      return;
-    }
-
-    headTeacherData = await get('/reports/class/' + classId + '/head-teacher', {
-      year: $('#y').value,
-      term: $('#t').value,
-    });
-    drawHeadTeacherEditor();
-  }
 
   // Work out which PDF the person is asking for.
   function target() {
@@ -186,23 +100,17 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
   const loadStudents = safe(async () => {
     $('#s').innerHTML = '<option value="">Whole class</option>';
 
-    if (!$('#c').value) {
-      await loadHeadTeacherData();
-      return;
-    }
+    if (!$('#c').value) return;
 
     const { data } = await get(`/reports/class/${$('#c').value}/students`, { year: $('#y').value });
 
     $('#s').innerHTML += data
       .map((s) => `<option value="${s.id}">${esc(s.name)}</option>`)
       .join('');
-
-    await loadHeadTeacherData();
   });
 
   $('#c').onchange = loadStudents;
   $('#y').onchange = loadStudents;
-  if (isAdmin) $('#t').onchange = safe(loadHeadTeacherData);
 
   // Administrators also set the report card header, dates, fees and signatures here.
   if (isAdmin) {
