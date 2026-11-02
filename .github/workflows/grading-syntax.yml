@@ -2,7 +2,7 @@ name: Frontend grading syntax checks
 
 on:
   push:
-    branches: [main, feature/section-grading-integration, feature/report-card-workflows]
+    branches: [main, feature/section-grading-integration, feature/report-card-workflows, feature/cumulative-broadsheet]
   pull_request:
     branches: [main]
 

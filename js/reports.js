@@ -38,12 +38,13 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
       <button class="btn ghost" id="pr" data-ic="printer" data-busy="Preparing...">Print</button>
       <button class="btn ghost" id="dl" data-ic="download" data-busy="Preparing PDF...">Download PDF</button>
       <button class="btn ghost" id="rv" data-ic="alert" data-busy="Checking...">Check missing scores</button>
-      <button class="btn ghost" id="zip" data-ic="download" data-busy="Building ZIP...">Download class ZIP</button>
+      <button class="btn ghost" id="zip" data-ic="download" data-busy="Building ZIP...">Download class ZIP</button>\n      <button class="btn ghost" id="cb" data-ic="chart" data-busy="Loading cumulative results...">Cumulative Broadsheet</button>
       ${isAdmin ? '<button class="btn ghost" id="zipAll" data-ic="download" data-busy="Building ZIP (this can take a minute)...">ZIP for all classes</button>' : ''}
     </div>
     <p class="mu small" style="margin-top:-4px">A ZIP holds one PDF per student. When approval is on in Settings, only approved results are printed.</p>
 
     <div id="rev"></div>
+    <div id="cbBox"></div>
     <div id="pdfbox"></div>`;
 
 
@@ -264,6 +265,75 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
     link.remove();
   });
 
+
+  // Cumulative broadsheet: First + Second + Third Term for the whole class.
+  $('#cb').onclick = safe(async () => {
+    const classId = $('#c').value;
+    if (!classId) return toast('Select a class first.', true);
+
+    $('#cbBox').innerHTML = '<div class="empty">Loading cumulative broadsheet...</div>';
+    const report = await get(`/reports/class/${classId}/cumulative`, { year: $('#y').value });
+    const terms = report.terms;
+    const subjectHeaders = report.subjects.map((subject) => `<th colspan="4">${esc(subject.name)}</th>`).join('');
+    const subHeaders = report.subjects.map(() => '<th>T1</th><th>T2</th><th>T3</th><th>Avg</th>').join('');
+    const rows = report.students.map((student, index) => {
+      const scores = student.subjects.map((subject) => {
+        const cells = terms.map((term) => subject.terms[term] === null ? '—' : Number(subject.terms[term]).toFixed(0));
+        cells.push(subject.average === null ? '—' : subject.average.toFixed(2));
+        return cells.map((value) => `<td>${value}</td>`).join('');
+      }).join('');
+      return `<tr><td>${index + 1}</td><td>${esc(student.student.admissionNo || '')}</td><td>${esc(student.student.name)}</td>${scores}<td>${student.grandTotal === null ? '—' : student.grandTotal.toFixed(0)}</td><td>${student.annualAverage === null ? '—' : student.annualAverage.toFixed(2)}</td><td>${esc(student.grade || 'Pending')}</td><td>${student.position ? student.position + ' / ' + student.of : '—'}</td><td>${student.complete ? 'Complete' : student.missingCount + ' missing'}</td></tr>`;
+    }).join('');
+
+    $('#cbBox').innerHTML = `
+      <section class="panel" style="margin:14px 0">
+        <div class="bar" style="justify-content:space-between">
+          <div><h3>Cumulative Broadsheet — ${esc(report.class.name)}</h3>
+          <p class="mu small">${esc(report.year)} · T1 + T2 + T3 · ${report.summary.complete} complete / ${report.summary.students} students</p></div>
+          <div class="bar"><button class="btn ghost sm" id="cbCsv">Download CSV</button><button class="btn ghost sm" id="cbPrint">Print</button></div>
+        </div>
+        <p class="mu small">Each subject shows T1, T2, T3 and the three-term average. Annual totals, averages, grades and positions are calculated only when every subject has all three term results. Missing or unapproved scores appear as dashes, never as zero.</p>
+        <div style="overflow:auto;max-width:100%">
+          <table style="min-width:1100px;width:100%;border-collapse:collapse">
+            <thead><tr><th rowspan="2">#</th><th rowspan="2">Admission No.</th><th rowspan="2">Student</th>${subjectHeaders}<th colspan="5">Annual Summary</th></tr>
+            <tr>${subHeaders}<th>Total</th><th>Average</th><th>Grade</th><th>Position</th><th>Status</th></tr></thead>
+            <tbody>${rows || '<tr><td colspan="8">No students found.</td></tr>'}</tbody>
+          </table>
+        </div>
+      </section>`;
+
+    $('#cbCsv').onclick = () => {
+      const quote = (value) => '"' + String(value ?? '').replace(/"/g, '""') + '"';
+      const columns = ['Admission No.', 'Student'];
+      report.subjects.forEach((subject) => columns.push(subject.name + ' T1', subject.name + ' T2', subject.name + ' T3', subject.name + ' Average'));
+      columns.push('Annual Total', 'Annual Average', 'Grade', 'Position', 'Status');
+      const lines = [columns.map(quote).join(',')];
+      report.students.forEach((student) => {
+        const values = [student.student.admissionNo, student.student.name];
+        student.subjects.forEach((subject) => {
+          terms.forEach((term) => values.push(subject.terms[term] ?? ''));
+          values.push(subject.average ?? '');
+        });
+        values.push(student.grandTotal ?? '', student.annualAverage ?? '', student.grade || '',
+          student.position ? student.position + ' / ' + student.of : '', student.complete ? 'Complete' : student.missingCount + ' missing');
+        lines.push(values.map(quote).join(','));
+      });
+      const blob = new Blob(['\\uFEFF' + lines.join('\\r\\n')], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Cumulative Broadsheet - ${report.class.name} - ${report.year}.csv`.replace(/[\\\\/:*?"<>|]/g, '-');
+      document.body.append(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+    };
+
+    $('#cbPrint').onclick = () => {
+      const content = $('#cbBox').querySelector('section').innerHTML;
+      const win = window.open('', '_blank');
+      if (!win) return toast('Allow pop-ups to print the broadsheet.', true);
+      win.document.write(`<!doctype html><html><head><title>Cumulative Broadsheet</title><style>body{font:10px Arial;padding:12px}h3{margin:0 0 5px}p{margin:4px 0 10px}table{border-collapse:collapse;width:100%;font-size:8px}th,td{border:1px solid #777;padding:3px;text-align:center}th{background:#eee}.bar button{display:none}</style></head><body>${content}</body></html>`);
+      win.document.close(); win.focus(); win.print();
+    };
+  });
 
   // ZIP of report cards: one PDF per student
   $('#zip').onclick = safe(async () => {
