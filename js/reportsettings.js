@@ -19,7 +19,7 @@ const LEVEL_NAMES = {
   Nursery: 'Nursery',
   Primary: 'Primary',
   JSS: 'JSS (Junior Secondary)',
-  SSS: 'SS (Senior Secondary)',
+  SSS: 'SSS (Senior Secondary)',
 };
 
 
@@ -88,7 +88,6 @@ export function setupReportSettings(box, getPeriod) {
           <input type="file" accept="image/png" data-sigfile="${level}">
           <div>
             <button type="button" class="btn ghost sm" data-sigremove="${level}">Remove</button>
-            <button type="button" class="btn sm" data-sigsave="${level}" data-busy="Saving...">Save</button>
           </div>
         </div>
       </div>`;
@@ -120,7 +119,6 @@ export function setupReportSettings(box, getPeriod) {
               </label>
             </div>
           </div>
-          <button class="btn sm" id="rsHeaderSave" data-busy="Saving...">Save header</button>
         </div>
 
         <div class="rs-section">
@@ -133,45 +131,36 @@ export function setupReportSettings(box, getPeriod) {
           </div>
           <p class="mu small" style="margin:0 0 10px">Attendance % is counted from the first day of term to the closing day. Without a first day, attendance is left blank on report cards.</p>
 
-          <b class="small">Next term school fees (they differ by level)</b>
-          <div class="fee-grid">
-            ${LEVELS.map((level) => `
-              <div class="fee-row">
-                <span class="fee-level">${esc(LEVEL_NAMES[level])}</span>
-                ${field('Amount (NGN)', `rs_fee_${level}`, (fees[level] || {}).amount ?? '', 'number', 'min="0" step="0.01" inputmode="decimal"')}
-                ${field('Note (optional)', `rs_feenote_${level}`, ((fees[level] || {}).note || ''))}
-              </div>`).join('')}
-          </div>
-
           <label>Notice to parents (optional)
             <textarea name="rs_notice" rows="3" maxlength="600" placeholder="For example: Parents should pay fees before resumption.">${esc(period.notice)}</textarea>
           </label>
-          <button class="btn sm" id="rsPeriodSave" data-busy="Saving...">Save dates and fees</button>
+          <button class="btn sm" id="rsGeneralSave" data-busy="Saving...">Save general settings</button>
         </div>
 
         <div class="rs-section">
-          <h4>3. Principal's signature (one for each level)</h4>
-          <p class="mu small">Upload a PNG image of the signature. A transparent background looks best. Each report card shows the signature for its pupil's level.</p>
-          ${LEVELS.map(signatureRow).join('')}
-        </div>
-
-        <div class="rs-section">
-          <h4>4. Report card sections by education level</h4>
-          <p class="mu small">Choose which sections appear for each level. Disabled sections are removed and the remaining sections automatically rearrange to use the available space. Settings apply to printed PDFs independently for Nursery, Primary, JSS and SS.</p>
+          <h4>3. Settings by education level</h4>
+          <p class="mu small">Each level has its own next-term fees, principal name and signature, and report-card section visibility. Save all settings for that level together.</p>
           ${LEVELS.map((level) => `
             <div class="rs-layout-level">
               <h5>${esc(LEVEL_NAMES[level])}</h5>
+              <div class="fee-grid">
+                <div class="fee-row">
+                  ${field("Next-term school fees (NGN)", `rs_fee_${level}`, (fees[level] || {}).amount ?? "", "number", 'min="0" step="0.01" inputmode="decimal"')}
+                  ${field("Fee note (optional)", `rs_feenote_${level}`, (fees[level] || {}).note || "")}
+                </div>
+              </div>
+              ${signatureRow(level)}
+              <h6>Report-card sections</h6>
               <div class="rs-layout-grid">
                 ${SECTION_OPTIONS.map(([key, label]) => `
-                  <label class="rs-layout-option"><input type="checkbox" data-layout-level="${level}" data-layout-key="${key}"${data.layouts?.[level]?.[key] !== false ? ' checked' : ''}> ${esc(label)}</label>
-                `).join('')}
+                  <label class="rs-layout-option"><input type="checkbox" data-layout-level="${level}" data-layout-key="${key}"${data.layouts?.[level]?.[key] !== false ? " checked" : ""}> ${esc(label)}</label>
+                `).join("")}
               </div>
-              <button type="button" class="btn sm" data-layout-save="${level}" data-busy="Saving...">Save ${esc(LEVEL_NAMES[level])} layout</button>
-            </div>`).join('')}
+              <button type="button" class="btn sm" data-level-save="${level}" data-busy="Saving...">Save ${esc(LEVEL_NAMES[level])} settings</button>
+            </div>`).join("")}
         </div>
-
         <div class="rs-section">
-          <h4>5. Grading keys by education level</h4>
+          <h4>4. Grading keys by education level (read-only)</h4>
           <p class="mu small">These are the current rules for new assessment sheets. Each report card uses the snapshot saved with its subject sheet; historical sheets without a snapshot receive the legacy baseline during migration.</p>
           ${LEVELS.map((level) => `
             <div class="rs-layout-level">
@@ -193,94 +182,70 @@ export function setupReportSettings(box, getPeriod) {
 
 
   function wire() {
-    $('#rsHeaderSave', box).onclick = safe(async () => {
-      await put('/report-settings/header', {
-        title: val('rs_title'),
-        motto: val('rs_motto'),
-        phone: val('rs_phone'),
-        email: val('rs_email'),
-        showLogo: $('[name="rs_showLogo"]', box).checked,
-      });
-
-      toast('Report card header saved.');
-    });
-
-    $('#rsPeriodSave', box).onclick = safe(async () => {
+    $("#rsGeneralSave", box).onclick = safe(async () => {
       const { year, term } = getPeriod();
-      const fees = {};
-
-      LEVELS.forEach((level) => {
-        const amount = val(`rs_fee_${level}`);
-
-        fees[level] = { amount: amount === '' ? null : Number(amount), note: val(`rs_feenote_${level}`) };
+      await put("/report-settings/header", {
+        title: val("rs_title"), motto: val("rs_motto"), phone: val("rs_phone"),
+        email: val("rs_email"), showLogo: $(`[name="rs_showLogo"]`, box).checked,
       });
-
-      await put('/report-settings/period', {
-        year,
-        term,
-        termBegins: val('rs_termBegins') || null,
-        schoolCloses: val('rs_schoolCloses') || null,
-        nextTermBegins: val('rs_nextTermBegins') || null,
-        notice: val('rs_notice'),
-        fees,
+      await put("/report-settings/period", {
+        year, term, termBegins: val("rs_termBegins") || null,
+        schoolCloses: val("rs_schoolCloses") || null,
+        nextTermBegins: val("rs_nextTermBegins") || null, notice: val("rs_notice"),
       });
-
-      toast(`Saved for ${term} ${year}.`);
+      data.header = { title: val("rs_title"), motto: val("rs_motto"), phone: val("rs_phone"), email: val("rs_email"), showLogo: $(`[name="rs_showLogo"]`, box).checked };
+      data.period = { ...(data.period || {}), year, term, termBegins: val("rs_termBegins"), schoolCloses: val("rs_schoolCloses"), nextTermBegins: val("rs_nextTermBegins"), notice: val("rs_notice") };
+      toast(`General settings saved for ${term} ${year}.`);
     });
 
-    $$('[data-layout-save]', box).forEach((button) => {
+    $$("[data-level-save]", box).forEach((button) => {
       button.onclick = safe(async () => {
-        const level = button.dataset.layoutSave;
-        const sections = {};
-        $$(`[data-layout-level="${level}"]`, box).forEach((input) => {
-          sections[input.dataset.layoutKey] = input.checked;
-        });
-        const saved = await put(`/report-settings/layout/${level}`, sections);
-        data.layouts[level] = saved.sections;
-        toast(`${LEVEL_NAMES[level]} report card layout saved.`);
+        const level = button.dataset.levelSave;
+        const { year, term } = getPeriod();
+        const amount = val(`rs_fee_${level}`);
+        const fees = { [level]: { amount: amount === "" ? null : Number(amount), note: val(`rs_feenote_${level}`) } };
+        const savedPeriod = data.period || getPeriod();
+        let completed = "fees";
+        await put("/report-settings/period", { year, term, termBegins: savedPeriod.termBegins || null, schoolCloses: savedPeriod.schoolCloses || null, nextTermBegins: savedPeriod.nextTermBegins || null, notice: savedPeriod.notice || "", fees });
+        try {
+          completed = "principal details and signature";
+          const body = { principalName: val(`sigName_${level}`) };
+          if (pending[level] !== undefined) body.signature = pending[level];
+          const savedSignature = await put(`/report-settings/signature/${level}`, body);
+          completed = "report-card layout";
+          const sections = {};
+          $$(`[data-layout-level="${level}"]`, box).forEach((input) => { sections[input.dataset.layoutKey] = input.checked; });
+          const savedLayout = await put(`/report-settings/layout/${level}`, sections);
+          data.fees = { ...(data.fees || {}), [level]: fees[level] };
+          data.levels[level] = { principalName: savedSignature.principalName, signature: savedSignature.signature };
+          data.layouts[level] = savedLayout.sections;
+          delete pending[level];
+          toast(`${LEVEL_NAMES[level]} settings saved.`);
+        } catch (error) {
+          throw new Error(`${LEVEL_NAMES[level]} fees were saved, but ${completed} could not be saved: ${error.message}`);
+        }
       });
     });
 
-    $$('[data-sigfile]', box).forEach((input) => {
+    $$("[data-sigfile]", box).forEach((input) => {
       input.onchange = safe(async () => {
         const file = input.files[0];
-
         if (!file) return;
-
         const level = input.dataset.sigfile;
-
         pending[level] = await resizeSignature(file);
         $(`.sig-row[data-level="${level}"] .sig-preview`, box).innerHTML = `<img src="${pending[level]}" alt="Signature">`;
       });
     });
 
-    $$('[data-sigremove]', box).forEach((button) => {
+    $$("[data-sigremove]", box).forEach((button) => {
       button.onclick = () => {
         const level = button.dataset.sigremove;
-
-        pending[level] = '';
-        $(`[data-sigfile="${level}"]`, box).value = '';
-        $(`.sig-row[data-level="${level}"] .sig-preview`, box).textContent = 'No signature';
+        pending[level] = "";
+        $(`[data-sigfile="${level}"]`, box).value = "";
+        $(`.sig-row[data-level="${level}"] .sig-preview`, box).textContent = "No signature (will be removed on save)";
       };
     });
-
-    $$('[data-sigsave]', box).forEach((button) => {
-      button.onclick = safe(async () => {
-        const level = button.dataset.sigsave;
-        const body = { principalName: val(`sigName_${level}`) };
-
-        if (pending[level] !== undefined) body.signature = pending[level];
-
-        const saved = await put(`/report-settings/signature/${level}`, body);
-
-        data.levels[level] = { principalName: saved.principalName, signature: saved.signature };
-        delete pending[level];
-
-        toast(`${LEVEL_NAMES[level]} signature saved.`);
-      });
-    });
   }
-
 
   // Load (or reload) everything for the chosen session and term.
   async function load() {
