@@ -38,7 +38,7 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
       <button class="btn ghost" id="pr" data-ic="printer" data-busy="Preparing...">Print</button>
       <button class="btn ghost" id="dl" data-ic="download" data-busy="Preparing PDF...">Download PDF</button>
       <button class="btn ghost" id="rv" data-ic="alert" data-busy="Checking...">Check missing scores</button>
-      <button class="btn ghost" id="zip" data-ic="download" data-busy="Building ZIP...">Download class ZIP</button>
+      <button class="btn ghost" id="zip" data-ic="download" data-busy="Building ZIP...">Download class ZIP</button>\n      <button class="btn ghost" id="cb" data-ic="chart" data-busy="Loading cumulative results...">Cumulative Broadsheet</button>
       ${isAdmin ? '<button class="btn ghost" id="zipAll" data-ic="download" data-busy="Building ZIP (this can take a minute)...">ZIP for all classes</button>' : ''}
     </div>
     <p class="mu small" style="margin-top:-4px">A ZIP holds one PDF per student. When approval is on in Settings, only approved results are printed.</p>
