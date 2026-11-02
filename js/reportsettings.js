@@ -207,7 +207,7 @@ export function setupReportSettings(box, getPeriod) {
       toast(`General settings saved for ${term} ${year}.`);
     });
 
-    $$$("[data-level-save]", box).forEach((button) => {
+    $$("[data-level-save]", box).forEach((button) => {
       button.onclick = safe(async () => {
         const level = button.dataset.levelSave;
         const { year, term } = getPeriod();
@@ -256,7 +256,7 @@ export function setupReportSettings(box, getPeriod) {
       });
     });
 
-    $$$("[data-sigremove]", box).forEach((button) => {
+    $$("[data-sigremove]", box).forEach((button) => {
       button.onclick = () => {
         const level = button.dataset.sigremove;
         pending[level] = "";
