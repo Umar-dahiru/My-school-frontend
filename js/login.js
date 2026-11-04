@@ -27,7 +27,7 @@ document.documentElement.lang = localStorage.getItem('ss_language') === 'ar' ? '
 function showBrand(brand) {
   $('#name').textContent = brand.shortName;
   $('#full').textContent = brand.schoolName;
-  document.title = `${brand.shortName} - Sign in`;
+  document.title = `${brand.shortName} - ${t('auth.signIn')}`;
 
   if (brand.logo) {
     $('#logo').src = brand.logo;
