@@ -78,7 +78,7 @@ boot('review', ['admin'], async (main) => {
     const rows = sheets.filter((s) => s.status === 'submitted' && inClass(s));
 
     return `
-      <p class="mu small">Submitted by teachers. Approved results appear on report cards${settings.requireApproval ? '' : ' (approval is currently switched off in Settings, so submitted results already appear)'}.</p>
+      <p class="mu small">Submitted by teachers. Incomplete submissions always require administrator approval before they appear on report cards.${settings.requireApproval ? '' : ' Complete submissions appear immediately because approval is switched off in Settings.'}</p>
       ${rows.length > 1 ? '<div class="bar"><button class="btn" id="approveAll" data-ic="save" data-busy="Approving...">Approve all shown</button></div>' : ''}
       ${table(
         [
