@@ -180,7 +180,7 @@ export default {
   "text.Submitted": "مُرسل",
   "text.Draft": "مسودة",
   "text.Your password": "كلمة المرور",
-  "text.you@example.com": "name@example.com",
+  "text.you@example.com": "البريد الإلكتروني",
   "text.Sign in": "تسجيل الدخول",
   "text.New password": "كلمة المرور الجديدة",
   "text.Search students": "البحث عن الطلاب",
@@ -240,5 +240,6 @@ export default {
   "text.Download report": "تنزيل التقرير",
   "text.Generate report": "إنشاء التقرير",
   "text.Print report": "طباعة التقرير",
-  "text.Report settings": "إعدادات التقرير"
+  "text.Report settings": "إعدادات التقرير",
+  "text.name@example.com": "البريد الإلكتروني"
 };
