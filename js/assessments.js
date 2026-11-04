@@ -419,7 +419,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
     const bad = [];
     const incomplete = [];
 
-    $('#sheet tbody tr').forEach((row) => {
+    $$('#sheet tbody tr').forEach((row) => {
       const name = row.children[1].firstChild.textContent.trim();
       const numbers = FIELDS.map((f) => {
         const text = row.querySelector(`[data-f=${f}]`).value;
@@ -496,7 +496,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
 
     if (!(await confirmBox('Clear every score currently shown in this correction sheet? This only clears the unsaved screen entries. The saved results will remain unchanged unless you submit a correction.'))) return;
 
-    $('#sheet tbody tr').forEach((row) => {
+    $$('#sheet tbody tr').forEach((row) => {
       FIELDS.forEach((field) => {
         const input = row.querySelector(`[data-f=${field}]`);
         if (input) input.value = '';
