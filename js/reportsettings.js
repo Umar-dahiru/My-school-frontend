@@ -10,6 +10,7 @@ const SECTION_OPTIONS = [
   ['attendanceSummary', 'Attendance summary'], ['gradeKey', 'Key to grades'],
   ['affectiveAssessment', 'Affective / behavioural assessment'],
   ['psychomotorAssessment', 'Psychomotor / practical skills assessment'],
+  ['developmentComment', 'Development teacher comment'],
   ['parentInfo', 'Parent / guardian information'],
   ['classTeacherComment', "Class teacher's comment"],
   ['headTeacherComment', "Head Teacher's comment and signature"],
