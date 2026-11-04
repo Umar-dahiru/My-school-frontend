@@ -878,3 +878,11 @@ code { background: var(--soft); padding: 1px 5px; border-radius: 5px; font-size:
 @media (max-width: 900px) {
   [dir="rtl"] .shell { margin-right: 0; }
 }
+
+
+[dir="rtl"] .sb-group-links a { padding-left: 12px; padding-right: 12px; }
+[dir="rtl"] #toasts { right: auto; left: 14px; }
+[dir="rtl"] .login { text-align: right; }
+[dir="rtl"] input,
+[dir="rtl"] select,
+[dir="rtl"] textarea { text-align: start; }
