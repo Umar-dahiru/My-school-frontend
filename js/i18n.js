@@ -51,7 +51,7 @@ function translateElement(element) {
     const translated = translateText(node.nodeValue);
     if (translated !== node.nodeValue) node.nodeValue = translated;
   }
-  ['placeholder', 'title', 'aria-label'].forEach((attribute) => {
+  ['placeholder', 'title', 'aria-label', 'data-label', 'data-busy'].forEach((attribute) => {
     if (element.hasAttribute(attribute)) {
       const original = element.getAttribute(attribute);
       const translated = translateText(original);
