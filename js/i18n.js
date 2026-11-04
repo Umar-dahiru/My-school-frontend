@@ -5,10 +5,16 @@ import { patch, token, savedUser, setSession } from './api.js';
 const LANGUAGE_KEY = 'ss_language';
 const SUPPORTED = ['en', 'ar'];
 const messages = { en, ar };
+function escapeRegExp(value) {
+  return value.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
+}
+
 const dynamicTextPatterns = Object.keys(en)
   .filter((key) => key.startsWith('text.') && key.includes('{value}'))
   .map((key) => ({
-    regex: new RegExp('^' + key.slice(5).split('{value}').map((part) => part.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\const messages = { en, ar };')).join('(.+?)') + '
+    regex: new RegExp('^' + key.slice(5).split('{value}').map(escapeRegExp).join('(.+?)') + '$'),
+    translated: ar[key],
+  }));
 
 export function getLanguage() {
   const saved = localStorage.getItem(LANGUAGE_KEY);
