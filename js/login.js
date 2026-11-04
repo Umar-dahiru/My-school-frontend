@@ -1,7 +1,7 @@
 import { login, user } from './auth.js';
 import { $, startBusy } from './utils.js';
 import { cachedBrand, fetchBrand, DEFAULT_BRAND } from './brand.js';
-import { t, initializeLanguage, toggleLanguage, startDomTranslation } from './i18n.js';
+import { t, initializeLanguage, toggleLanguage, startDomTranslation, setLanguage, getLanguage } from './i18n.js';
 
 
 initializeLanguage();
@@ -63,7 +63,8 @@ $('#f').onsubmit = async (event) => {
   const done = startBusy(event.target.querySelector('button.wide'), t('auth.signingIn'));
 
   try {
-    await login(email, password);
+    const account = await login(email, password);
+    setLanguage(account.preferredLanguage || getLanguage());
     location.href = 'dashboard.html';
   } catch (error) {
     $('#e3').textContent = error.message;
