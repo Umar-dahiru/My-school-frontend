@@ -84,18 +84,23 @@ const SAFE_DATA_LABELS = new Set([
   'Rejected', 'Submitted', 'Draft', 'admin', 'teacher',
 ]);
 
+function shouldTranslateTextNode(node) {
+  const parent = node?.parentElement;
+  if (!parent || parent.closest('[data-no-translate], .rich, b, strong')) return false;
+  if (parent.closest('td')) {
+    const actionOrStatus = parent.closest('button, a, .tag, .status');
+    if (!actionOrStatus && !SAFE_DATA_LABELS.has(node.nodeValue.trim())) return false;
+  }
+  return true;
+}
+
 function translateElement(element) {
   if (!element || element.nodeType !== Node.ELEMENT_NODE) return;
   if (element.closest('[data-no-translate], .rich')) return;
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
   let node;
   while ((node = walker.nextNode())) {
-    const parent = node.parentElement;
-    if (!parent || parent.closest('[data-no-translate], .rich, b, strong')) continue;
-    if (parent.closest('td')) {
-      const actionOrStatus = parent.closest('button, a, .tag, .status');
-      if (!actionOrStatus && !SAFE_DATA_LABELS.has(node.nodeValue.trim())) continue;
-    }
+    if (!shouldTranslateTextNode(node)) continue;
     const translated = translateText(node.nodeValue);
     if (translated !== node.nodeValue) node.nodeValue = translated;
   }
@@ -114,7 +119,7 @@ export function startDomTranslation(root = document.body) {
   const observer = new MutationObserver((records) => {
     records.forEach((record) => {
       record.addedNodes.forEach((node) => {
-        if (node.nodeType === Node.TEXT_NODE) {
+        if (node.nodeType === Node.TEXT_NODE && shouldTranslateTextNode(node)) {
           const translated = translateText(node.nodeValue);
           if (translated !== node.nodeValue) node.nodeValue = translated;
         } else if (node.nodeType === Node.ELEMENT_NODE) {
