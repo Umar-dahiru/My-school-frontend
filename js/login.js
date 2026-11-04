@@ -9,7 +9,14 @@ document.documentElement.dataset.theme = localStorage.getItem('ss_theme') || 'li
 
 if (user()) location.replace('dashboard.html');
 
+$('#language').textContent = t('action.language');
 $('#language').onclick = toggleLanguage;
+$('#email-label').textContent = t('auth.email');
+$('#password-label').textContent = t('auth.password');
+$('#eye').textContent = t('auth.show');
+$('#sign-in').textContent = t('auth.signIn');
+$('#login-help').textContent = t('auth.accountHelp');
+document.documentElement.lang = localStorage.getItem('ss_language') === 'ar' ? 'ar' : 'en';
 
 
 // ---------- School name and logo ----------
