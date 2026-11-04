@@ -1,6 +1,6 @@
 import { boot } from './app.js';
 import { get, put, apiBlob } from './api.js';
-import { esc, $, toast, TERMS, years, safe, table } from './utils.js';
+import { esc, $, $, toast, TERMS, years, safe, table } from './utils.js';
 import { saveBlob } from './workflow.js';
 import { setupReportSettings } from './reportsettings.js';
 
