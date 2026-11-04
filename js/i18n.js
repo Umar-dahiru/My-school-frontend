@@ -1,5 +1,6 @@
 import en from './translations/en.js';
 import ar from './translations/ar.js';
+import { patch, token, savedUser, setSession } from './api.js';
 
 const LANGUAGE_KEY = 'ss_language';
 const SUPPORTED = ['en', 'ar'];
@@ -27,8 +28,21 @@ export function initializeLanguage() {
   setLanguage(getLanguage());
 }
 
-export function toggleLanguage() {
-  setLanguage(getLanguage() === 'en' ? 'ar' : 'en');
+export async function toggleLanguage() {
+  const next = getLanguage() === 'en' ? 'ar' : 'en';
+  setLanguage(next);
+
+  const account = savedUser();
+  if (token() && account) {
+    try {
+      await patch('/auth/language', { preferredLanguage: next });
+      setSession(token(), { ...account, preferredLanguage: next });
+    } catch (error) {
+      // Keep the local selection if the preference endpoint is not deployed yet.
+      console.warn('Could not sync language preference:', error.message);
+    }
+  }
+
   location.reload();
 }
 
