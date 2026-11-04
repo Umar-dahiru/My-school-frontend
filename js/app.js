@@ -124,7 +124,7 @@ export function boot(page, roles, render) {
         <button class="icon-btn" id="menu" aria-label="${t('action.menu')}" title="${t('action.menu')}">${ic('menu')}</button>
         <h1 class="page-title">${pageTitle}</h1>
         <span class="sp"></span>
-        <button class="icon-btn" id="language" class="language-btn" type="button" aria-label="Change language" title="Change language">${t('action.language')}</button>
+        <button class="icon-btn" id="language" class="icon-btn language-btn" type="button" aria-label="Change language" title="Change language">${t('action.language')}</button>
         <button class="icon-btn" id="theme" aria-label="${t('action.switchTheme')}" title="${t('action.switchTheme')}">${ic('moon')}</button>
       </header>
       <main id="main"></main>
