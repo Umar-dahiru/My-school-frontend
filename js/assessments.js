@@ -347,7 +347,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
           <button class="btn ghost" id="saveDraft" data-ic="save" data-busy="Saving draft...">Save draft</button>
           <button class="btn assessment-submit" id="submit" data-busy="Submitting...">${submitLabel}</button>` : ''}
         ${correcting ? `
-          <button class="btn ghost" id="clearCorrection" data-ic="clear">Clear scores</button>
+          <button class="btn ghost" id="clearCorrection">Clear scores</button>
           <button class="btn" id="saveCorrection" data-ic="save">Save correction</button>
           <button class="btn ghost" id="cancelCorrect">Cancel</button>` : ''}
         <span class="mu small" id="count"></span>
