@@ -50,7 +50,7 @@ $('#f').onsubmit = async (event) => {
   const email = $('#email').value.trim();
   const password = $('#pw').value;
 
-  $('#e1').textContent = !email ? 'Enter your email.' : !/^\S+@\S+\.\S+$/.test(email) ? 'Enter a valid email address.' : '';
+  $('#e1').textContent = !email ? t('auth.enterEmail') : !/^\S+@\S+\.\S+$/.test(email) ? t('auth.invalidEmail') : '';
   $('#e2').textContent = password ? '' : t('auth.enterPassword');
   $('#e3').hidden = true;
 
