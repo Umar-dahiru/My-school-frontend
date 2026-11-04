@@ -439,7 +439,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
       records.push({ studentId: row.dataset.sid, ...scores });
     });
 
-    return { records, bad, incomplete, missingDetails };
+    return { records, bad, incomplete };
   }
 
   const names = (list) => `${list.slice(0, 3).join(', ')}${list.length > 3 ? ` (+${list.length - 3} more)` : ''}`;
