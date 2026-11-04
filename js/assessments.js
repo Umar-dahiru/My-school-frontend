@@ -195,6 +195,21 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
     const label = $('#count');
 
     if (label) label.textContent = `${done} of ${rows.length} students complete`;
+
+    const summary = $('#missingSummary');
+    if (summary) {
+      const missingRows = rows.map((row) => {
+        const missing = FIELDS.filter((field) => row.querySelector(`[data-f=${field}]`).value === '');
+        if (!missing.length) return null;
+        const studentName = row.children[1].firstChild.textContent.trim();
+        return { studentName, missing };
+      }).filter(Boolean);
+
+      summary.hidden = missingRows.length === 0;
+      summary.innerHTML = missingRows.length
+        ? `<b>Students with missing scores (${missingRows.length}):</b><ul>${missingRows.map((item) => `<li>${esc(item.studentName)} — ${item.missing.map((field) => field.toUpperCase()).join(', ')}</li>`).join('')}</ul><span class="mu small">Missing components will appear as - on approved results.</span>`
+        : '';
+    }
   }
 
 
@@ -352,7 +367,8 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
           <button class="btn ghost" id="cancelCorrect">Cancel</button>` : ''}
         <span class="mu small" id="count"></span>
       </div>
-      ${open ? '<p class="mu small">Save a draft any time, even with blank boxes. Submit when every student has all ' + FIELDS.length + ' enabled score component(s) (enter 0 for a student who was absent).</p>' : ''}`;
+      <div id="missingSummary" class="banner warn" hidden></div>
+      ${open ? '<p class="mu small">You may submit with missing score components. The administrator can review the missing entries before approval; approved results show - for each missing component.</p>' : ''}`;
 
     $$('#sheet tbody tr').forEach(calculate);
     updateCount();
@@ -402,8 +418,9 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
     const records = [];
     const bad = [];
     const incomplete = [];
+    const missingDetails = [];
 
-    $$('#sheet tbody tr').forEach((row) => {
+    $('#sheet tbody tr').forEach((row) => {
       const name = row.children[1].firstChild.textContent.trim();
       const numbers = FIELDS.map((f) => {
         const text = row.querySelector(`[data-f=${f}]`).value;
@@ -411,7 +428,13 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
       });
 
       if (numbers.some((n, i) => n !== null && (!Number.isInteger(n) || n < 0 || n > MAX[FIELDS[i]]))) bad.push(name);
-      if (numbers.some((n) => n === null)) incomplete.push(name);
+      if (numbers.some((n) => n === null)) {
+        incomplete.push(name);
+        missingDetails.push({
+          name,
+          fields: FIELDS.filter((field) => row.querySelector(`[data-f=${field}]`).value === ''),
+        });
+      }
 
       const scores = Object.fromEntries(SCORE_FIELDS.map((f) => {
         if (!FIELDS.includes(f)) return [f, 0];
@@ -421,7 +444,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
       records.push({ studentId: row.dataset.sid, ...scores });
     });
 
-    return { records, bad, incomplete };
+    return { records, bad, incomplete, missingDetails };
   }
 
   const names = (list) => `${list.slice(0, 3).join(', ')}${list.length > 3 ? ` (+${list.length - 3} more)` : ''}`;
@@ -456,13 +479,11 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
 
     assertValid(bad);
 
-    if (incomplete.length > 0) {
-      throw new Error(`Scores are missing for: ${names(incomplete)}. Every student needs all enabled score components (enter 0 for a student who was absent), or save a draft and finish later.`);
-    }
-
-    const note = isAdmin || !settings.requireApproval
-      ? 'The results will be final.'
-      : 'The scores will be locked until an administrator approves them.';
+    const note = incomplete.length
+      ? `${incomplete.length} student(s) have missing score components. An administrator can review them; approved results will show - for each missing component.`
+      : (isAdmin || !settings.requireApproval
+        ? 'The results will be final.'
+        : 'The scores will be locked until an administrator approves them.');
 
     if (!(await confirmBox(`Submit scores for ${records.length} student(s)? ${note}`))) return;
 
