@@ -861,7 +861,7 @@ code { background: var(--soft); padding: 1px 5px; border-radius: 5px; font-size:
   font-size: 13px;
 }
 .login-language { display: flex; justify-content: flex-end; margin-bottom: 12px; }
-[dir="rtl"] body { direction: rtl; }
+[dir="rtl"] body { direction: rtl; font-family: "Noto Sans Arabic", "Noto Naskh Arabic", "Segoe UI", system-ui, sans-serif; }
 [dir="rtl"] .sidebar { left: auto; right: 0; }
 [dir="rtl"] body.sb-closed .sidebar { transform: translateX(100%); }
 [dir="rtl"] .shell { margin-left: 0; margin-right: var(--sidebar-width); }
