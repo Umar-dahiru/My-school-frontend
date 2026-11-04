@@ -55,7 +55,7 @@ export function translateText(value) {
   const translated = t('text.' + clean);
   if (translated !== 'text.' + clean) return value.replace(clean, translated);
   if (clean.startsWith('Welcome, ')) return value.replace('Welcome, ', 'مرحبًا، ');
-  const count = clean.match(/^(\\d+) record\\(s\\)$/);
+  const count = clean.match(/^(\d+) record\(s\)$/);
   if (count) return value.replace(clean, `${count[1]} سجل`);
   return value;
 }
