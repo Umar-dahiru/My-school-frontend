@@ -31,3 +31,50 @@ export function toggleLanguage() {
   setLanguage(getLanguage() === 'en' ? 'ar' : 'en');
   location.reload();
 }
+
+ 
+// Translate exact, known interface phrases only. Unknown text (including user records) stays unchanged.
+export function translateText(value) {
+  if (typeof value !== 'string') return value;
+  const clean = value.trim();
+  if (!clean) return value;
+  const translated = t('text.' + clean);
+  if (translated === 'text.' + clean) return value;
+  return value.replace(clean, translated);
+}
+
+function translateElement(element) {
+  if (!element || element.nodeType !== Node.ELEMENT_NODE) return;
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    const translated = translateText(node.nodeValue);
+    if (translated !== node.nodeValue) node.nodeValue = translated;
+  }
+  ['placeholder', 'title', 'aria-label'].forEach((attribute) => {
+    if (element.hasAttribute(attribute)) {
+      const original = element.getAttribute(attribute);
+      const translated = translateText(original);
+      if (translated !== original) element.setAttribute(attribute, translated);
+    }
+  });
+}
+
+export function startDomTranslation(root = document.body) {
+  if (getLanguage() !== 'ar' || !root) return;
+  translateElement(root);
+  const observer = new MutationObserver((records) => {
+    records.forEach((record) => {
+      record.addedNodes.forEach((node) => {
+        if (node.nodeType === Node.TEXT_NODE) {
+          const translated = translateText(node.nodeValue);
+          if (translated !== node.nodeValue) node.nodeValue = translated;
+        } else if (node.nodeType === Node.ELEMENT_NODE) {
+          translateElement(node);
+        }
+      });
+    });
+  });
+  observer.observe(root, { childList: true, subtree: true });
+  return observer;
+}
