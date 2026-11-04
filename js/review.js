@@ -86,6 +86,9 @@ boot('review', ['admin'], async (main) => {
           ['Subject', (s) => esc(s.subjectName)],
           ['Teacher', teacherCell],
           ['Students', (s) => s.students],
+          ['Missing scores', (s) => s.incompleteStudents
+            ? `<b>${s.incompleteStudents} student(s)</b><br><span class="mu small">${(s.incompleteDetails || []).map((item) => `${esc(item.studentName)}: ${item.missing.join(', ')}`).join('<br>')}</span>`
+            : 'None'],
           ['Submitted', (s) => esc(when(s.submittedAt))],
           ['', (s) => `${open(s)}
             <button class="btn sm" data-approve="${s.classId}|${s.subjectId}" data-busy="Approving...">Approve</button>
@@ -107,6 +110,9 @@ boot('review', ['admin'], async (main) => {
         ['Subject', (s) => esc(s.subjectName)],
         ['Teacher', teacherCell],
         ['Students', (s) => s.students],
+        ['Missing scores', (s) => s.incompleteStudents
+          ? `<b>${s.incompleteStudents} student(s)</b><br><span class="mu small">${(s.incompleteDetails || []).map((item) => `${esc(item.studentName)}: ${item.missing.join(', ')}`).join('<br>')}</span>`
+          : 'None'],
         ['Approved', (s) => esc(when(s.reviewedAt))],
         ['', (s) => `${open(s)} <button class="btn ghost sm" data-return="${s.classId}|${s.subjectId}">Return</button>`],
       ],
