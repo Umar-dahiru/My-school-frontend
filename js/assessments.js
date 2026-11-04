@@ -418,7 +418,6 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
     const records = [];
     const bad = [];
     const incomplete = [];
-    const missingDetails = [];
 
     $('#sheet tbody tr').forEach((row) => {
       const name = row.children[1].firstChild.textContent.trim();
@@ -430,10 +429,6 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
       if (numbers.some((n, i) => n !== null && (!Number.isInteger(n) || n < 0 || n > MAX[FIELDS[i]]))) bad.push(name);
       if (numbers.some((n) => n === null)) {
         incomplete.push(name);
-        missingDetails.push({
-          name,
-          fields: FIELDS.filter((field) => row.querySelector(`[data-f=${field}]`).value === ''),
-        });
       }
 
       const scores = Object.fromEntries(SCORE_FIELDS.map((f) => {
