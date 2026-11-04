@@ -3,7 +3,7 @@ import { get, post } from './api.js';
 import { $, esc, modal, field, toast } from './utils.js';
 import { ic } from './icons.js';
 import { cachedBrand, fetchBrand, DEFAULT_BRAND } from './brand.js';
-import { t, initializeLanguage, toggleLanguage } from './i18n.js';
+import { t, initializeLanguage, toggleLanguage, startDomTranslation } from './i18n.js';
 
 
 const ALL = ['admin', 'teacher'];
@@ -215,6 +215,8 @@ export function boot(page, roles, render) {
       }
     })
     .catch(() => {});
+
+  startDomTranslation(document.body);
 
   const main = $('#main');
 
