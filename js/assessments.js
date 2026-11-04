@@ -533,13 +533,12 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
   }
 
   async function saveCorrection() {
-    const { records, bad, incomplete } = readRows();
+    const { records, bad } = readRows();
 
     assertValid(bad);
 
-    if (incomplete.length > 0) {
-      throw new Error(`Scores are missing for: ${names(incomplete)}. A corrected sheet must have every enabled score component for each student.`);
-    }
+    // Blank fields are intentional score removals in correction mode.
+    // The API stores them as NULL and the audit log records old -> NULL.
 
     modal(
       'Reason for the correction',
