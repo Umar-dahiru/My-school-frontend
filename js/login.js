@@ -1,11 +1,15 @@
 import { login, user } from './auth.js';
 import { $, startBusy } from './utils.js';
 import { cachedBrand, fetchBrand, DEFAULT_BRAND } from './brand.js';
+import { t, initializeLanguage, toggleLanguage } from './i18n.js';
 
 
+initializeLanguage();
 document.documentElement.dataset.theme = localStorage.getItem('ss_theme') || 'light';
 
 if (user()) location.replace('dashboard.html');
+
+$('#language').onclick = toggleLanguage;
 
 
 // ---------- School name and logo ----------
@@ -30,7 +34,7 @@ $('#eye').onclick = () => {
   const hidden = field.type === 'password';
 
   field.type = hidden ? 'text' : 'password';
-  $('#eye').textContent = hidden ? 'Hide' : 'Show';
+  $('#eye').textContent = hidden ? t('auth.hide') : t('auth.show');
 };
 
 $('#f').onsubmit = async (event) => {
@@ -40,12 +44,12 @@ $('#f').onsubmit = async (event) => {
   const password = $('#pw').value;
 
   $('#e1').textContent = !email ? 'Enter your email.' : !/^\S+@\S+\.\S+$/.test(email) ? 'Enter a valid email address.' : '';
-  $('#e2').textContent = password ? '' : 'Enter your password.';
+  $('#e2').textContent = password ? '' : t('auth.enterPassword');
   $('#e3').hidden = true;
 
   if ($('#e1').textContent || $('#e2').textContent) return;
 
-  const done = startBusy(event.target.querySelector('button.wide'), 'Signing in...');
+  const done = startBusy(event.target.querySelector('button.wide'), t('auth.signingIn'));
 
   try {
     await login(email, password);
