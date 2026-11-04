@@ -345,8 +345,9 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
       <div class="sheet-actions">
         ${open ? `
           <button class="btn ghost" id="saveDraft" data-ic="save" data-busy="Saving draft...">Save draft</button>
-          <button class="btn" id="submit" data-ic="save" data-busy="Submitting...">${submitLabel}</button>` : ''}
+          <button class="btn assessment-submit" id="submit" data-busy="Submitting...">${submitLabel}</button>` : ''}
         ${correcting ? `
+          <button class="btn ghost" id="clearCorrection" data-ic="clear">Clear scores</button>
           <button class="btn" id="saveCorrection" data-ic="save">Save correction</button>
           <button class="btn ghost" id="cancelCorrect">Cancel</button>` : ''}
         <span class="mu small" id="count"></span>
@@ -470,6 +471,27 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
 
     toast(result.status === 'approved' ? 'Results submitted and approved.' : 'Scores submitted. They are waiting for approval.');
     draw();
+  }
+
+
+  // ---------- Clear scores during correction ----------
+  async function clearCorrectionScores() {
+    if (!isAdmin || !correcting) return;
+
+    if (!(await confirmBox('Clear every score currently shown in this correction sheet? This only clears the unsaved screen entries. The saved results will remain unchanged unless you submit a correction.'))) return;
+
+    $('#sheet tbody tr').forEach((row) => {
+      FIELDS.forEach((field) => {
+        const input = row.querySelector(`[data-f=${field}]`);
+        if (input) input.value = '';
+      });
+      calculate(row);
+    });
+
+    // Remove any recovery copy of the pre-clear edits. The server copy is untouched.
+    clearLocalDraft();
+    updateCount();
+    toast('Scores cleared from this correction sheet. Saved results have not changed.');
   }
 
 
@@ -716,6 +738,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
       case 'returnSheet': return askReturn();
       case 'correct': correcting = true; return draw();
       case 'cancelCorrect': correcting = false; return draw();
+      case 'clearCorrection': return clearCorrectionScores();
       case 'saveCorrection': return saveCorrection();
       default: return undefined;
     }
