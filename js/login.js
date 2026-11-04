@@ -1,7 +1,7 @@
 import { login, user } from './auth.js';
 import { $, startBusy } from './utils.js';
 import { cachedBrand, fetchBrand, DEFAULT_BRAND } from './brand.js';
-import { t, initializeLanguage, toggleLanguage } from './i18n.js';
+import { t, initializeLanguage, toggleLanguage, startDomTranslation } from './i18n.js';
 
 
 initializeLanguage();
@@ -16,6 +16,10 @@ $('#password-label').textContent = t('auth.password');
 $('#eye').textContent = t('auth.show');
 $('#sign-in').textContent = t('auth.signIn');
 $('#login-help').textContent = t('auth.accountHelp');
+$('#email').placeholder = t('text.you@example.com');
+$('#pw').placeholder = t('text.Your password');
+document.title = t('auth.signIn');
+startDomTranslation(document.body);
 document.documentElement.lang = localStorage.getItem('ss_language') === 'ar' ? 'ar' : 'en';
 
 
