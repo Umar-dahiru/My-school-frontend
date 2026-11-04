@@ -175,7 +175,7 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
     $('#devSave').onclick = safe(async () => {
       const records = students.map((student) => {
         const ratings = { affective: {}, psychomotor: {} };
-        $('[data-dev-student="' + student.id + '"]', box).forEach((input) => {
+        $$('[data-dev-student="' + student.id + '"]', box).forEach((input) => {
           ratings[input.dataset.devGroup][input.dataset.devTrait] = input.value === '' ? null : Number(input.value);
         });
         return {
