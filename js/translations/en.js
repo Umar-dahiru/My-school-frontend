@@ -466,5 +466,9 @@ export default {
   "text.Test SMS sent to": "Test SMS sent to",
   "text.Demo data reset. Signing out...": "Demo data reset. Signing out...",
   "text.{value} row(s) filled, {value} problem(s)": "{value} row(s) filled, {value} problem(s)",
-  "text.Submit this paper to the administrator? You will not be able to edit it afterwards unless it is reopened.": "Submit this paper to the administrator? You will not be able to edit it afterwards unless it is reopened."
+  "text.Submit this paper to the administrator? You will not be able to edit it afterwards unless it is reopened.": "Submit this paper to the administrator? You will not be able to edit it afterwards unless it is reopened.",
+  "text.Gender": "Gender",
+  "text.No results found.": "No results found.",
+  "text.Select a term first (not \"All terms\").": "Select a term first (not \"All terms\").",
+  "text.Password (at least 8 characters)": "Password (at least 8 characters)"
 };
