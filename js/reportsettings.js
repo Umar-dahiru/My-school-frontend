@@ -11,7 +11,7 @@ const SECTION_OPTIONS = [
   ['affectiveAssessment', 'Affective / behavioural assessment'],
   ['psychomotorAssessment', 'Psychomotor / practical skills assessment'],
   ['developmentComment', 'Development teacher comment'],
-  ['parentInfo', 'Parent / guardian information'],
+  ['schoolSummary', 'School summary (closing date, resumption, fees and notice)'],
   ['classTeacherComment', "Class teacher's comment"],
   ['headTeacherComment', "Head Teacher's comment and signature"],
   ['principalComment', "Principal's comment"],
