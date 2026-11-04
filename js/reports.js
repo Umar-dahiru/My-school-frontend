@@ -1,5 +1,5 @@
 import { boot } from './app.js';
-import { get, apiBlob } from './api.js';
+import { get, put, apiBlob } from './api.js';
 import { esc, $, toast, TERMS, years, safe, table } from './utils.js';
 import { saveBlob } from './workflow.js';
 import { setupReportSettings } from './reportsettings.js';
@@ -30,6 +30,7 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
     </div>
 
     ${isAdmin ? '<div id="rs"></div>' : ''}
+    <div id="developmentEntry"></div>
 
     <div class="bar">
       <button class="btn" id="pv" data-ic="eye" data-busy="Preparing...">Preview</button>
@@ -95,22 +96,125 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
   }
 
 
+
+  // Affective and psychomotor ratings are entered by class and academic period.
+  // The selected class determines the section-specific traits and rating scale.
+  async function loadDevelopmentEntry() {
+    const box = $('#developmentEntry');
+    const classId = $('#c').value;
+    if (!classId) {
+      box.innerHTML = '';
+      return;
+    }
+
+    const year = $('#y').value;
+    const term = $('#t').value;
+    box.innerHTML = '<div class="empty">Loading development assessment...</div>';
+
+    const [development, studentResult] = await Promise.all([
+      get(`/reports/class/${classId}/development`, { year, term }),
+      get(`/reports/class/${classId}/students`, { year }),
+    ]);
+    const students = studentResult.data || [];
+    if (!students.length) {
+      box.innerHTML = '<div class="empty">No students are available for this class.</div>';
+      return;
+    }
+
+    const saved = new Map((development.records || []).map((row) => [row.studentId, row]));
+    const ratingOptions = development.settings.ratingScale
+      .slice().sort((a, b) => b.score - a.score)
+      .map((item) => `<option value="${item.score}">${esc(item.label)} (${item.score})</option>`).join('');
+
+    const traitControls = (student, group, traits, values) => traits.map((trait) => {
+      const selected = values?.[trait.id] == null ? '' : String(values[trait.id]);
+      return `
+        <label class="eval-rating">
+          <span>${esc(trait.label)}</span>
+          <select data-dev-student="${student.id}" data-dev-group="${group}" data-dev-trait="${trait.id}">
+            <option value="">Not assessed</option>
+            ${ratingOptions.replace(`value="${selected}"`, `value="${selected}" selected`)}
+          </select>
+        </label>`;
+    }).join('');
+
+    const cards = students.map((student) => {
+      const row = saved.get(student.id);
+      const ratings = row?.ratings || {};
+      const affective = traitControls(student, 'affective', development.settings.affectiveTraits, ratings.affective);
+      const psychomotor = traitControls(student, 'psychomotor', development.settings.psychomotorTraits, ratings.psychomotor);
+      return `
+        <details class="rs-layout-level" style="margin:8px 0">
+          <summary><b>${esc(student.name)}</b> <span class="mu small">${esc(student.admissionNo || '')}</span></summary>
+          <div class="eval-columns">
+            <div><h4>Affective / Behavioural</h4><div class="eval-grid">${affective || '<p class="mu small">No affective traits configured.</p>'}</div></div>
+            <div><h4>Psychomotor / Practical</h4><div class="eval-grid">${psychomotor || '<p class="mu small">No psychomotor traits configured.</p>'}</div></div>
+          </div>
+          <label>Teacher development comment
+            <textarea rows="2" maxlength="500" data-dev-comment="${student.id}" placeholder="Optional comment on the student's development">${esc(row?.teacherComment || '')}</textarea>
+          </label>
+        </details>`;
+    }).join('');
+
+    const scaleText = development.settings.ratingScale
+      .slice().sort((a, b) => b.score - a.score)
+      .map((item) => `${item.score} = ${item.label}`).join(' · ');
+
+    box.innerHTML = `
+      <section class="panel eval-panel">
+        <div class="eval-heading">
+          <div><h3>Development Assessment</h3><p class="mu small">${esc(development.class.name)} · ${esc(term)} · ${esc(year)}</p></div>
+          <span class="mu small">${esc(development.class.level)}</span>
+        </div>
+        <p class="mu small eval-scale">Rating scale: ${esc(scaleText)}</p>
+        <p class="mu small">Open a student's record to enter affective and psychomotor ratings. Only configured traits are displayed.</p>
+        ${cards}
+        <button type="button" class="btn" id="devSave" data-busy="Saving assessments...">Save development assessments</button>
+      </section>`;
+
+    $('#devSave').onclick = safe(async () => {
+      const records = students.map((student) => {
+        const ratings = { affective: {}, psychomotor: {} };
+        $('[data-dev-student="' + student.id + '"]', box).forEach((input) => {
+          ratings[input.dataset.devGroup][input.dataset.devTrait] = input.value === '' ? null : Number(input.value);
+        });
+        return {
+          studentId: student.id,
+          ratings,
+          teacherComment: $('[data-dev-comment="' + student.id + '"]', box)?.value.trim() || '',
+        };
+      });
+      const result = await put(`/reports/class/${classId}/development`, { year, term, records });
+      current.key = '';
+      if (current.url) URL.revokeObjectURL(current.url);
+      current = { key: '', url: '', name: '' };
+      $('#pdfbox').innerHTML = '';
+      toast(`Saved development assessments for ${result.saved} students.`);
+    });
+  }
+
+
   // Fill the student list for the chosen class and session.
   // It includes students who have since moved up, so old report cards still work.
   const loadStudents = safe(async () => {
     $('#s').innerHTML = '<option value="">Whole class</option>';
 
-    if (!$('#c').value) return;
+    if (!$('#c').value) {
+      await loadDevelopmentEntry();
+      return;
+    }
 
     const { data } = await get(`/reports/class/${$('#c').value}/students`, { year: $('#y').value });
 
     $('#s').innerHTML += data
       .map((s) => `<option value="${s.id}">${esc(s.name)}</option>`)
       .join('');
+    await loadDevelopmentEntry();
   });
 
   $('#c').onchange = loadStudents;
   $('#y').onchange = loadStudents;
+  $('#t').onchange = safe(loadDevelopmentEntry);
 
   // Administrators also set the report card header, dates, fees and signatures here.
   if (isAdmin) {
