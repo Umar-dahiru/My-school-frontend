@@ -8,6 +8,9 @@ const SECTION_OPTIONS = [
   ['header', 'School header'], ['studentInfo', 'Student information'],
   ['subjectResults', 'Subject results table'], ['subjectSummary', 'Subject performance summary'],
   ['attendanceSummary', 'Attendance summary'], ['gradeKey', 'Key to grades'],
+  ['affectiveAssessment', 'Affective / behavioural assessment'],
+  ['psychomotorAssessment', 'Psychomotor / practical skills assessment'],
+  ['developmentComment', 'Development teacher comment'],
   ['parentInfo', 'Parent / guardian information'],
   ['classTeacherComment', "Class teacher's comment"],
   ['headTeacherComment', "Head Teacher's comment and signature"],
@@ -156,6 +159,11 @@ export function setupReportSettings(box, getPeriod) {
                   <label class="rs-layout-option"><input type="checkbox" data-layout-level="${level}" data-layout-key="${key}"${data.layouts?.[level]?.[key] !== false ? " checked" : ""}> ${esc(label)}</label>
                 `).join("")}
               </div>
+              <h6>Development assessment configuration</h6>
+              <p class="mu small">Configure the rating scale and assessment traits for this education level. Use one item per line in the format shown.</p>
+              <label>Custom rating scale <textarea rows="5" data-rating-scale="${level}" placeholder="5 | Excellent">${esc((data.development?.[level]?.settings?.ratingScale || []).map((item) => `${item.score} | ${item.label}`).join("\n"))}</textarea></label>
+              <label>Affective / behavioural traits <textarea rows="6" data-affective-traits="${level}" placeholder="punctuality | Punctuality">${esc((data.development?.[level]?.settings?.affectiveTraits || []).map((item) => `${item.id} | ${item.label}`).join("\n"))}</textarea></label>
+              <label>Psychomotor / practical traits <textarea rows="5" data-psychomotor-traits="${level}" placeholder="handwriting | Handwriting">${esc((data.development?.[level]?.settings?.psychomotorTraits || []).map((item) => `${item.id} | ${item.label}`).join("\n"))}</textarea></label>
               <h6>Additional report-card information</h6>
               <p class="mu small">Configure up to 8 extra items such as tuition, examination fee, PTA levy, development levy, books/materials or a school notice. Leave the value blank to omit it.</p>
               <label>Staff designation
@@ -188,6 +196,24 @@ export function setupReportSettings(box, getPeriod) {
 
 
   const val = (name) => $(`[name="${name}"]`, box).value.trim();
+
+  function parseTraitLines(value) {
+    return value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
+      const parts = line.split('|');
+      const first = (parts.shift() || '').trim();
+      const label = parts.join('|').trim() || first;
+      const id = (parts.length ? first : first.toLowerCase())
+        .normalize('NFKD').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
+      return { id, label };
+    }).filter((item) => item.id && item.label);
+  }
+
+  function parseRatingLines(value) {
+    return value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
+      const [scoreText, ...labelParts] = line.split('|');
+      return { score: Number(scoreText.trim()), label: labelParts.join('|').trim() };
+    });
+  }
 
 
   function wire() {
@@ -228,9 +254,18 @@ export function setupReportSettings(box, getPeriod) {
           sections.customFields = $(`[data-custom-fields="${level}"]`, box).value.split(/\r?\n/).map((line, index) => { const parts = line.split("|"); return { id: `${level.toLowerCase()}-${index + 1}`, label: (parts.shift() || "").trim(), value: parts.join("|").trim(), visible: true }; }).filter((item) => item.label);
           if (sections.customFields.length > 8) throw new Error("A maximum of 8 additional fields is allowed.");
           const savedLayout = await put(`/report-settings/layout/${level}`, sections);
+          completed = "development assessment configuration";
+          const developmentSettings = {
+            ratingScale: parseRatingLines($(`[data-rating-scale="${level}"]`, box).value),
+            affectiveTraits: parseTraitLines($(`[data-affective-traits="${level}"]`, box).value),
+            psychomotorTraits: parseTraitLines($(`[data-psychomotor-traits="${level}"]`, box).value),
+          };
+          if (developmentSettings.ratingScale.length < 2) throw new Error("Add at least two rating levels.");
+          const savedDevelopment = await put(`/report-settings/development/${level}`, developmentSettings);
           data.fees = { ...(data.fees || {}), [level]: fees[level] };
           data.levels[level] = { principalName: savedSignature.principalName, signature: savedSignature.signature };
           data.layouts[level] = savedLayout.sections;
+          data.development[level] = { version: savedDevelopment.version, settings: savedDevelopment.settings };
           delete pending[level];
           toast(`${LEVEL_NAMES[level]} settings saved.`);
         } catch (error) {
@@ -271,6 +306,8 @@ export function setupReportSettings(box, getPeriod) {
     const wasOpen = $('details', box)?.open;
 
     data = await get('/report-settings', getPeriod());
+    const developmentRows = await Promise.all(LEVELS.map((level) => get(`/report-settings/development/${level}`)));
+    data.development = Object.fromEntries(developmentRows.map((row) => [row.level, row]));
     draw();
 
     if (wasOpen) $('details', box).open = true;
