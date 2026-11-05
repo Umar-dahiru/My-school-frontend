@@ -3,6 +3,7 @@ import { get, post } from './api.js';
 import { $, esc, modal, field, toast } from './utils.js';
 import { ic } from './icons.js';
 import { cachedBrand, fetchBrand, DEFAULT_BRAND } from './brand.js';
+import { t, initializeLanguage, toggleLanguage, startDomTranslation } from './i18n.js';
 
 
 const ALL = ['admin', 'teacher'];
@@ -73,13 +74,14 @@ function decorateIcons() {
 
 
 export function boot(page, roles, render) {
+  initializeLanguage();
   const user = guard(roles);
 
   if (!user) return;
 
   document.documentElement.dataset.theme = localStorage.getItem('ss_theme') || 'light';
 
-  const pageTitle = NAV_GROUPS.flatMap((group) => group[1]).find((item) => item[0] === page)?.[1] || 'Ibnu Abbas';
+  const pageTitle = NAV_GROUPS.flatMap((group) => group[1]).find((item) => item[0] === page) ? t('page.' + page) : 'Ibnu Abbas';
   const brand = cachedBrand() || DEFAULT_BRAND;
 
   document.title = `${brand.shortName} - ${pageTitle}`;
@@ -93,25 +95,25 @@ export function boot(page, roles, render) {
     const expanded = visible.some((item) => item[0] === page) || savedGroups.includes(group);
     const groupLinks = visible.map(([file, label]) =>
       '<a href="' + file + '.html" class="' + (file === page ? 'on' : '') + '">' +
-        ic(file === 'reports' ? 'reports' : file) + '<span>' + label + '</span></a>'
+        ic(file === 'reports' ? 'reports' : file) + '<span>' + t('page.' + file) + '</span></a>'
     ).join('');
     return '<details class="sb-group" data-group="' + esc(group) + '"' + (expanded ? ' open' : '') + '>' +
-      '<summary>' + esc(group) + '</summary><div class="sb-group-links">' + groupLinks + '</div></details>';
+      '<summary>' + esc(t(({Overview:'nav.overview','People and classes':'nav.people','Teaching and learning':'nav.learning',Communication:'nav.communication',Administration:'nav.administration'})[group] || group)) + '</summary><div class="sb-group-links">' + groupLinks + '</div></details>';
   }).join('');
 
   document.body.innerHTML = `
     <aside class="sidebar" id="sidebar">
       <div class="sb-head">
         <div class="brand">${brandHtml(brand)}</div>
-        <button class="icon-btn" id="sb-close" aria-label="Close sidebar" title="Close sidebar">${ic('close')}</button>
+        <button class="icon-btn" id="sb-close" aria-label="${t('action.closeSidebar')}" title="${t('action.closeSidebar')}">${ic('close')}</button>
       </div>
 
       <nav class="sb-nav">${links}</nav>
 
       <div class="sb-foot">
         <div class="sb-user"><b>${esc(user.name)}</b><span>${esc(user.role)}</span></div>
-        <button class="sb-link" id="pw">${ic('key')}<span>Change password</span></button>
-        <button class="sb-link logout" id="out">${ic('logout')}<span>Log out</span></button>
+        <button class="sb-link" id="pw">${ic('key')}<span>${t('action.changePassword')}</span></button>
+        <button class="sb-link logout" id="out">${ic('logout')}<span>${t('action.logout')}</span></button>
       </div>
     </aside>
 
@@ -119,10 +121,11 @@ export function boot(page, roles, render) {
 
     <div class="shell">
       <header class="topbar">
-        <button class="icon-btn" id="menu" aria-label="Open menu" title="Menu">${ic('menu')}</button>
+        <button class="icon-btn" id="menu" aria-label="${t('action.menu')}" title="${t('action.menu')}">${ic('menu')}</button>
         <h1 class="page-title">${pageTitle}</h1>
         <span class="sp"></span>
-        <button class="icon-btn" id="theme" aria-label="Switch light or dark theme" title="Switch theme">${ic('moon')}</button>
+        <button id="language" class="icon-btn language-btn" type="button" aria-label="Change language" title="Change language">${t('action.language')}</button>
+        <button class="icon-btn" id="theme" aria-label="${t('action.switchTheme')}" title="${t('action.switchTheme')}">${ic('moon')}</button>
       </header>
       <main id="main"></main>
     </div>
@@ -157,6 +160,8 @@ export function boot(page, roles, render) {
   $('.sb-nav').onclick = (event) => {
     if (event.target.closest('a') && isPhone()) setSidebar(false);
   };
+
+  $('#language').onclick = toggleLanguage;
 
   $('#theme').onclick = () => {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -211,9 +216,11 @@ export function boot(page, roles, render) {
     })
     .catch(() => {});
 
+  startDomTranslation(document.body);
+
   const main = $('#main');
 
-  main.innerHTML = '<div class="empty">Loading...</div>';
+  main.innerHTML = '<div class="empty">' + t('state.loading') + '</div>';
 
   Promise.resolve(render(main, user)).catch((error) => {
     main.innerHTML = `<div class="empty">${esc(error.message)}</div>`;
