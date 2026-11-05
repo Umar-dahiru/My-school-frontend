@@ -96,6 +96,20 @@ function shouldTranslateTextNode(node) {
   return true;
 }
 
+function translateTextNode(node) {
+  if (!shouldTranslateTextNode(node)) return;
+
+  // An option without an explicit value uses its text as its value.
+  // Save that original value before translating the visible label.
+  const option = node.parentElement?.closest('option');
+  if (option && !option.hasAttribute('value')) {
+    option.setAttribute('value', option.textContent.trim());
+  }
+
+  const translated = translateText(node.nodeValue);
+  if (translated !== node.nodeValue) node.nodeValue = translated;
+}
+
 function translateElement(element) {
   if (!element || element.nodeType !== Node.ELEMENT_NODE) return;
   if (element.closest('[data-no-translate], .rich')) return;
@@ -103,9 +117,7 @@ function translateElement(element) {
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
   let node;
   while ((node = walker.nextNode())) {
-    if (!shouldTranslateTextNode(node)) continue;
-    const translated = translateText(node.nodeValue);
-    if (translated !== node.nodeValue) node.nodeValue = translated;
+    translateTextNode(node);
   }
 
   ['placeholder', 'title', 'aria-label', 'data-label', 'data-busy'].forEach((attribute) => {
@@ -124,9 +136,7 @@ export function startDomTranslation(root = document.body) {
     records.forEach((record) => {
       record.addedNodes.forEach((node) => {
         if (node.nodeType === Node.TEXT_NODE) {
-          if (!shouldTranslateTextNode(node)) return;
-          const translated = translateText(node.nodeValue);
-          if (translated !== node.nodeValue) node.nodeValue = translated;
+          translateTextNode(node);
         } else if (node.nodeType === Node.ELEMENT_NODE) {
           translateElement(node);
         }
