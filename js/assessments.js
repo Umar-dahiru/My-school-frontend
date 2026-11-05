@@ -145,7 +145,7 @@ boot('assessments', ['admin', 'teacher'], async (main, user) => {
 
     <div class="filters">
       <select id="y" aria-label="Academic year">${years(settings.academicYear).map((y) => `<option${y === settings.academicYear ? ' selected' : ''}>${y}</option>`).join('')}</select>
-      <select id="t" aria-label="Term">${TERMS.map((t) => `<option${t === settings.currentTerm ? ' selected' : ''}>${t}</option>`).join('')}</select>
+      <select id="t" aria-label="Term">${TERMS.map((t) => `<option value="${esc(t)}"${t === settings.currentTerm ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>
       <select id="c" aria-label="Class">${options([['', 'Select class'], ...classes.map((c) => [c.id, c.name])])}</select>
       <select id="s" aria-label="Subject"><option value="">Select subject</option></select>
       <select id="tc" aria-label="Teacher" hidden><option value="">All teachers</option>${options(teachers.map((t) => [t.id, t.name]))}</select>
