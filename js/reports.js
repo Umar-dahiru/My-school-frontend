@@ -316,12 +316,24 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
 
     $('#cbCsv').onclick = () => {
       const quote = (value) => '"' + String(value ?? '').replace(/"/g, '""') + '"';
-      const columns = ['Admission No.', 'Student'];
+      const columns = ['#', 'Admission No.', 'Student'];
       report.subjects.forEach((subject) => columns.push(subject.name + ' T1', subject.name + ' T2', subject.name + ' T3', subject.name + ' Average'));
       columns.push('Annual Total', 'Annual Average', 'Grade', 'Position', 'Status');
+
+      // Keep ranked students in class-position order; tied positions stay together.
+      // Students without a complete annual result are listed afterwards.
+      const exportStudents = [...report.students].sort((a, b) => {
+        const aRanked = Number.isInteger(a.position) && a.position > 0;
+        const bRanked = Number.isInteger(b.position) && b.position > 0;
+        if (aRanked && bRanked) return a.position - b.position || String(a.student.name || '').localeCompare(String(b.student.name || ''));
+        if (aRanked) return -1;
+        if (bRanked) return 1;
+        return String(a.student.name || '').localeCompare(String(b.student.name || ''));
+      });
+
       const lines = [columns.map(quote).join(',')];
-      report.students.forEach((student) => {
-        const values = [student.student.admissionNo, student.student.name];
+      exportStudents.forEach((student, index) => {
+        const values = [index + 1, student.student.admissionNo, student.student.name];
         student.subjects.forEach((subject) => {
           terms.forEach((term) => values.push(subject.terms[term] ?? ''));
           values.push(subject.average ?? '');
@@ -330,12 +342,17 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
           student.position ? student.position + ' / ' + student.of : '', student.complete ? 'Complete' : student.missingCount + ' missing');
         lines.push(values.map(quote).join(','));
       });
-      const blob = new Blob(['\\uFEFF' + lines.join('\\r\\n')], { type: 'text/csv;charset=utf-8' });
+
+      // Real BOM + CRLF separators: Excel recognises UTF-8 and each student gets a row.
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `Cumulative Broadsheet - ${report.class.name} - ${report.year}.csv`.replace(/[\\\\/:*?"<>|]/g, '-');
-      document.body.append(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+      link.download = 'Cumulative Broadsheet - ' + report.class.name + ' - ' + report.year + '.csv'.replace(/[\\/:*?"<>|]/g, '-');
+      document.body.append(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
     };
 
     $('#cbPrint').onclick = () => {
