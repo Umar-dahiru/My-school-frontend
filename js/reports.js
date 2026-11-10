@@ -348,7 +348,7 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'Cumulative Broadsheet - ' + report.class.name + ' - ' + report.year + '.csv'.replace(/[\\/:*?"<>|]/g, '-');
+      link.download = ('Cumulative Broadsheet - ' + report.class.name + ' - ' + report.year + '.csv').replace(/[\\/:*?"<>|]/g, '-');
       document.body.append(link);
       link.click();
       link.remove();
