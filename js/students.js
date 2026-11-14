@@ -345,7 +345,7 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
       'Import students from Excel',
       `<div>
         <p class="mu small">Columns: ${COLUMNS.join(', ')}. Required: Name, ${REQUIRED.join(', ')}.
-           AdmissionNo can be the number only (0001); the school prefix "${esc(prefix)}" is added for you.
+           AdmissionNo can be the number only (0001); the prefix configured for the selected class section is added automatically.
            Class must match an existing class name (for example JSS 1A).</p>
         <button type="button" class="btn ghost sm" id="tpl">Download template</button>
         <input type="file" id="fl" accept=".xlsx,.xls,.csv">
