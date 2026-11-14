@@ -179,6 +179,7 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
       filters[key] = event.target.value;
       filters.page = 1;
       load();
+      if (key === 'classId') loadLast();
     };
   }
 
