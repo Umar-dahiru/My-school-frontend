@@ -19,7 +19,7 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
 
   const [classResult, settings] = await Promise.all([get('/classes'), get('/settings')]);
   const classes = classResult.data;
-  const prefix = settings.admissionPrefix || '';
+  const sectionPrefixes = settings.admissionSectionPrefixes || {};
 
   let rows = [];
   let nextNumber = ''; // next free admission number, filled in for new students
@@ -33,7 +33,7 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
     const admission = isNew
       ? `<label>Admission number
            <div class="input-group">
-             <span class="prefix">${esc(prefix)}</span>
+             <span class="prefix" id="admissionPrefixDisplay"></span>
              <input name="admissionNumber" inputmode="numeric" autocomplete="off" placeholder="0001" value="${esc(nextNumber)}">
            </div>
          </label>`
@@ -75,7 +75,21 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
       }
     );
     const classSelect = mo.el.querySelector('[name="classId"]');
+    const updateAdmissionPreview = async () => {
+      if (student) return;
+      const selectedClass = classes.find((item) => item.id === classSelect?.value);
+      const prefix = sectionPrefixes[selectedClass?.level] ?? settings.admissionPrefix ?? '';
+      const prefixDisplay = mo.el.querySelector('#admissionPrefixDisplay');
+      if (prefixDisplay) prefixDisplay.textContent = prefix;
+      if (!classSelect?.value) return;
+      try {
+        const info = await get('/students/last-admission', { classId: classSelect.value });
+        const numberInput = mo.el.querySelector('[name="admissionNumber"]');
+        if (numberInput) numberInput.value = info.nextNumber;
+      } catch (error) { toast(error.message, true); }
+    };
     classSelect?.addEventListener('change', async () => {
+      await updateAdmissionPreview();
       const selectEl = mo.el.querySelector('#electiveSubjectId');
       if (!selectEl) return;
       selectEl.innerHTML = '<option value="">Loading elective subjects...</option>';
@@ -85,6 +99,7 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
         selectEl.innerHTML = `<option value="">${options.length ? 'Select exactly one elective' : 'No elective subjects for this class'}</option>` + options.map((subject) => `<option value="${subject.id}">${esc(subject.name)}</option>`).join('');
       } catch (error) { selectEl.innerHTML = '<option value="">Could not load elective subjects</option>'; toast(error.message, true); }
     });
+    await updateAdmissionPreview();
   }
 
 
@@ -141,7 +156,8 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
 
     if (!box) return;
 
-    const info = await get('/students/last-admission');
+    const selectedClassId = $('#classId')?.value || classes[0]?.id;
+    const info = await get('/students/last-admission', selectedClassId ? { classId: selectedClassId } : {});
     const session = esc(settings.academicYear);
 
     nextNumber = info.nextNumber;
@@ -163,6 +179,7 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
       filters[key] = event.target.value;
       filters.page = 1;
       load();
+      if (key === 'classId') loadLast();
     };
   }
 
@@ -329,7 +346,7 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
       'Import students from Excel',
       `<div>
         <p class="mu small">Columns: ${COLUMNS.join(', ')}. Required: Name, ${REQUIRED.join(', ')}.
-           AdmissionNo can be the number only (0001); the school prefix "${esc(prefix)}" is added for you.
+           AdmissionNo can be the number only (0001); the prefix configured for the selected class section is added automatically.
            Class must match an existing class name (for example JSS 1A).</p>
         <button type="button" class="btn ghost sm" id="tpl">Download template</button>
         <input type="file" id="fl" accept=".xlsx,.xls,.csv">
@@ -518,7 +535,11 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
         $('#pv', dialog.el).innerHTML =
           `<p><b>${payload.length}</b> row(s) ready. Preview of the first 10:</p>` +
           table(
-            [['Will be saved as', (s) => esc(s.admissionNo.includes('/') ? s.admissionNo : prefix + s.admissionNo)], ['Name', (s) => esc(s.name)], ['Class', (s) => esc(s.className)]],
+            [['Will be saved as', (s) => {
+              if (s.admissionNo.includes('/')) return esc(s.admissionNo);
+              const classInfo = classes.find((item) => item.name.toLowerCase() === s.className.toLowerCase());
+              return esc((sectionPrefixes[classInfo?.level] ?? settings.admissionPrefix ?? '') + s.admissionNo);
+            }], ['Name', (s) => esc(s.name)], ['Class', (s) => esc(s.className)]],
             payload.slice(0, 10)
           ) +
           '<p class="mu small">Press Import to send them to the server. Invalid rows are rejected with reasons.</p>';

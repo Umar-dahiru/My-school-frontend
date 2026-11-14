@@ -72,11 +72,14 @@ boot('settings', ['admin'], async (main) => {
         ${field('Academic year', 'academicYear', settings.academicYear, 'text', 'placeholder="2026/2027"')}
         ${select('Current term', 'currentTerm', ['First Term', 'Second Term', 'Third Term'].map((t) => [t, t]), settings.currentTerm)}
         <div class="full">
-          ${field('Admission number prefix', 'admissionPrefix', settings.admissionPrefix, 'text', 'placeholder="2026/2027/"')}
-          <p class="mu small" style="margin:-6px 0 0">
-            When adding a student you only type the number (for example 0001). With the prefix above, the
-            admission number becomes <b id="example"></b>. Each admission number can be used only once.
-          </p>
+          <p class="mu small" style="margin:0 0 8px">Keep the current admission-number format. Each section has its own prefix; the number part and existing student admission numbers are not changed.</p>
+          <div class="settings-grid">
+            ${LEVELS.map((level) => `
+              <div>
+                ${field(`${level} admission prefix`, `admissionPrefix_${level}`, settings.admissionSectionPrefixes?.[level] ?? settings.admissionPrefix ?? '', 'text', 'placeholder="2026/2027/"')}
+                <p class="mu small" style="margin:-6px 0 0">Example: <b data-prefix-example="${level}"></b>0001</p>
+              </div>`).join('')}
+          </div>
         </div>
       </div>
     </div>
@@ -224,14 +227,19 @@ boot('settings', ['admin'], async (main) => {
     $('#preview').innerHTML = currentLogo ? `<img src="${currentLogo}" alt="School logo">` : 'No logo';
   }
 
-  function drawExample() {
-    $('#example').textContent = `${value('admissionPrefix')}0001`;
+  function drawAdmissionExamples() {
+    for (const level of LEVELS) {
+      const preview = document.querySelector(`[data-prefix-example="${level}"]`);
+      if (preview) preview.textContent = value(`admissionPrefix_${level}`);
+    }
   }
 
   drawPreview();
-  drawExample();
+  drawAdmissionExamples();
 
-  $('[name=admissionPrefix]').oninput = drawExample;
+  for (const level of LEVELS) {
+    $(`[name="admissionPrefix_${level}"]`).oninput = drawAdmissionExamples;
+  }
 
   $('#logoFile').onchange = safe(async (event) => {
     const file = event.target.files[0];
@@ -258,7 +266,12 @@ boot('settings', ['admin'], async (main) => {
       principal: value('principal'),
       academicYear: value('academicYear'),
       currentTerm: value('currentTerm'),
-      admissionPrefix: value('admissionPrefix'),
+      // Keep the legacy global value unchanged for compatibility. New admissions
+      // use the selected section's separately configured prefix below.
+      admissionPrefix: settings.admissionPrefix || '',
+      admissionSectionPrefixes: Object.fromEntries(LEVELS.map((level) => [
+        level, value(`admissionPrefix_${level}`),
+      ])),
       requireApproval: $('[name=requireApproval]').checked,
       attendanceEditDays: Number(value('attendanceEditDays')),
       promotionPassMark: Number(value('promotionPassMark')),
