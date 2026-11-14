@@ -76,7 +76,7 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
     );
     const classSelect = mo.el.querySelector('[name="classId"]');
     const updateAdmissionPreview = async () => {
-      if (!isNew) return;
+      if (student) return;
       const selectedClass = classes.find((item) => item.id === classSelect?.value);
       const prefix = sectionPrefixes[selectedClass?.level] ?? settings.admissionPrefix ?? '';
       const prefixDisplay = mo.el.querySelector('#admissionPrefixDisplay');
