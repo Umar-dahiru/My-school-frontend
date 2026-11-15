@@ -7,6 +7,7 @@ import { t, initializeLanguage, toggleLanguage, startDomTranslation } from './i1
 
 
 const ALL = ['admin', 'teacher'];
+const FINANCE = ['admin', 'bursar', 'cashier'];
 
 // [page file, label, roles allowed to see it]
 const NAV_GROUPS = [
@@ -27,6 +28,9 @@ const NAV_GROUPS = [
     ['attendance', 'Attendance', ALL],
     ['exams', 'Exam questions', ALL],
     ['reports', 'Results', ALL],
+  ]],
+  ['Finance', [
+    ['finance', 'Finance', FINANCE],
   ]],
   ['Communication', [
     ['announcements', 'Announcements', ALL],
@@ -81,7 +85,7 @@ export function boot(page, roles, render) {
 
   document.documentElement.dataset.theme = localStorage.getItem('ss_theme') || 'light';
 
-  const pageTitle = NAV_GROUPS.flatMap((group) => group[1]).find((item) => item[0] === page) ? t('page.' + page) : 'Ibnu Abbas';
+  const pageTitle = page === 'finance' ? 'Finance' : (NAV_GROUPS.flatMap((group) => group[1]).find((item) => item[0] === page) ? t('page.' + page) : 'Ibnu Abbas');
   const brand = cachedBrand() || DEFAULT_BRAND;
 
   document.title = `${brand.shortName} - ${pageTitle}`;
