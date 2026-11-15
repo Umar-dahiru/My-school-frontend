@@ -31,7 +31,7 @@ boot('finance',['admin','bursar','cashier'],async(main,user)=>{
  render(main,user,overview,settings,manager,isAdmin);
 });
 
-function render(main,user,overview,settings,manager,isAdmin){
+async function render(main,user,overview,settings,manager,isAdmin){
  const s=overview.summary||{};
  main.innerHTML=`
   <div class="bar"><div><h2>Fees and Financial Management</h2><div class="finance-muted">Manage section fees, student invoices, payments and financial records.</div></div><span class="sp"></span><span class="finance-muted">Signed in as ${esc(user.role)}</span></div>
@@ -41,10 +41,10 @@ function render(main,user,overview,settings,manager,isAdmin){
   </div>
   <div id="finance-content"></div>`;
  main.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{activeTab=b.dataset.tab;renderSection(user,overview,settings,manager,isAdmin);main.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x.dataset.tab===activeTab));});
- renderSection(user,overview,settings,manager,isAdmin);
+ await renderSection(user,overview,settings,manager,isAdmin);
 }
 
-function renderSection(user,overview,settings,manager,isAdmin){
+async function renderSection(user,overview,settings,manager,isAdmin){
  const root=$('#finance-content');if(!root)return;
  const s=overview.summary||{};
  if(activeTab==='overview'){
