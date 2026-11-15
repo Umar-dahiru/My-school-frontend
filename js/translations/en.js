@@ -5,6 +5,7 @@ export default {
   "nav.communication": "Communication",
   "nav.administration": "Administration",
   "page.dashboard": "Dashboard",
+  "page.finance": "Finance",
   "page.overview": "Needs attention",
   "page.students": "Students",
   "page.teachers": "Teachers",
