@@ -102,7 +102,7 @@ export function boot(page, roles, render) {
         ic(file === 'reports' ? 'reports' : file) + '<span>' + t('page.' + file) + '</span></a>'
     ).join('');
     return '<details class="sb-group" data-group="' + esc(group) + '"' + (expanded ? ' open' : '') + '>' +
-      '<summary>' + esc(t(({Overview:'nav.overview','People and classes':'nav.people','Teaching and learning':'nav.learning',Communication:'nav.communication',Administration:'nav.administration'})[group] || group)) + '</summary><div class="sb-group-links">' + groupLinks + '</div></details>';
+      '<summary>' + esc(t(({Overview:'nav.overview','People and classes':'nav.people','Teaching and learning':'nav.learning',Communication:'nav.communication',Finance:'Finance',Administration:'nav.administration'})[group] || group)) + '</summary><div class="sb-group-links">' + groupLinks + '</div></details>';
   }).join('');
 
   document.body.innerHTML = `
