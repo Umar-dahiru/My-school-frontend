@@ -40,7 +40,7 @@ async function render(main,user,overview,settings,manager,isAdmin){
    ${isAdmin?tab('staff','Finance staff'):''}
   </div>
   <div id="finance-content"></div>`;
- main.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{activeTab=b.dataset.tab;renderSection(user,overview,settings,manager,isAdmin);main.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x.dataset.tab===activeTab));});
+ main.querySelectorAll('[data-tab]').forEach(b=>b.onclick=safe(async()=>{activeTab=b.dataset.tab;main.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x.dataset.tab===activeTab));await renderSection(user,overview,settings,manager,isAdmin);}));
  await renderSection(user,overview,settings,manager,isAdmin);
 }
 
