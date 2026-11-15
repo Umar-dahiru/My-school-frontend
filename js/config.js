@@ -1,2 +1,2 @@
-// Production API hosted on Render.
-export const API_URL = "https://my-school-backend-q6cg.onrender.com/api";
+// Isolated testing API hosted on Render.
+export const API_URL = "https://ibno-abbas-backend-testing.onrender.com/api";
