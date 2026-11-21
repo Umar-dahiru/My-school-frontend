@@ -1,5 +1,5 @@
 import { get, put } from './api.js';
-import { esc, $, $, queryAll, toast, safe, field } from './utils.js';
+import { esc, $, queryAll, toast, safe, field } from './utils.js';
 
 // The database stores the senior level as "SSS".
 const LEVELS = ['Nursery', 'Primary', 'JSS', 'SSS'];
