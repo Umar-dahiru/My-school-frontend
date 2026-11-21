@@ -197,7 +197,7 @@ export function setupReportSettings(box, getPeriod) {
                 `).join("")}
               </div>
               <h6>Development assessment configuration</h6>
-              <p class="mu small">Configure the rating scale and assessment traits for this education level. Use one item per line in the format shown.</p>
+              <p class="mu small">Choose age-appropriate ready-made traits with checkboxes, select all or clear a group, and add school-specific traits. You can still edit the selected lists directly.</p>
 
               <div class="rs-trait-presets">
                 ${traitPicker(level, "affectiveTraits", "Affective / behavioural trait library", data.development?.[level]?.settings?.affectiveTraits || [])}
