@@ -27,6 +27,40 @@ const LEVEL_NAMES = {
   SSS: 'SSS (Senior Secondary)',
 };
 
+// Age-appropriate ready-made trait libraries for faster section setup.
+const DEVELOPMENT_TRAIT_PRESETS = {
+  Nursery: {
+    affectiveTraits: [['sharing','Sharing'],['listening','Listening'],['follows_instructions','Following instructions'],['cleanliness','Cleanliness'],['kindness','Kindness'],['confidence','Confidence'],['participation','Class participation'],['patience','Patience'],['care_of_materials','Care of learning materials'],['independence','Independence'],['respect','Respect'],['punctuality','Punctuality']],
+    psychomotorTraits: [['pencil_control','Pencil control'],['colouring','Colouring'],['drawing','Drawing'],['cutting_pasting','Cutting and pasting'],['threading_beads','Threading beads'],['clay_modelling','Clay modelling'],['blocks_construction','Building with blocks'],['movement','Body movement'],['balancing','Balancing'],['hand_eye_coordination','Hand-eye coordination'],['rhythm_music','Rhythm and music']],
+  },
+  Primary: {
+    affectiveTraits: [['punctuality','Punctuality'],['neatness','Neatness'],['honesty','Honesty'],['obedience','Obedience'],['attentiveness','Attentiveness'],['perseverance','Perseverance'],['cooperation','Cooperation'],['self_control','Self-control'],['responsibility','Responsibility'],['respect','Respect'],['confidence','Confidence'],['leadership','Leadership'],['initiative','Initiative'],['regularity','Regularity']],
+    psychomotorTraits: [['handwriting','Handwriting'],['drawing_painting','Drawing and painting'],['colouring','Colouring'],['cutting_pasting','Cutting and pasting'],['sports','Sports'],['handwork','Handwork'],['practical_skills','Practical skills'],['verbal_expression','Verbal expression'],['coordination','Physical coordination'],['music_rhythm','Music and rhythm'],['use_of_tools','Use of tools']],
+  },
+  JSS: {
+    affectiveTraits: [['discipline','Discipline'],['punctuality','Punctuality'],['integrity','Integrity'],['teamwork','Teamwork'],['initiative','Initiative'],['critical_thinking','Critical thinking'],['responsibility','Responsibility'],['respect','Respect'],['self_management','Self-management'],['leadership','Leadership'],['communication','Communication'],['problem_solving','Problem solving']],
+    psychomotorTraits: [['handwriting','Handwriting'],['technical_drawing','Technical drawing'],['laboratory_skills','Laboratory skills'],['sports','Sports'],['computer_skills','Computer skills'],['practical_work','Practical work'],['oral_presentation','Oral presentation'],['coordination','Physical coordination'],['tool_handling','Handling tools and equipment'],['creative_arts','Creative arts']],
+  },
+  SSS: {
+    affectiveTraits: [['punctuality','Punctuality'],['integrity','Integrity'],['self_discipline','Self-discipline'],['leadership','Leadership'],['collaboration','Collaboration'],['initiative','Initiative'],['time_management','Time management'],['responsibility','Responsibility'],['communication','Communication'],['critical_thinking','Critical thinking'],['problem_solving','Problem solving'],['professionalism','Professionalism'],['independent_learning','Independent learning']],
+    psychomotorTraits: [['laboratory_techniques','Laboratory techniques'],['technical_drawing','Technical drawing'],['computer_applications','Computer applications'],['practical_projects','Practical projects'],['sports_fitness','Sports and physical fitness'],['public_speaking','Public speaking'],['research_skills','Research skills'],['tool_handling','Handling tools and equipment'],['creative_design','Creative design'],['presentation_skills','Presentation skills']],
+  },
+};
+
+function traitPicker(level, group, title, selected) {
+  const options = DEVELOPMENT_TRAIT_PRESETS[level]?.[group] || [];
+  const selectedIds = new Set((selected || []).map((item) => item.id));
+  return `
+    <div class="rs-trait-picker">
+      <div class="rs-trait-picker-head"><b>${title}</b><span class="mu small">Choose traits for this level.</span></div>
+      <div class="rs-trait-actions">
+        <button type="button" class="btn ghost sm" data-trait-action="all" data-trait-level="${level}" data-trait-group="${group}">Select all</button>
+        <button type="button" class="btn ghost sm" data-trait-action="clear" data-trait-level="${level}" data-trait-group="${group}">Clear</button>
+      </div>
+      <div class="rs-trait-options">${options.map(([id,label]) => `<label><input type="checkbox" data-trait-pick="${level}" data-trait-group="${group}" value="${id}"${selectedIds.has(id) ? ' checked' : ''}> ${esc(label)}</label>`).join('')}</div>
+      <div class="rs-custom-trait-row"><input type="text" data-custom-trait-input="${level}" data-trait-group="${group}" maxlength="60" placeholder="Add a school-specific trait"><button type="button" class="btn ghost sm" data-trait-add="${level}" data-trait-group="${group}">Add trait</button></div>
+    </div>`;
+}
 
 // Shrink a chosen signature to fit 400 x 150 pixels. It stays a PNG so a transparent background is kept.
 export function resizeSignature(file) {
@@ -165,6 +199,10 @@ export function setupReportSettings(box, getPeriod) {
               <h6>Development assessment configuration</h6>
               <p class="mu small">Configure the rating scale and assessment traits for this education level. Use one item per line in the format shown.</p>
 
+              <div class="rs-trait-presets">
+                ${traitPicker(level, "affectiveTraits", "Affective / behavioural trait library", data.development?.[level]?.settings?.affectiveTraits || [])}
+                ${traitPicker(level, "psychomotorTraits", "Psychomotor / practical trait library", data.development?.[level]?.settings?.psychomotorTraits || [])}
+              </div>
               <div class="rs-development-grid">
                 <label>Custom rating scale <textarea rows="5" data-rating-scale="${level}" placeholder="5 | Excellent">${esc((data.development?.[level]?.settings?.ratingScale || []).map((item) => `${item.score} | ${item.label}`).join("\n"))}</textarea></label>
                 <label>Affective / behavioural traits <textarea rows="6" data-affective-traits="${level}" placeholder="punctuality | Punctuality">${esc((data.development?.[level]?.settings?.affectiveTraits || []).map((item) => `${item.id} | ${item.label}`).join("\n"))}</textarea></label>
@@ -207,6 +245,19 @@ export function setupReportSettings(box, getPeriod) {
         .normalize('NFKD').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
       return { id, label };
     }).filter((item) => item.id && item.label);
+  }
+
+  function syncTraitTextarea(level, group) {
+    const area = $(`[data-${group}="${level}"]`, box);
+    const checked = $(`[data-trait-pick="${level}"][data-trait-group="${group}"]:checked`, box);
+    const options = DEVELOPMENT_TRAIT_PRESETS[level]?.[group] || [];
+    const presetIds = new Set(options.map(([id]) => id));
+    const custom = parseTraitLines(area.value).filter((item) => !presetIds.has(item.id));
+    const chosen = checked.map((input) => {
+      const item = options.find(([id]) => id === input.value);
+      return item ? { id: item[0], label: item[1] } : null;
+    }).filter(Boolean);
+    area.value = [...chosen, ...custom].map((item) => `${item.id} | ${item.label}`).join("\n");
   }
 
   function parseRatingLines(value) {
@@ -274,6 +325,39 @@ export function setupReportSettings(box, getPeriod) {
       });
     });
 
+    $('[data-trait-pick]', box).forEach((input) => {
+      input.onchange = () => syncTraitTextarea(input.closest('.rs-layout-level').querySelector('[data-level-save]').dataset.levelSave, input.dataset.traitGroup);
+    });
+
+    $('[data-trait-action]', box).forEach((button) => {
+      button.onclick = () => {
+        const level = button.dataset.traitLevel;
+        const group = button.dataset.traitGroup;
+        const picks = $(`[data-trait-pick="${level}"][data-trait-group="${group}"]`, box);
+        picks.forEach((input) => { input.checked = button.dataset.traitAction === 'all'; });
+        if (button.dataset.traitAction === 'clear') $(`[data-${group}="${level}"]`, box).value = '';
+        else syncTraitTextarea(level, group);
+      };
+    });
+
+    $('[data-trait-add]', box).forEach((button) => {
+      button.onclick = () => {
+        const level = button.dataset.traitAdd;
+        const group = button.dataset.traitGroup;
+        const input = $(`[data-custom-trait-input="${level}"][data-trait-group="${group}"]`, box);
+        const label = input.value.trim();
+        if (!label) return toast('Enter a trait name first.');
+        const area = $(`[data-${group}="${level}"]`, box);
+        const current = parseTraitLines(area.value);
+        const id = label.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
+        if (!id) return toast('Use a trait name containing letters or numbers.');
+        if (current.some((item) => item.id === id)) return toast('That trait is already in the list.');
+        if (current.length >= 20) return toast('A maximum of 20 traits is allowed in each group.');
+        current.push({ id, label });
+        area.value = current.map((item) => `${item.id} | ${item.label}`).join("\n");
+        input.value = '';
+      };
+    });
     box.addEventListener('input', (event) => {
       if (!event.target.matches('[data-custom-fields]')) return;
       const level = event.target.dataset.customFields;
