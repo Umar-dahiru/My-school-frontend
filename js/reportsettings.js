@@ -1,5 +1,5 @@
 import { get, put } from './api.js';
-import { esc, $, $, queryAll, toast, safe, field } from './utils.js';
+import { esc, $, queryAll, toast, safe, field } from './utils.js';
 
 // The database stores the senior level as "SSS".
 const LEVELS = ['Nursery', 'Primary', 'JSS', 'SSS'];
@@ -285,7 +285,7 @@ export function setupReportSettings(box, getPeriod) {
       toast(`General settings saved for ${term} ${year}.`);
     });
 
-    $$("[data-level-save]", box).forEach((button) => {
+    queryAll("[data-level-save]", box).forEach((button) => {
       button.onclick = safe(async () => {
         const level = button.dataset.levelSave;
         const { year, term } = getPeriod();
@@ -301,7 +301,7 @@ export function setupReportSettings(box, getPeriod) {
           const savedSignature = await put(`/report-settings/signature/${level}`, body);
           completed = "report-card layout";
           const sections = {};
-          $$(`[data-layout-level="${level}"]`, box).forEach((input) => { sections[input.dataset.layoutKey] = input.checked; });
+          queryAll(`[data-layout-level="${level}"]`, box).forEach((input) => { sections[input.dataset.layoutKey] = input.checked; });
           sections.customFields = $(`[data-custom-fields="${level}"]`, box).value.split(/\r?\n/).map((line, index) => { const parts = line.split("|"); return { id: `${level.toLowerCase()}-${index + 1}`, label: (parts.shift() || "").trim(), value: parts.join("|").trim(), visible: true }; }).filter((item) => item.label);
           if (sections.customFields.length > 8) throw new Error("A maximum of 8 additional fields is allowed.");
           const savedLayout = await put(`/report-settings/layout/${level}`, sections);
@@ -365,7 +365,7 @@ export function setupReportSettings(box, getPeriod) {
       if (preview) preview.textContent = event.target.value.split(/\r?\n/).filter(Boolean).join(' · ');
     });
 
-    $$("[data-sigfile]", box).forEach((input) => {
+    queryAll("[data-sigfile]", box).forEach((input) => {
       input.onchange = safe(async () => {
         const file = input.files[0];
         if (!file) return;
@@ -375,7 +375,7 @@ export function setupReportSettings(box, getPeriod) {
       });
     });
 
-    $$("[data-sigremove]", box).forEach((button) => {
+    queryAll("[data-sigremove]", box).forEach((button) => {
       button.onclick = () => {
         const level = button.dataset.sigremove;
         pending[level] = "";
