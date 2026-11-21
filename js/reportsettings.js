@@ -12,8 +12,10 @@ const SECTION_OPTIONS = [
   ['psychomotorAssessment', 'Psychomotor / practical skills assessment'],
   ['developmentComment', 'Development teacher comment'],
   ['schoolSummary', 'School summary (closing date, resumption, fees and notice)'],
-  ['classTeacherComment', 'Form Master / Class Teacher comment and signature'],
+  ['classTeacherComment', "Class Teacher's comment and signature"],
   ['headTeacherComment', "Head Teacher's comment and signature"],
+  ['formMasterComment', "Form Master's comment and signature"],
+  ['formMistressComment', "Form Mistress's comment and signature"],
   ['principalComment', "Principal's comment"],
   ['principalSignature', "Principal's signature"],
 ];
@@ -154,18 +156,11 @@ export function setupReportSettings(box, getPeriod) {
               </div>
               ${signatureRow(level)}
               <h6>Report-card sections</h6>
-              <p class="mu small">Select the sections that should appear on this level's report card. The staff designation is available when the Form Master / Class Teacher comment section is enabled.</p>
+              <p class="mu small">Select each report-card section to display. Class Teacher, Head Teacher, Form Master and Form Mistress can be enabled independently, including more than one at a time.</p>
               <div class="rs-layout-grid">
                 ${SECTION_OPTIONS.map(([key, label]) => `
                   <label class="rs-layout-option"><input type="checkbox" data-layout-level="${level}" data-layout-key="${key}"${data.layouts?.[level]?.[key] !== false ? " checked" : ""}> ${esc(label)}</label>
                 `).join("")}
-              </div>
-              <div class="rs-staff-designation" data-staff-title-wrap="${level}"${data.layouts?.[level]?.classTeacherComment === false ? " hidden" : ""}>
-                <label>Staff designation printed on the report card
-                  <select data-staff-title="${level}">
-                    ${["Class Teacher", "Form Master", "Form Mistress", "Head Teacher"].map((title) => `<option value="${title}"${(data.layouts?.[level]?.staffTitle || "Class Teacher") === title ? " selected" : ""}>${title}</option>`).join("")}
-                  </select>
-                </label>
               </div>
               <h6>Development assessment configuration</h6>
               <p class="mu small">Configure the rating scale and assessment traits for this education level. Use one item per line in the format shown.</p>
@@ -256,7 +251,6 @@ export function setupReportSettings(box, getPeriod) {
           completed = "report-card layout";
           const sections = {};
           $$(`[data-layout-level="${level}"]`, box).forEach((input) => { sections[input.dataset.layoutKey] = input.checked; });
-          sections.staffTitle = $(`[data-staff-title="${level}"]`, box).value;
           sections.customFields = $(`[data-custom-fields="${level}"]`, box).value.split(/\r?\n/).map((line, index) => { const parts = line.split("|"); return { id: `${level.toLowerCase()}-${index + 1}`, label: (parts.shift() || "").trim(), value: parts.join("|").trim(), visible: true }; }).filter((item) => item.label);
           if (sections.customFields.length > 8) throw new Error("A maximum of 8 additional fields is allowed.");
           const savedLayout = await put(`/report-settings/layout/${level}`, sections);
@@ -278,13 +272,6 @@ export function setupReportSettings(box, getPeriod) {
           throw new Error(`${LEVEL_NAMES[level]} fees were saved, but ${completed} could not be saved: ${error.message}`);
         }
       });
-    });
-
-    box.addEventListener('change', (event) => {
-      if (!event.target.matches('[data-layout-key="classTeacherComment"]')) return;
-      const level = event.target.dataset.layoutLevel;
-      const wrap = box.querySelector(`[data-staff-title-wrap="${level}"]`);
-      if (wrap) wrap.hidden = !event.target.checked;
     });
 
     box.addEventListener('input', (event) => {
