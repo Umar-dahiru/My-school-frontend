@@ -172,7 +172,7 @@ export function setupReportSettings(box, getPeriod) {
                 </select>
               </label>
               <textarea rows="5" maxlength="2500" data-custom-fields="${level}" placeholder="One item per line: Label | Value">${esc((data.layouts?.[level]?.customFields || []).map((item) => `${item.label} | ${item.value}`).join("\n"))}</textarea>
-              <div class="rs-live-preview"><b>Live layout preview</b><div style="border:1px solid #bbb;background:#fff;color:#222;padding:12px;margin:8px 0"><strong>STUDENT REPORT CARD</strong><hr>Student details · Subject results · Summary<hr>Additional information and staff comment/signature are shown when enabled.<div data-preview-fields style="margin-top:6px"></div></div></div>
+              <div class="rs-live-preview"><b>Live layout preview</b><div class="rs-live-preview-card"><strong>STUDENT REPORT CARD</strong><hr>Student details · Subject results · Summary<hr>Additional information and staff comment/signature are shown when enabled.<div data-preview-fields></div></div></div>
               <button type="button" class="btn sm" data-level-save="${level}" data-busy="Saving...">Save ${esc(LEVEL_NAMES[level])} settings</button>
             </div>`).join("")}
         </div>

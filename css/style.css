@@ -886,3 +886,36 @@ code { background: var(--soft); padding: 1px 5px; border-radius: 5px; font-size:
 [dir="rtl"] input,
 [dir="rtl"] select,
 [dir="rtl"] textarea { text-align: start; }
+
+
+/* Results page: keep development assessment and report settings in the active theme. */
+.rs-layout-level {
+  border-color: var(--bd);
+  background: var(--card);
+  color: var(--tx);
+}
+
+.sig-preview {
+  background: var(--card);
+  color: var(--mu);
+}
+
+.rs-live-preview-card {
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--tx);
+  padding: 12px;
+  margin: 8px 0;
+}
+
+.rs-live-preview-card hr {
+  border: 0;
+  border-top: 1px solid var(--bd);
+  margin: 8px 0;
+}
+
+.rs-live-preview-card [data-preview-fields] {
+  margin-top: 6px;
+  color: var(--mu);
+}
