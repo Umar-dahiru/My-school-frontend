@@ -156,7 +156,7 @@ export function setupReportSettings(box, getPeriod) {
               </div>
               ${signatureRow(level)}
               <h6>Report-card sections</h6>
-              <p class="mu small">Select each report-card section to display. Class Teacher, Head Teacher, Form Master and Form Mistress can be enabled independently, including more than one at a time.</p>
+              <p class="mu small">Select each report-card section to display. Class Teacher, Head Teacher, Form Master and Form Mistress can be enabled independently, including more than one at a time. Form Master and Form Mistress currently use the existing class-teacher comment and name details.</p>
               <div class="rs-layout-grid">
                 ${SECTION_OPTIONS.map(([key, label]) => `
                   <label class="rs-layout-option"><input type="checkbox" data-layout-level="${level}" data-layout-key="${key}"${data.layouts?.[level]?.[key] !== false ? " checked" : ""}> ${esc(label)}</label>
