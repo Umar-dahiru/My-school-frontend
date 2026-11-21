@@ -1,5 +1,5 @@
 import { get, put } from './api.js';
-import { esc, $, $$, toast, safe, field } from './utils.js';
+import { esc, $, $, queryAll, toast, safe, field } from './utils.js';
 
 // The database stores the senior level as "SSS".
 const LEVELS = ['Nursery', 'Primary', 'JSS', 'SSS'];
@@ -249,7 +249,7 @@ export function setupReportSettings(box, getPeriod) {
 
   function syncTraitTextarea(level, group) {
     const area = $(`[data-${group}="${level}"]`, box);
-    const checked = $(`[data-trait-pick="${level}"][data-trait-group="${group}"]:checked`, box);
+    const checked = queryAll(`[data-trait-pick="${level}"][data-trait-group="${group}"]:checked`, box);
     const options = DEVELOPMENT_TRAIT_PRESETS[level]?.[group] || [];
     const presetIds = new Set(options.map(([id]) => id));
     const custom = parseTraitLines(area.value).filter((item) => !presetIds.has(item.id));
@@ -325,22 +325,22 @@ export function setupReportSettings(box, getPeriod) {
       });
     });
 
-    $('[data-trait-pick]', box).forEach((input) => {
+    queryAll('[data-trait-pick]', box).forEach((input) => {
       input.onchange = () => syncTraitTextarea(input.dataset.traitPick, input.dataset.traitGroup);
     });
 
-    $('[data-trait-action]', box).forEach((button) => {
+    queryAll('[data-trait-action]', box).forEach((button) => {
       button.onclick = () => {
         const level = button.dataset.traitLevel;
         const group = button.dataset.traitGroup;
-        const picks = $(`[data-trait-pick="${level}"][data-trait-group="${group}"]`, box);
+        const picks = queryAll(`[data-trait-pick="${level}"][data-trait-group="${group}"]`, box);
         picks.forEach((input) => { input.checked = button.dataset.traitAction === 'all'; });
         if (button.dataset.traitAction === 'clear') $(`[data-${group}="${level}"]`, box).value = '';
         else syncTraitTextarea(level, group);
       };
     });
 
-    $('[data-trait-add]', box).forEach((button) => {
+    queryAll('[data-trait-add]', box).forEach((button) => {
       button.onclick = () => {
         const level = button.dataset.traitAdd;
         const group = button.dataset.traitGroup;
