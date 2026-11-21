@@ -12,7 +12,7 @@ const SECTION_OPTIONS = [
   ['psychomotorAssessment', 'Psychomotor / practical skills assessment'],
   ['developmentComment', 'Development teacher comment'],
   ['schoolSummary', 'School summary (closing date, resumption, fees and notice)'],
-  ['classTeacherComment', "Class teacher's comment"],
+  ['classTeacherComment', 'Form Master / Class Teacher comment and signature'],
   ['headTeacherComment', "Head Teacher's comment and signature"],
   ['principalComment', "Principal's comment"],
   ['principalSignature', "Principal's signature"],
@@ -154,25 +154,31 @@ export function setupReportSettings(box, getPeriod) {
               </div>
               ${signatureRow(level)}
               <h6>Report-card sections</h6>
+              <p class="mu small">Select the sections that should appear on this level's report card. The staff designation is available when the Form Master / Class Teacher comment section is enabled.</p>
               <div class="rs-layout-grid">
                 ${SECTION_OPTIONS.map(([key, label]) => `
                   <label class="rs-layout-option"><input type="checkbox" data-layout-level="${level}" data-layout-key="${key}"${data.layouts?.[level]?.[key] !== false ? " checked" : ""}> ${esc(label)}</label>
                 `).join("")}
               </div>
+              <div class="rs-staff-designation" data-staff-title-wrap="${level}"${data.layouts?.[level]?.classTeacherComment === false ? " hidden" : ""}>
+                <label>Staff designation printed on the report card
+                  <select data-staff-title="${level}">
+                    ${["Class Teacher", "Form Master", "Form Mistress", "Head Teacher"].map((title) => `<option value="${title}"${(data.layouts?.[level]?.staffTitle || "Class Teacher") === title ? " selected" : ""}>${title}</option>`).join("")}
+                  </select>
+                </label>
+              </div>
               <h6>Development assessment configuration</h6>
               <p class="mu small">Configure the rating scale and assessment traits for this education level. Use one item per line in the format shown.</p>
-              <label>Custom rating scale <textarea rows="5" data-rating-scale="${level}" placeholder="5 | Excellent">${esc((data.development?.[level]?.settings?.ratingScale || []).map((item) => `${item.score} | ${item.label}`).join("\n"))}</textarea></label>
-              <label>Affective / behavioural traits <textarea rows="6" data-affective-traits="${level}" placeholder="punctuality | Punctuality">${esc((data.development?.[level]?.settings?.affectiveTraits || []).map((item) => `${item.id} | ${item.label}`).join("\n"))}</textarea></label>
-              <label>Psychomotor / practical traits <textarea rows="5" data-psychomotor-traits="${level}" placeholder="handwriting | Handwriting">${esc((data.development?.[level]?.settings?.psychomotorTraits || []).map((item) => `${item.id} | ${item.label}`).join("\n"))}</textarea></label>
+
+              <div class="rs-development-grid">
+                <label>Custom rating scale <textarea rows="5" data-rating-scale="${level}" placeholder="5 | Excellent">${esc((data.development?.[level]?.settings?.ratingScale || []).map((item) => `${item.score} | ${item.label}`).join("\n"))}</textarea></label>
+                <label>Affective / behavioural traits <textarea rows="6" data-affective-traits="${level}" placeholder="punctuality | Punctuality">${esc((data.development?.[level]?.settings?.affectiveTraits || []).map((item) => `${item.id} | ${item.label}`).join("\n"))}</textarea></label>
+                <label>Psychomotor / practical traits <textarea rows="5" data-psychomotor-traits="${level}" placeholder="handwriting | Handwriting">${esc((data.development?.[level]?.settings?.psychomotorTraits || []).map((item) => `${item.id} | ${item.label}`).join("\n"))}</textarea></label>
+              </div>
               <h6>Additional report-card information</h6>
               <p class="mu small">Configure up to 8 extra items such as tuition, examination fee, PTA levy, development levy, books/materials or a school notice. Leave the value blank to omit it.</p>
-              <label>Staff designation
-                <select data-staff-title="${level}">
-                  ${["Class Teacher", "Form Master", "Form Mistress", "Head Teacher"].map((title) => `<option value="${title}"${(data.layouts?.[level]?.staffTitle || "Class Teacher") === title ? " selected" : ""}>${title}</option>`).join("")}
-                </select>
-              </label>
-              <textarea rows="5" maxlength="2500" data-custom-fields="${level}" placeholder="One item per line: Label | Value">${esc((data.layouts?.[level]?.customFields || []).map((item) => `${item.label} | ${item.value}`).join("\n"))}</textarea>
-              <div class="rs-live-preview"><b>Live layout preview</b><div style="border:1px solid #bbb;background:#fff;color:#222;padding:12px;margin:8px 0"><strong>STUDENT REPORT CARD</strong><hr>Student details · Subject results · Summary<hr>Additional information and staff comment/signature are shown when enabled.<div data-preview-fields style="margin-top:6px"></div></div></div>
+              <textarea class="rs-custom-fields" rows="5" maxlength="2500" data-custom-fields="${level}" placeholder="One item per line: Label | Value">${esc((data.layouts?.[level]?.customFields || []).map((item) => `${item.label} | ${item.value}`).join("\n"))}</textarea>
+              <div class="rs-live-preview"><b>Live layout preview</b><div class="rs-live-preview-card"><strong>STUDENT REPORT CARD</strong><hr>Student details · Subject results · Summary<hr>Additional information and staff comment/signature are shown when enabled.<div data-preview-fields style="margin-top:6px"></div></div></div>
               <button type="button" class="btn sm" data-level-save="${level}" data-busy="Saving...">Save ${esc(LEVEL_NAMES[level])} settings</button>
             </div>`).join("")}
         </div>
@@ -272,6 +278,13 @@ export function setupReportSettings(box, getPeriod) {
           throw new Error(`${LEVEL_NAMES[level]} fees were saved, but ${completed} could not be saved: ${error.message}`);
         }
       });
+    });
+
+    box.addEventListener('change', (event) => {
+      if (!event.target.matches('[data-layout-key="classTeacherComment"]')) return;
+      const level = event.target.dataset.layoutLevel;
+      const wrap = box.querySelector(`[data-staff-title-wrap="${level}"]`);
+      if (wrap) wrap.hidden = !event.target.checked;
     });
 
     box.addEventListener('input', (event) => {
