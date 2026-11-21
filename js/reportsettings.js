@@ -326,7 +326,7 @@ export function setupReportSettings(box, getPeriod) {
     });
 
     $('[data-trait-pick]', box).forEach((input) => {
-      input.onchange = () => syncTraitTextarea(input.closest('.rs-layout-level').querySelector('[data-level-save]').dataset.levelSave, input.dataset.traitGroup);
+      input.onchange = () => syncTraitTextarea(input.dataset.traitPick, input.dataset.traitGroup);
     });
 
     $('[data-trait-action]', box).forEach((button) => {
