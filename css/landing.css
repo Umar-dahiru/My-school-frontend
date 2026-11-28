@@ -31,10 +31,10 @@ p { max-width: 65ch; }
 .loader-content { width: min(260px, 68vw); }
 .loader-kicker { display: block; margin-bottom: 20px; color: #74857c; font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-align: center; }
 .loader-bars { display: grid; gap: 12px; }
-.loader-bars span { display: block; height: 11px; border-radius: 20px; background: linear-gradient(100deg, #e4ece6 20%, #fff 42%, #dce9e0 60%, #e4ece6 80%); background-size: 220% 100%; animation: shimmer 1.05s linear infinite; }
+.loader-bars span { display: block; height: 11px; border-radius: 20px; background: linear-gradient(100deg, #e4ece6 20%, #fff 42%, #dce9e0 60%, #e4ece6 80%); background-size: 220% 100%; animation: shimmer .8s linear 1; }
 .loader-bars span:nth-child(1) { width: 100%; }
-.loader-bars span:nth-child(2) { width: 82%; margin-inline: auto; animation-delay: .08s; }
-.loader-bars span:nth-child(3) { width: 62%; margin-inline: auto; animation-delay: .16s; }
+.loader-bars span:nth-child(2) { width: 82%; margin-inline: auto; animation-delay: 0s; }
+.loader-bars span:nth-child(3) { width: 62%; margin-inline: auto; animation-delay: 0s; }
 html.page-ready .page-loader { opacity: 0; visibility: hidden; pointer-events: none; }
 @keyframes shimmer { to { background-position: -220% 0; } }
 
@@ -125,7 +125,7 @@ html.page-ready .page-loader { opacity: 0; visibility: hidden; pointer-events: n
   h1 { font-size: 36px; letter-spacing: -.5px; }
   h2 { font-size: 28px; }
   h3 { font-size: 20px; }
-  .site-header { height: 72px; }
+  .site-header { height: 80px; }
   .site-header.is-compact { height: 64px; }
   .header-inner { width: calc(100% - 32px); }
   .identity { gap: 9px; }
