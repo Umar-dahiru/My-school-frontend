@@ -11,9 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/landing.css">
   <script>
-    if (localStorage.getItem('smartschool_token')) {
-      location.replace('pages/dashboard.html');
-    }
+    // Always show the public landing page. Authentication is handled after the user selects Sign in.
     window.setTimeout(() => document.documentElement.classList.add('page-ready'), 800);
   </script>
   <script type="module" src="js/landing.js"></script>
