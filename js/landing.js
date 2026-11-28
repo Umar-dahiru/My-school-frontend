@@ -1,7 +1,6 @@
 import { token } from './api.js';
-import { fetchBrand, DEFAULT_BRAND } from './brand.js';
+import { cachedBrand, fetchBrand, DEFAULT_BRAND } from './brand.js';
 
-// Check again in the module in case a session was created before this script ran.
 if (token()) {
   location.replace('pages/dashboard.html');
 } else {
@@ -22,17 +21,16 @@ if (token()) {
     if (brand.logo) {
       for (const [imageId, markId] of [['brand-logo', 'brand-mark'], ['footer-logo', 'footer-mark']]) {
         const image = $(imageId);
+        image.onload = () => { image.hidden = false; $(markId).hidden = true; };
+        image.onerror = () => { image.hidden = true; $(markId).hidden = false; };
         image.src = brand.logo;
-        image.alt = `${brand.schoolName} logo`;
-        image.hidden = false;
-        $(markId).hidden = true;
       }
     }
   }
 
-  // Render a safe default immediately, then load the identity from this school's DB.
-  applyBrand(DEFAULT_BRAND);
+  // Use the last known DB branding immediately, then refresh it from this deployment's API.
+  applyBrand(cachedBrand() || DEFAULT_BRAND);
   fetchBrand().then(applyBrand).catch(() => {
-    // Keep the SmartSchool fallback if public branding is temporarily unavailable.
+    // Keep the cached/default school identity if the public branding endpoint is unavailable.
   });
 }
