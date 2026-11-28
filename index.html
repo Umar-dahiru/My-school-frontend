@@ -1,2 +1,82 @@
-<!doctype html><html><head><meta charset="utf-8"><title>SmartSchool</title></head><body>
-<script>location.replace('pages/'+(localStorage.getItem('smartschool_token')?'dashboard':'login')+'.html')</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#123d35">
+  <meta name="description" content="Welcome to your school portal. Access learning, attendance, results and school information.">
+  <title>Welcome - SmartSchool</title>
+  <link rel="stylesheet" href="css/landing.css">
+  <script>
+    // Keep authenticated users out of the public landing page.
+    if (localStorage.getItem('smartschool_token')) {
+      location.replace('pages/dashboard.html');
+    }
+  </script>
+  <script type="module" src="js/landing.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="identity" href="#top" aria-label="School home">
+      <span class="identity-mark" id="brand-mark" aria-hidden="true">S</span>
+      <img class="identity-logo" id="brand-logo" alt="" hidden>
+      <span class="identity-name" id="brand-short">SmartSchool</span>
+    </a>
+    <nav class="header-actions" aria-label="Main navigation">
+      <a class="nav-link" href="#portal">The portal</a>
+      <a class="button button-small" href="pages/login.html">Sign in <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-dot"></span> THE SCHOOL PORTAL</p>
+        <h1>Welcome to <span id="brand-full">SmartSchool</span></h1>
+        <p class="hero-description">One place for your school’s teaching, learning and everyday academic activities. Sign in to access the tools and information available to your account.</p>
+        <div class="hero-actions">
+          <a class="button" href="pages/login.html">Continue to sign in <span aria-hidden="true">→</span></a>
+          <a class="text-link" href="#portal">Explore the portal <span aria-hidden="true">↓</span></a>
+        </div>
+        <div class="trust-note"><span class="trust-icon" aria-hidden="true">✓</span> Secure access for authorised school users</div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-orbit orbit-one"></div>
+        <div class="art-orbit orbit-two"></div>
+        <div class="art-card card-main">
+          <div class="art-card-top"><span class="art-dot"></span><span class="art-dot"></span><span class="art-dot"></span><span class="art-card-label">SCHOOL OVERVIEW</span></div>
+          <div class="art-emblem">✦</div>
+          <div class="art-line line-long"></div><div class="art-line line-short"></div>
+          <div class="art-stats"><div><b>01</b><span>Learn</span></div><div><b>02</b><span>Track</span></div><div><b>03</b><span>Grow</span></div></div>
+        </div>
+        <div class="floating-note note-top"><span class="note-icon">✓</span><span><b>Attendance</b><small>Records organised</small></span></div>
+        <div class="floating-note note-bottom"><span class="note-icon note-gold">▤</span><span><b>Academic results</b><small>Progress at a glance</small></span></div>
+      </div>
+    </section>
+
+    <section class="portal-section" id="portal">
+      <div class="section-heading">
+        <p class="eyebrow">YOUR SCHOOL, CONNECTED</p>
+        <h2>Everything important, in one portal.</h2>
+        <p>Tools that support the day-to-day work of teaching and school administration.</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card"><span class="feature-icon">▦</span><h3>Student & class records</h3><p>Keep student information and class organisation accessible to authorised staff.</p></article>
+        <article class="feature-card"><span class="feature-icon">✓</span><h3>Attendance tracking</h3><p>Record and review attendance with clear class-level information.</p></article>
+        <article class="feature-card"><span class="feature-icon">✎</span><h3>Assessments & results</h3><p>Manage assessment scores, review results and prepare report cards.</p></article>
+        <article class="feature-card"><span class="feature-icon">▤</span><h3>School announcements</h3><p>Keep important school updates and messages in one place.</p></article>
+      </div>
+    </section>
+
+    <section class="signin-band">
+      <div><p class="eyebrow">READY TO CONTINUE?</p><h2>Access your school workspace.</h2><p>Sign in with the account provided by your school administrator.</p></div>
+      <a class="button button-light" href="pages/login.html">Go to sign in <span aria-hidden="true">→</span></a>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="identity footer-identity" href="#top"><span class="identity-mark" id="footer-mark" aria-hidden="true">S</span><img class="identity-logo" id="footer-logo" alt="" hidden><span class="identity-name" id="footer-name">SmartSchool</span></a>
+    <span>School portal · Secure access for authorised users</span>
+  </footer>
+</body>
+</html>
