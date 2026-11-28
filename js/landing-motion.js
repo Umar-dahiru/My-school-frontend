@@ -15,7 +15,7 @@ if (!reduceMotion) {
   inView('[data-reveal]', (element) => {
     animate(element, { opacity: 1, y: 0 }, {
       duration: 0.6,
-      easing: 'ease-out',
+      ease: 'easeOut',
     });
     return () => {};
   });
@@ -24,7 +24,7 @@ if (!reduceMotion) {
     animate([...grid.children], { opacity: 1, y: 0 }, {
       duration: 0.6,
       delay: stagger(0.1),
-      easing: 'ease-out',
+      ease: 'easeOut',
     });
     return () => {};
   });
