@@ -5,7 +5,6 @@ export default {
   "nav.communication": "التواصل",
   "nav.administration": "الإدارة",
   "page.dashboard": "لوحة التحكم",
-  "page.finance": "الشؤون المالية",
   "page.overview": "أمور تحتاج إلى متابعة",
   "page.students": "الطلاب",
   "page.teachers": "المعلمون",

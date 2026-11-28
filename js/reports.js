@@ -1,6 +1,6 @@
 import { boot } from './app.js';
 import { get, put, apiBlob } from './api.js';
-import { esc, $, queryAll, toast, TERMS, years, safe, table } from './utils.js';
+import { esc, $, $$, toast, TERMS, years, safe, table } from './utils.js';
 import { saveBlob } from './workflow.js';
 import { setupReportSettings } from './reportsettings.js';
 
@@ -175,7 +175,7 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
     $('#devSave').onclick = safe(async () => {
       const records = students.map((student) => {
         const ratings = { affective: {}, psychomotor: {} };
-        queryAll('[data-dev-student="' + student.id + '"]', box).forEach((input) => {
+        $$('[data-dev-student="' + student.id + '"]', box).forEach((input) => {
           ratings[input.dataset.devGroup][input.dataset.devTrait] = input.value === '' ? null : Number(input.value);
         });
         return {

@@ -7,7 +7,7 @@ import { t, initializeLanguage, toggleLanguage, startDomTranslation, setLanguage
 initializeLanguage();
 document.documentElement.dataset.theme = localStorage.getItem('ss_theme') || 'light';
 
-if (user()) location.replace(['bursar','cashier'].includes(user().role) ? 'finance.html' : 'dashboard.html');
+if (user()) location.replace('dashboard.html');
 
 $('#language').textContent = t('action.language');
 $('#language').onclick = toggleLanguage;
@@ -65,7 +65,7 @@ $('#f').onsubmit = async (event) => {
   try {
     const account = await login(email, password);
     setLanguage(account.preferredLanguage || getLanguage());
-    location.href = ['bursar','cashier'].includes(account.role) ? 'finance.html' : 'dashboard.html';
+    location.href = 'dashboard.html';
   } catch (error) {
     $('#e3').textContent = error.message;
     $('#e3').hidden = false;

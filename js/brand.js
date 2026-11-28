@@ -4,8 +4,8 @@ import { get } from './api.js';
 const KEY = 'ss_brand';
 
 export const DEFAULT_BRAND = {
-  schoolName: 'Ibnu Abbas Center for Arabic and Islamic Education Yola',
-  shortName: 'Ibnu Abbas',
+  schoolName: 'SmartSchool',
+  shortName: 'SmartSchool',
   logo: '',
 };
 
