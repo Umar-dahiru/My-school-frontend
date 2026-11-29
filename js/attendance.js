@@ -41,7 +41,8 @@ boot('attendance', ['admin', 'teacher'], async (main, user) => {
     <div class="bar"><h2>Attendance</h2></div>
     <div class="tabs">
       <button class="btn ghost on" id="tabTake">Take attendance</button>
-      <button class="btn ghost" id="tabSummary">Summary</button>
+      <button class="btn ghost" id="tabSummary">Daily summary</button>
+      <button class="btn ghost" id="tabTerm">Term summary</button>
       <button class="btn ghost" id="tabReq">${isAdmin ? 'Edit requests' : 'My edit requests'}</button>
     </div>
     <div id="view"></div>`;
@@ -408,6 +409,7 @@ boot('attendance', ['admin', 'teacher'], async (main, user) => {
     $('#tabTake').classList.toggle('on', tab === 'take');
     $('#tabSummary').classList.toggle('on', tab === 'summary');
     $('#tabReq').classList.toggle('on', tab === 'requests');
+    $('#tabTerm').classList.toggle('on', tab === 'term');
 
     if (tab === 'take') showTake();
     else if (tab === 'summary') showSummary();
@@ -433,6 +435,12 @@ boot('attendance', ['admin', 'teacher'], async (main, user) => {
     switch (button.id) {
       case 'tabTake': return setTab('take');
       case 'tabSummary': return setTab('summary');
+      case 'tabTerm': return setTab('term');
+      case 'tload': return loadTerm();
+      case 'tSave': return saveTerm();
+      case 'tSubmit': return submitTerm();
+      case 'tApprove': return reviewTerm('approve');
+      case 'tReopen': return reviewTerm('reopen');
       case 'tabReq': return setTab('requests');
       case 'reqEdit': return askPermission();
       case 'allPresent':
