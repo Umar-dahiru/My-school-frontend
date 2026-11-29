@@ -440,7 +440,7 @@ boot('attendance', ['admin', 'teacher'], async (main, user) => {
       $('#termWork').innerHTML = '<div class="empty">This class has no active students.</div>';
       return;
     }
-    const locked = termSheet?.status === 'approved';
+    const locked = ['submitted', 'approved'].includes(termSheet?.status);
     $('#termWork').innerHTML = `
       <div class="panel" style="margin-top:12px">
         <div class="bar" style="align-items:center">
@@ -524,6 +524,13 @@ boot('attendance', ['admin', 'teacher'], async (main, user) => {
 
   main.onchange = safe(async (event) => {
     if (event.target.matches('#sheet input[type=radio]')) counts();
+    if (event.target.matches('#termWork input[data-field]')) {
+      const id = event.target.dataset.student;
+      const total = ['present','absent','late','excused'].reduce((sum, field) =>
+        sum + Number($(`input[data-student="${id}"][data-field="${field}"]`)?.value || 0), 0);
+      const output = $(`b[data-total="${id}"]`);
+      if (output) output.textContent = total;
+    }
 
     if (event.target.id === 'file' && event.target.files[0]) {
       await readTemplate(event.target.files[0]);
