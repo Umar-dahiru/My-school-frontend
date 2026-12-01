@@ -9,7 +9,7 @@ export async function api(path,{method='GET',body,params}={}){
  if(params)for(const [k,v] of Object.entries(params))if(v!==''&&v!=null)url.searchParams.set(k,v);
  let res;
  try{res=await fetch(url,{method,headers:{'Content-Type':'application/json',...(token()?{Authorization:'Bearer '+token()}:{})},body:body===undefined?undefined:JSON.stringify(body)})}
- catch{throw new Error('Cannot reach the server. Check that the API is running and API_URL in js/config.js is correct.')}
+ catch(error){console.error('[SmartSchool API] Fetch failed',{url:url.href,method,error});const reason=error instanceof Error?error.message:String(error);throw new Error('Network request failed: '+reason+'. Check the browser console for the underlying fetch error.')}
  const data=await res.json().catch(()=>({}));
  if(res.status===401&&token()&&!location.pathname.endsWith('login.html')&&!path.startsWith('/auth/login')){clearSession();location.href='login.html';throw new Error(data.error||'Session expired.')}
  if(!res.ok){const d=data.details;throw new Error((data.error||'Request failed.')+(Array.isArray(d)?' '+d.map(x=>`${x.field}: ${x.message}`).join('; '):''))}
@@ -38,8 +38,10 @@ export async function apiBlob(path, params) {
 
   try {
     res = await fetch(url, { headers: token() ? { Authorization: 'Bearer ' + token() } : {} });
-  } catch {
-    throw new Error('Cannot reach the server. Check that the API is running and API_URL in js/config.js is correct.');
+  } catch (error) {
+    console.error('[SmartSchool API] Fetch failed', { url: url.href, method: 'GET', error });
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`Network request failed: ${reason}. Check the browser console for the underlying fetch error.`);
   }
 
   if (res.status === 401 && token() && !location.pathname.endsWith('login.html')) {
@@ -77,8 +79,10 @@ export async function apiUpload(path, file, params) {
       headers: { 'Content-Type': file.type, ...(token() ? { Authorization: 'Bearer ' + token() } : {}) },
       body: file,
     });
-  } catch {
-    throw new Error('Cannot reach the server. Check that the API is running and API_URL in js/config.js is correct.');
+  } catch (error) {
+    console.error('[SmartSchool API] Fetch failed', { url: url.href, method: 'POST', error });
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`Network request failed: ${reason}. Check the browser console for the underlying fetch error.`);
   }
 
   const data = await res.json().catch(() => ({}));
