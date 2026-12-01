@@ -41,7 +41,8 @@ boot('attendance', ['admin', 'teacher'], async (main, user) => {
     <div class="bar"><h2>Attendance</h2></div>
     <div class="tabs">
       <button class="btn ghost on" id="tabTake">Take attendance</button>
-      <button class="btn ghost" id="tabSummary">Summary</button>
+      <button class="btn ghost" id="tabSummary">Daily summary</button>
+      <button class="btn ghost" id="tabTerm">Term summary</button>
       <button class="btn ghost" id="tabReq">${isAdmin ? 'Edit requests' : 'My edit requests'}</button>
     </div>
     <div id="view"></div>`;
@@ -400,6 +401,131 @@ boot('attendance', ['admin', 'teacher'], async (main, user) => {
   }
 
 
+
+  // =============================================================
+  // Tab 3: manual term attendance totals
+  // =============================================================
+  let termRows = [];
+  let termSheet = null;
+
+  function defaultAcademicYear() {
+    const now = new Date();
+    const year = now.getFullYear();
+    return now.getMonth() >= 7 ? `${year}/${year + 1}` : `${year - 1}/${year}`;
+  }
+
+  function showTerm() {
+    $('#view').innerHTML = `
+      <div class="filters">
+        <select id="tcls" aria-label="Class">${classOptions()}</select>
+        <input id="tyear" type="text" value="${defaultAcademicYear()}" placeholder="2026/2027" aria-label="Academic year">
+        <select id="tterm" aria-label="Term">
+          <option>First Term</option><option>Second Term</option><option>Third Term</option>
+        </select>
+        <button class="btn" id="tload">Load class</button>
+      </div>
+      <div id="termWork"><div class="empty">Choose a class, academic year and term.</div></div>`;
+  }
+
+  const loadTerm = safe(async () => {
+    const classId = $('#tcls').value;
+    const year = $('#tyear').value.trim();
+    const term = $('#tterm').value;
+    if (!classId) throw new Error('Select a class first.');
+    if (year.length < 4) throw new Error('Enter a valid academic year.');
+    const result = await get('/term-attendance/sheet', { classId, year, term });
+    termRows = result.data;
+    termSheet = result.sheet;
+    if (!termRows.length) {
+      $('#termWork').innerHTML = '<div class="empty">This class has no active students.</div>';
+      return;
+    }
+    const locked = ['submitted', 'approved'].includes(termSheet?.status);
+    $('#termWork').innerHTML = `
+      <div class="panel" style="margin-top:12px">
+        <div class="bar" style="align-items:center">
+          <label>Total school days <input id="totalDays" type="number" min="1" max="366" value="${termSheet?.totalSchoolDays || ''}" style="width:110px" ${locked ? 'disabled' : ''}></label>
+          <span class="tag ${termSheet?.status === 'approved' ? 'ok' : termSheet?.status === 'submitted' ? 'warn' : ''}">${esc(termSheet?.status || 'not saved')}</span>
+        </div>
+        <p class="mu small">Each student's four totals must add up exactly to total school days. Late is counted as attended; excused days are shown separately.</p>
+        ${table([
+          ['Student', r => `${esc(r.name)}<br><span class="mu small">${esc(r.admissionNo)}</span>`],
+          ...['present','absent','late','excused'].map(field => [field[0].toUpperCase()+field.slice(1), r => `<input type="number" min="0" max="366" value="${r[field]}" data-student="${r.studentId}" data-field="${field}" style="width:76px" ${locked ? 'disabled' : ''}>`]),
+          ['Total', r => `<b data-total="${r.studentId}">${r.present+r.absent+r.late+r.excused}</b>`],
+        ], termRows)}
+        <p class="mu small">Status: ${esc(termSheet?.status || 'not saved')}</p>
+        <div class="bar">
+          ${locked ? (isAdmin ? '<button class="btn" id="tReopen">Reopen for editing</button>' : '') : '<button class="btn ghost" id="tImport">Import daily counts</button><button class="btn" id="tSave">Save draft</button>'}
+          ${termSheet?.status === 'draft' ? '<button class="btn ghost" id="tSubmit">Submit for approval</button>' : ''}
+          ${isAdmin && termSheet?.status === 'submitted' ? '<button class="btn" id="tApprove">Approve</button>' : ''}
+        </div>
+      </div>`;
+  });
+
+  function readTermRows() {
+    return termRows.map(row => {
+      const values = {};
+      ['present','absent','late','excused'].forEach(field => {
+        values[field] = Number($(`input[data-student="${row.studentId}"][data-field="${field}"]`)?.value || 0);
+      });
+      return { studentId: row.studentId, ...values };
+    });
+  }
+
+
+  const importDailyTerm = safe(async () => {
+    const result = await get('/term-attendance/from-daily', {
+      classId: $('#tcls').value, year: $('#tyear').value.trim(), term: $('#tterm').value,
+    });
+    $('#totalDays').value = result.totalSchoolDays;
+    const byId = new Map(result.data.map(row => [row.studentId, row]));
+    termRows = termRows.map(row => ({ ...row, ...(byId.get(row.studentId) || {}) }));
+    termRows.forEach(row => {
+      ['present','absent','late','excused'].forEach(field => {
+        const input = $(`input[data-student="${row.studentId}"][data-field="${field}"]`);
+        if (input) input.value = row[field] || 0;
+      });
+      const total = ['present','absent','late','excused'].reduce((sum, field) => sum + Number(row[field] || 0), 0);
+      const output = $(`b[data-total="${row.studentId}"]`);
+      if (output) output.textContent = total;
+    });
+    toast('Daily counts imported. Review every student and reconcile any unmarked school days before saving.');
+  });
+
+  const saveTerm = safe(async () => {
+    const totalSchoolDays = Number($('#totalDays').value);
+    const records = readTermRows();
+    if (!Number.isInteger(totalSchoolDays) || totalSchoolDays < 1 || totalSchoolDays > 366) {
+      throw new Error('Enter total school days between 1 and 366.');
+    }
+    if (records.some(r => r.present+r.absent+r.late+r.excused !== totalSchoolDays)) {
+      throw new Error('For every student, Present + Absent + Late + Excused must equal total school days.');
+    }
+    await put('/term-attendance/sheet', {
+      classId: $('#tcls').value, year: $('#tyear').value.trim(), term: $('#tterm').value,
+      totalSchoolDays, records,
+    });
+    toast('Term attendance draft saved.');
+    loadTerm();
+  });
+
+  const submitTerm = safe(async () => {
+    await post('/term-attendance/submit', {
+      classId: $('#tcls').value, year: $('#tyear').value.trim(), term: $('#tterm').value,
+    });
+    toast('Term attendance submitted for administrator approval.');
+    loadTerm();
+  });
+
+  const reviewTerm = safe(async (decision) => {
+    await patch('/term-attendance/review', {
+      classId: $('#tcls').value, year: $('#tyear').value.trim(), term: $('#tterm').value,
+      decision, note: '',
+    });
+    toast(decision === 'approve' ? 'Term attendance approved.' : 'Term attendance reopened.');
+    loadTerm();
+  });
+
   // =============================================================
   // Events
   // =============================================================
@@ -408,14 +534,23 @@ boot('attendance', ['admin', 'teacher'], async (main, user) => {
     $('#tabTake').classList.toggle('on', tab === 'take');
     $('#tabSummary').classList.toggle('on', tab === 'summary');
     $('#tabReq').classList.toggle('on', tab === 'requests');
+    $('#tabTerm').classList.toggle('on', tab === 'term');
 
     if (tab === 'take') showTake();
     else if (tab === 'summary') showSummary();
+    else if (tab === 'term') showTerm();
     else showRequests();
   }
 
   main.onchange = safe(async (event) => {
     if (event.target.matches('#sheet input[type=radio]')) counts();
+    if (event.target.matches('#termWork input[data-field]')) {
+      const id = event.target.dataset.student;
+      const total = ['present','absent','late','excused'].reduce((sum, field) =>
+        sum + Number($(`input[data-student="${id}"][data-field="${field}"]`)?.value || 0), 0);
+      const output = $(`b[data-total="${id}"]`);
+      if (output) output.textContent = total;
+    }
 
     if (event.target.id === 'file' && event.target.files[0]) {
       await readTemplate(event.target.files[0]);
@@ -433,6 +568,13 @@ boot('attendance', ['admin', 'teacher'], async (main, user) => {
     switch (button.id) {
       case 'tabTake': return setTab('take');
       case 'tabSummary': return setTab('summary');
+      case 'tabTerm': return setTab('term');
+      case 'tload': return loadTerm();
+      case 'tImport': return importDailyTerm();
+      case 'tSave': return saveTerm();
+      case 'tSubmit': return submitTerm();
+      case 'tApprove': return reviewTerm('approve');
+      case 'tReopen': return reviewTerm('reopen');
       case 'tabReq': return setTab('requests');
       case 'reqEdit': return askPermission();
       case 'allPresent':
