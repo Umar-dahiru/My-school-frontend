@@ -455,7 +455,7 @@ boot('attendance', ['admin', 'teacher'], async (main, user) => {
         ], termRows)}
         <p class="mu small">Status: ${esc(termSheet?.status || 'not saved')}</p>
         <div class="bar">
-          ${locked ? (isAdmin ? '<button class="btn" id="tReopen">Reopen for editing</button>' : '') : <button class="btn" id="tSave">Save draft</button>'}
+          ${locked ? (isAdmin ? '<button class="btn" id="tReopen">Reopen for editing</button>' : '') : '<button class="btn" id="tSave">Save draft</button>'}
           ${termSheet?.status === 'draft' ? '<button class="btn ghost" id="tSubmit">Submit for approval</button>' : ''}
           ${isAdmin && termSheet?.status === 'submitted' ? '<button class="btn" id="tApprove">Approve</button>' : ''}
         </div>
