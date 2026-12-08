@@ -55,6 +55,126 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
     return el.options[el.selectedIndex]?.text || '';
   };
 
+  function invalidatePdf() {
+    if (current.url) URL.revokeObjectURL(current.url);
+    current = { key: '', url: '', name: '' };
+    $('#pdfbox').innerHTML = '';
+  }
+
+  async function loadAiPanel() {
+    const panel = $('#aiSettings');
+    panel.innerHTML = '';
+    try {
+      aiSettings = await get('/ai/settings');
+    } catch (error) {
+      aiSettings = null;
+      const message = error?.message || 'AI Assistant is not available for this school.';
+      panel.innerHTML = '<section class="panel" style="margin:12px 0"><h3>AI Report Comment Assistant</h3><p class="mu small">' +
+        esc(message) + '</p><p class="mu small">AI is an optional school feature. Manual report comments remain available.</p></section>';
+      return;
+    }
+
+    if (!aiSettings.deploymentReady) {
+      panel.innerHTML = '<section class="panel" style="margin:12px 0"><h3>AI Report Comment Assistant</h3>' +
+        '<p class="mu small">The platform AI service has not been configured yet. Manual report comments remain available.</p></section>';
+      return;
+    }
+
+    if (aiSettings.enabled) {
+      panel.innerHTML = '<section class="panel" style="margin:12px 0"><div class="bar" style="justify-content:space-between">' +
+        '<div><h3>AI Report Comment Assistant</h3><p class="mu small">Enabled for this school. Teachers can draft, edit and approve Head Teacher comments from each student record.</p></div>' +
+        (isAdmin ? '<button type="button" class="btn ghost sm" id="aiDisable">Disable AI</button>' : '') +
+        '</div></section>';
+      if (isAdmin) {
+        $('#aiDisable').onclick = safe(async () => {
+          await put('/ai/settings', { enabled: false });
+          await loadAiPanel();
+          if ($('#c').value) await loadDevelopmentEntry();
+          toast('AI Assistant disabled for this school.');
+        });
+      }
+      return;
+    }
+
+    panel.innerHTML = '<section class="panel" style="margin:12px 0"><h3>AI Report Comment Assistant</h3>' +
+      '<p class="mu small">Gemini Free-tier notice: Google may use content submitted through the Free tier to improve its products. Nextech sends only de-identified academic summaries; student names, admission numbers, guardian details and full student records are excluded.</p>' +
+      (isAdmin
+        ? '<label style="display:flex;align-items:flex-start;gap:9px;margin:12px 0"><input type="checkbox" id="aiPrivacyAccept"><span>I have reviewed this data-use notice and authorise AI assistance for this school.</span></label><button type="button" class="btn" id="aiEnable" disabled>Enable AI Assistant</button>'
+        : '<p class="mu small">A school administrator must review the data-use notice and enable AI before teachers can use it.</p>') +
+      '</section>';
+
+    if (isAdmin) {
+      const accept = $('#aiPrivacyAccept');
+      const enable = $('#aiEnable');
+      accept.onchange = () => { enable.disabled = !accept.checked; };
+      enable.onclick = safe(async () => {
+        if (!accept.checked) return toast('Review and accept the data-use notice first.', true);
+        await put('/ai/settings', { enabled: true, acceptedFreeTierDataUse: true });
+        await loadAiPanel();
+        if ($('#c').value) await loadDevelopmentEntry();
+        toast('AI Assistant enabled for this school.');
+      });
+    }
+  }
+
+  function renderAiDraft(area, draft) {
+    if (!area || !draft) return;
+    area.innerHTML = '<div class="panel" style="margin:10px 0;padding:12px">' +
+      '<p class="mu small">AI-generated draft · Review and edit before approval</p>' +
+      '<textarea rows="4" maxlength="1200" data-ai-draft-text>' + esc(draft.draftText || '') + '</textarea>' +
+      '<div class="bar" style="margin-top:8px;flex-wrap:wrap">' +
+      '<button type="button" class="btn ghost sm" data-ai-save>Save edits</button>' +
+      '<button type="button" class="btn ghost sm" data-ai-regenerate>Regenerate</button>' +
+      '<button type="button" class="btn sm" data-ai-approve>Approve and publish</button>' +
+      '<button type="button" class="btn ghost sm" data-ai-discard>Discard</button></div></div>';
+
+    const textArea = $('[data-ai-draft-text]', area);
+    $('[data-ai-save]', area).onclick = safe(async () => {
+      const updated = await put('/ai/report-comments/' + draft.id, { draftText: textArea.value });
+      draft = { ...draft, ...updated };
+      renderAiDraft(area, draft);
+      toast('Draft changes saved.');
+    });
+    $('[data-ai-regenerate]', area).onclick = safe(async () => {
+      const next = await post('/ai/report-comments/' + draft.id + '/regenerate', {});
+      renderAiDraft(area, next);
+      toast('A new AI draft has been created.');
+    });
+    $('[data-ai-approve]', area).onclick = safe(async () => {
+      await post('/ai/report-comments/' + draft.id + '/approve', { finalText: textArea.value });
+      area.innerHTML = '<p class="mu small">Approved and published to the report card.</p>';
+      invalidatePdf();
+      toast('Approved comment published to the report card.');
+    });
+    $('[data-ai-discard]', area).onclick = safe(async () => {
+      await del('/ai/report-comments/' + draft.id);
+      area.innerHTML = '';
+      toast('AI draft discarded.');
+    });
+  }
+
+  function wireAiCommentTools(students, classId, year, term, box, savedDrafts) {
+    if (!aiSettings?.enabled || !aiSettings?.deploymentReady) return;
+    $('[data-ai-generate]', box).forEach((button) => {
+      button.onclick = safe(async () => {
+        const studentId = button.dataset.aiGenerate;
+        const area = box.querySelector('[data-ai-draft-area="' + studentId + '"]');
+        const draft = await post('/ai/report-comments/draft', {
+          studentId, classId, academicYear: year, term,
+          language: 'English', tone: 'supportive', maxWords: 45,
+        });
+        renderAiDraft(area, draft);
+        toast('AI draft generated. Review it before approval.');
+      });
+    });
+    for (const student of students) {
+      const draft = savedDrafts.get(student.id);
+      if (!draft) continue;
+      const area = box.querySelector('[data-ai-draft-area="' + student.id + '"]');
+      renderAiDraft(area, draft);
+    }
+  }
+
 
   // Work out which PDF the person is asking for.
   function target() {
