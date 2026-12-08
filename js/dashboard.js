@@ -5,7 +5,6 @@ import { esc, $, fmt, fmtD, table, confirmBox, toast, safe } from './utils.js';
 import { ic } from './icons.js';
 import { donut, bars, GRADE_COLORS } from './charts.js';
 
-
 const ADMIN_ACTIONS = [
   ['userplus', 'Add student', 'students.html?add=1'],
   ['teachers', 'Add teacher', 'teachers.html?add=1'],
@@ -20,17 +19,14 @@ const TEACHER_ACTIONS = [
   ['announcements', 'Announcements', 'announcements.html'],
 ];
 
-
 function chartCard(title, icon, body, wide = false) {
   return `
-    <div class="panel ${wide ? 'chart-wide' : ''}">
+    <section class="panel dashboard-panel ${wide ? 'chart-wide' : ''}">
       <h3>${ic(icon)} ${esc(title)}</h3>
       ${body}
-    </div>`;
+    </section>`;
 }
 
-
-// A short list of things an administrator should look at (only shows what needs attention).
 function attentionStrip(attention) {
   if (!attention) return '';
 
@@ -40,17 +36,35 @@ function attentionStrip(attention) {
     [attention.pendingAttendanceRequests, 'Attendance edit requests', 'attendance.html?tab=requests'],
     [attention.classesWithoutTeachers, 'Classes without teachers', 'overview.html'],
     [attention.subjectsWithoutTeachers, 'Subjects without teachers', 'overview.html'],
-  ].filter(([count]) => count > 0);
+  ].filter(([count]) => Number(count) > 0);
 
-  if (items.length === 0) return '';
+  if (!items.length) return '';
 
   return `
-    <h3 style="margin:0 0 8px">Needs attention</h3>
-    <div class="attention">
-      ${items.map(([count, label, href]) => `<a class="alert" href="${href}"><b>${count}</b><span>${label}</span></a>`).join('')}
-    </div>`;
+    <section class="dashboard-attention" aria-labelledby="attention-title">
+      <div class="dashboard-section-heading">
+        <div><span class="dashboard-kicker">FOLLOW-UP</span><h3 id="attention-title">Needs attention</h3></div>
+        <span class="tag no">${items.length} item${items.length === 1 ? '' : 's'}</span>
+      </div>
+      <div class="attention">
+        ${items.map(([count, label, href]) => `<a class="alert" href="${href}"><b>${esc(count)}</b><span>${esc(label)}</span><span aria-hidden="true">→</span></a>`).join('')}
+      </div>
+    </section>`;
 }
 
+function greeting() {
+  const hour = new Date().getHours();
+  return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+}
+
+function statCard(icon, label, value) {
+  const displayValue = value == null ? '—' : esc(value);
+  return `
+    <article class="stat dashboard-stat">
+      <div class="si" aria-hidden="true">${ic(icon)}</div>
+      <div><b>${displayValue}</b><span class="lb">${esc(label)}</span></div>
+    </article>`;
+}
 
 boot('dashboard', ['admin', 'teacher'], async (main, user) => {
   const isAdmin = user.role === 'admin';
@@ -62,9 +76,16 @@ boot('dashboard', ['admin', 'teacher'], async (main, user) => {
     get('/announcements', { limit: 3 }).catch(() => ({ data: [] })),
   ]);
 
-  const stats = data.stats;
+  const stats = data.stats || {};
+  const classRows = Array.isArray(classes.data) ? classes.data : [];
+  const announcementRows = Array.isArray(announcements.data) ? announcements.data : [];
+  const activityRows = Array.isArray(data.recentActivities) ? data.recentActivities : [];
+  const assessmentRows = Array.isArray(data.recentAssessments) ? data.recentAssessments : [];
+  const assignmentRows = Array.isArray(data.assignments) ? data.assignments : [];
+  const academicYear = settings.academicYear || 'Academic year not set';
+  const currentTerm = settings.currentTerm || 'Term not set';
+  const actions = isAdmin ? ADMIN_ACTIONS : TEACHER_ACTIONS;
 
-  // ---------- Statistic cards ----------
   const cards = isAdmin
     ? [
         ['students', 'Students', stats.students],
@@ -80,24 +101,18 @@ boot('dashboard', ['admin', 'teacher'], async (main, user) => {
         ['assessments', 'Assessments submitted', stats.assessments],
       ];
 
-  const actions = isAdmin ? ADMIN_ACTIONS : TEACHER_ACTIONS;
-
-  // ---------- Charts (all built from API data) ----------
   const charts = [];
-
-  if (isAdmin && data.studentsByLevel) {
+  if (isAdmin && Array.isArray(data.studentsByLevel) && data.studentsByLevel.length) {
     charts.push(chartCard('Students by level', 'students', donut(
       data.studentsByLevel.map((row) => ({ label: row.level, value: row.count }))
     )));
   }
-
-  if (data.studentsByGender) {
+  if (Array.isArray(data.studentsByGender) && data.studentsByGender.length) {
     charts.push(chartCard('Students by gender', 'students', donut(
       data.studentsByGender.map((row) => ({ label: row.gender, value: row.count }))
     )));
   }
-
-  if (data.gradeDistribution) {
+  if (Array.isArray(data.gradeDistribution) && data.gradeDistribution.length) {
     charts.push(chartCard('Grade distribution', 'assessments', bars(
       data.gradeDistribution.map((row) => ({
         label: `Grade ${row.grade}`,
@@ -106,129 +121,144 @@ boot('dashboard', ['admin', 'teacher'], async (main, user) => {
       }))
     )));
   }
-
-  if (isAdmin && classes.data.length > 0) {
+  if (isAdmin && classRows.length) {
     charts.push(chartCard('Students per class', 'classes', bars(
-      classes.data.map((row) => ({ label: row.name, value: row.studentCount }))
+      classRows.map((row) => ({ label: row.name, value: row.studentCount }))
     ), true));
   }
 
-  // ---------- Page ----------
+  const today = new Intl.DateTimeFormat('en-GB', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+  }).format(new Date());
+
   main.innerHTML = `
-    <div class="bar">
-      <h2>Welcome back, ${esc(user.name)}</h2>
-      <span class="sp"></span>
-      <span class="mu">${esc(settings.academicYear)} &middot; ${esc(settings.currentTerm)}</span>
-    </div>
+    <section class="dashboard-welcome" aria-labelledby="dashboard-welcome-title">
+      <div>
+        <span class="dashboard-kicker">${isAdmin ? 'SCHOOL ADMINISTRATION' : 'TEACHING WORKSPACE'}</span>
+        <h2 id="dashboard-welcome-title">${greeting()}, ${esc(user.name)}</h2>
+        <p>${isAdmin
+          ? 'Here is your school overview. Review important activity and keep the term moving.'
+          : 'Here is your teaching overview. Pick up your classes, attendance and assessments.'}</p>
+      </div>
+      <div class="dashboard-date">
+        <span>${esc(today)}</span>
+        <strong>${esc(academicYear)} · ${esc(currentTerm)}</strong>
+      </div>
+    </section>
 
     ${attentionStrip(data.attention)}
 
-    <div class="cards">
-      ${cards.map(([icon, label, value]) => `
-        <div class="stat">
-          <div class="si">${ic(icon)}</div>
-          <div><b>${value ?? 0}</b><span class="lb">${label}</span></div>
-        </div>`).join('')}
-    </div>
-
-    <div class="panel" style="margin-bottom:14px">
-      <h3>${ic('zap')} Common tasks</h3>
-      <p class="mu small" style="margin:-8px 0 14px">Shortcuts to the tasks staff use most often. All other modules are available in the navigation.</p>
-      ${isAdmin ? `<p style="margin:0 0 14px">
-        <button class="btn" id="srpt" data-ic="download" data-busy="Preparing report...">Download school report (PDF)</button>
-      </p>` : ''}
-      <div class="qa-grid">
-        ${actions.map(([icon, label, href]) => `<a class="qa" href="${href}">${ic(icon)}<span>${label}</span></a>`).join('')}
+    <section class="dashboard-section" aria-labelledby="overview-title">
+      <div class="dashboard-section-heading">
+        <div><span class="dashboard-kicker">AT A GLANCE</span><h3 id="overview-title">${isAdmin ? 'School overview' : 'Your teaching overview'}</h3></div>
       </div>
-    </div>
+      <div class="cards dashboard-stats">
+        ${cards.map(([icon, label, value]) => statCard(icon, label, value)).join('')}
+      </div>
+    </section>
 
-    <div class="panel" style="margin-bottom:14px">
-      <h3>${ic('announcements')} Latest announcements</h3>
-      ${announcements.data.length
-        ? announcements.data.map((a) => `
-            <p style="margin:8px 0">
-              <b>${esc(a.title)}</b> ${a.unread ? '<span class="tag">New</span>' : ''}<br>
-              <span class="mu small">${esc(a.audienceLabel)} &middot; ${fmtD(a.createdAt)}</span>
-            </p>`).join('')
-        : '<p class="mu">No announcements yet.</p>'}
-      <a href="announcements.html">View all announcements</a>
-    </div>
+    <section class="panel dashboard-panel dashboard-tasks" aria-labelledby="tasks-title">
+      <div class="dashboard-section-heading">
+        <div><span class="dashboard-kicker">GET THINGS DONE</span><h3 id="tasks-title">Common tasks</h3></div>
+      </div>
+      <p class="mu small">Shortcuts to the tasks ${isAdmin ? 'school administrators' : 'teachers'} use most often.</p>
+      ${isAdmin ? `<p class="dashboard-report-action"><button class="btn" id="srpt" data-ic="download" data-busy="Preparing report...">Download school report (PDF)</button></p>` : ''}
+      <div class="qa-grid dashboard-quick-actions">
+        ${actions.map(([icon, label, href]) => `<a class="qa" href="${href}">${ic(icon)}<span>${esc(label)}</span></a>`).join('')}
+      </div>
+    </section>
 
-    ${charts.length ? `<div class="charts">${charts.join('')}</div>` : ''}
+    <section class="panel dashboard-panel" aria-labelledby="announcements-title">
+      <div class="dashboard-section-heading">
+        <div><span class="dashboard-kicker">SCHOOL UPDATES</span><h3 id="announcements-title">${ic('announcements')} Latest announcements</h3></div>
+        <a href="announcements.html">View all</a>
+      </div>
+      ${announcementRows.length
+        ? announcementRows.map((a) => `
+            <article class="dashboard-announcement">
+              <div><b>${esc(a.title)}</b> ${a.unread ? '<span class="tag">New</span>' : ''}</div>
+              <span class="mu small">${esc(a.audienceLabel)} · ${fmtD(a.createdAt)}</span>
+            </article>`).join('')
+        : '<div class="empty dashboard-empty">There are no announcements yet. New school updates will appear here.</div>'}
+    </section>
 
-    <div class="grid2">
-      <div class="panel">
+    ${charts.length ? `<section class="charts dashboard-charts" aria-label="School performance charts">${charts.join('')}</section>` : ''}
+
+    <section class="grid2 dashboard-data-grid">
+      <div class="panel dashboard-panel">
         <h3>${ic(isAdmin ? 'activity' : 'classes')} ${isAdmin ? 'Recent activities' : 'My classes and subjects'}</h3>
         ${isAdmin
           ? table(
               [['Who', (l) => esc(l.userName)], ['Action', (l) => esc(l.action)], ['When', (l) => fmt(l.createdAt)]],
-              data.recentActivities
+              activityRows,
+              'No recent activity has been recorded.'
             )
           : table(
               [['Class', (a) => esc(a.className)], ['Subject', (a) => esc(a.subjectName)]],
-              data.assignments,
-              'No classes assigned yet.'
+              assignmentRows,
+              'No classes are assigned to your account yet.'
             )}
       </div>
 
-      <div class="panel">
+      <div class="panel dashboard-panel">
         <h3>${ic('assessments')} Recent assessment submissions</h3>
         ${table(
           [
             ['Student', (a) => esc(a.studentName)],
             ['Class', (a) => esc(a.className)],
             ['Subject', (a) => esc(a.subjectName)],
-            ['Total', (a) => a.total],
+            ['Total', (a) => a.total == null ? '—' : esc(a.total)],
             ['Submitted', (a) => fmt(a.updatedAt)],
           ],
-          data.recentAssessments
+          assessmentRows,
+          'No assessment submissions are available yet.'
         )}
       </div>
-    </div>
+    </section>
 
     ${isAdmin ? `
-      <div class="panel" style="margin-top:14px">
-        <h3>${ic('refresh')} Academic session</h3>
-        <div class="filters" style="margin-bottom:0">
-          <input id="yr" value="${esc(settings.academicYear)}" size="10" aria-label="Academic year">
-          <select id="tm" aria-label="Current term">
+      <section class="panel dashboard-panel dashboard-session">
+        <div class="dashboard-section-heading">
+          <div><span class="dashboard-kicker">SCHOOL CONFIGURATION</span><h3>${ic('calendar')} Academic session</h3></div>
+        </div>
+        <p class="mu small">Set the active academic year and term used by school workflows.</p>
+        <div class="filters dashboard-session-controls">
+          <label class="dashboard-inline-field">Academic year<input id="yr" value="${esc(settings.academicYear || '')}" placeholder="e.g. 2026/2027"></label>
+          <label class="dashboard-inline-field">Current term<select id="tm" aria-label="Current term">
             ${['First Term', 'Second Term', 'Third Term']
               .map((term) => `<option${term === settings.currentTerm ? ' selected' : ''}>${term}</option>`)
               .join('')}
-          </select>
+          </select></label>
           <button class="btn" id="sv" data-ic="save" data-busy="Saving...">Save session</button>
           <span class="sp"></span>
           <button class="btn dn" id="rst" data-ic="refresh">Reset demo data</button>
         </div>
-      </div>` : ''}`;
+      </section>` : ''}`;
 
   if (!isAdmin) return;
 
-  // Whole-school summary report for the current session and term
   $('#srpt').onclick = safe(async () => {
     const blob = await apiBlob('/school-report/pdf', { year: settings.academicYear, term: settings.currentTerm });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-
     link.href = url;
-    link.download = `School report - ${settings.currentTerm} ${settings.academicYear}.pdf`.replace(/[\\/:*?"<>|]/g, '-');
+    link.download = `School report - ${settings.currentTerm} ${settings.academicYear}.pdf`.replace(/[\\\\/:*?"<>|]/g, '-');
     document.body.append(link);
     link.click();
     link.remove();
-
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   });
 
   $('#sv').onclick = safe(async () => {
-    await put('/settings', { ...settings, academicYear: $('#yr').value.trim(), currentTerm: $('#tm').value });
-    toast('Session updated.');
+    const year = $('#yr').value.trim();
+    if (!year) throw new Error('Enter the academic year before saving.');
+    await put('/settings', { ...settings, academicYear: year, currentTerm: $('#tm').value });
+    toast('Academic session updated.');
   });
 
   $('#rst').onclick = safe(async () => {
     const sure = await confirmBox('Reset ALL data to the demo seed? Everything you entered will be lost.');
-
     if (!sure) return;
-
     await post('/admin/reset-demo');
     toast('Demo data reset. Signing out...');
     setTimeout(logout, 1200);
