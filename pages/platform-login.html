@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102a43">
+  <title>Nextech SMS | Platform sign in</title>
+  <link rel="stylesheet" href="../css/platform.css">
+  <script type="module" src="../js/platform-login.js"></script>
+</head>
+<body class="platform-auth">
+  <main class="auth-card">
+    <div class="brand-mark">N</div>
+    <p class="eyebrow">NEXTECH SMS · PLATFORM CONTROL</p>
+    <h1>Platform administrator</h1>
+    <p class="muted">Sign in with your separate Nextech platform administrator account.</p>
+    <form id="login-form">
+      <label>Email address<input name="email" type="email" autocomplete="username" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <p class="error" id="error" role="alert"></p>
+      <button class="primary" type="submit">Sign in securely</button>
+    </form>
+    <a class="subtle-link" href="../index.html">Return to school portal</a>
+  </main>
+</body>
+</html>
