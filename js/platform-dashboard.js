@@ -8,7 +8,7 @@ const esc = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[char]));
 const moneylessCount = (value) => Number(value || 0).toLocaleString();
-const state = { schools: [], query: '', status: '', applications: [], applicationQuery: '', applicationStatus: 'pending', features: [] };
+const state = { schools: [], query: '', status: '', applications: [], applicationQuery: '', applicationStatus: 'pending', features: [], paymentOrders: [] };
 
 function showMessage(message, type = 'error') {
   const box = $('#notice');
@@ -41,6 +41,7 @@ async function start() {
   $('#refresh').addEventListener('click', loadSchools);
   $('#refresh-applications').addEventListener('click', loadApplications);
   $('#refresh-features').addEventListener('click', loadFeatures);
+  $('#refresh-payment-queue').addEventListener('click', loadPaymentQueue);
   $('#feature-form').addEventListener('submit', saveFeature);
   $('#cancel-feature-edit').addEventListener('click', resetFeatureForm);
   $('#refresh-features').addEventListener('click', loadFeatures);
@@ -57,8 +58,98 @@ async function start() {
     const session = await platformGet('/auth/me');
     if (!session.user?.isPlatformAdmin) throw new Error('Platform administrator access is required.');
     await Promise.all([loadSchools(), loadApplications(), loadFeatures()]);
+    await loadPaymentQueue();
   } catch (error) {
     showMessage(error.message);
+  }
+}
+
+async function loadPaymentQueue() {
+  const list = $('#payment-queue');
+  list.innerHTML = '<p class="muted">Loading payment submissions…</p>';
+  try {
+    if (!state.schools.length) {
+      const schools = await platformGet('/platform/schools', { limit: 100 });
+      state.schools = schools.data || [];
+    }
+    const results = await Promise.all(state.schools.map(async (school) => {
+      const response = await platformGet(`/platform/schools/${school.id}/feature-orders`);
+      return (response.data || [])
+        .filter((order) => order.status === 'pending_review')
+        .map((order) => ({ ...order, schoolId: school.id, schoolName: school.name }));
+    }));
+    state.paymentOrders = results.flat();
+    renderPaymentQueue();
+  } catch (error) {
+    list.innerHTML = '<p class="muted">Payment submissions could not be loaded.</p>';
+    showMessage(error.message);
+  }
+}
+
+function renderPaymentQueue() {
+  const list = $('#payment-queue');
+  if (!state.paymentOrders.length) {
+    list.innerHTML = '<div class="empty-state"><h3>No payments awaiting review</h3><p>School module payment submissions will appear here.</p></div>';
+    return;
+  }
+  list.innerHTML = state.paymentOrders.map((order) => `
+    <article class="payment-row">
+      <div class="payment-main">
+        <strong>${esc(order.schoolName)}</strong>
+        <span class="muted">${esc(order.academicYear)} · ${esc(order.term)} · Revision ${esc(order.revision)}</span>
+        <span>${(order.items || []).map((item) => esc(item.featureName)).join(' · ')}</span>
+        <span class="muted">Reference: ${esc(order.paymentReference || 'Not supplied')}</span>
+        ${order.paymentEvidenceUrl ? `<a href="${esc(order.paymentEvidenceUrl)}" target="_blank" rel="noopener noreferrer">Open payment evidence</a>` : '<small class="muted">No evidence link supplied</small>'}
+      </div>
+      <div class="payment-total">${esc(order.currency)} ${Number(order.amountPaid || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+      <button class="button button-primary" type="button" data-payment-decision="approve" data-school-id="${esc(order.schoolId)}" data-order-id="${esc(order.id)}">Approve</button>
+      <button class="button button-secondary" type="button" data-payment-decision="reject" data-school-id="${esc(order.schoolId)}" data-order-id="${esc(order.id)}">Reject</button>
+    </article>`).join('');
+  list.querySelectorAll('[data-payment-decision]').forEach((button) => {
+    button.addEventListener('click', () => decidePayment(button));
+  });
+}
+
+async function decidePayment(button) {
+  const order = state.paymentOrders.find((item) => item.id === button.dataset.orderId);
+  if (!order) return;
+  const decision = button.dataset.paymentDecision;
+  let note = '';
+  let expiresAt;
+  if (decision === 'approve') {
+    const expiry = window.prompt(
+      'Enter the final date of this module access (YYYY-MM-DD). Access expires after this date:',
+      ''
+    );
+    if (expiry === null) return;
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(expiry) || Number.isNaN(Date.parse(expiry))) {
+      showMessage('Enter the expiry date in YYYY-MM-DD format.');
+      return;
+    }
+    expiresAt = expiry;
+    note = window.prompt('Optional approval note:', '') || '';
+  } else {
+    note = window.prompt('Reason for rejecting this payment:') || '';
+    if (note.trim().length < 3) return;
+  }
+  button.disabled = true;
+  try {
+    await platformPost(`/platform/schools/${order.schoolId}/feature-orders/${order.id}/decision`, {
+      decision,
+      note: note.trim(),
+      ...(expiresAt ? { expiresAt } : {}),
+    });
+    showMessage(
+      decision === 'approve'
+        ? `Payment approved. Modules are now active for ${order.schoolName}.`
+        : `Payment rejected for ${order.schoolName}.`,
+      'success'
+    );
+    await Promise.all([loadPaymentQueue(), loadSchools()]);
+  } catch (error) {
+    showMessage(error.message);
+  } finally {
+    button.disabled = false;
   }
 }
 
