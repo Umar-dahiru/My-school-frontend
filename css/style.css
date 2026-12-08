@@ -1144,3 +1144,13 @@ tbody tr:hover td { background: color-mix(in srgb, var(--soft) 55%, transparent)
 [data-theme="dark"] .sb-nav a.on {
   color: #08152d;
 }
+
+
+/* Sidebar visibility follows its open state so hidden links cannot receive keyboard focus. */
+.sidebar {
+  transition: transform .2s ease, visibility 0s;
+}
+body.sb-closed .sidebar {
+  visibility: hidden;
+  transition: transform .2s ease, visibility 0s linear .2s;
+}
