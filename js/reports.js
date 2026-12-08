@@ -74,12 +74,6 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
       return;
     }
 
-    if (!aiSettings.deploymentReady) {
-      panel.innerHTML = '<section class="panel" style="margin:12px 0"><h3>AI Report Comment Assistant</h3>' +
-        '<p class="mu small">The platform AI service has not been configured yet. Manual report comments remain available.</p></section>';
-      return;
-    }
-
     if (aiSettings.enabled) {
       panel.innerHTML = '<section class="panel" style="margin:12px 0"><div class="bar" style="justify-content:space-between">' +
         '<div><h3>AI Report Comment Assistant</h3><p class="mu small">Enabled for this school. Teachers can draft, edit and approve Head Teacher comments from each student record.</p></div>' +
@@ -93,6 +87,12 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
           toast('AI Assistant disabled for this school.');
         });
       }
+      return;
+    }
+
+    if (!aiSettings.deploymentReady) {
+      panel.innerHTML = '<section class="panel" style="margin:12px 0"><h3>AI Report Comment Assistant</h3>' +
+        '<p class="mu small">The platform AI service has not been configured yet. Manual report comments remain available.</p></section>';
       return;
     }
 
