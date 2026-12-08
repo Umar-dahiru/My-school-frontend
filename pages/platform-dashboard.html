@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102a43">
+  <title>Nextech SMS | SaaS administration</title>
+  <link rel="stylesheet" href="../css/platform.css">
+  <script type="module" src="../js/platform-dashboard.js"></script>
+</head>
+<body class="platform-app">
+  <header class="platform-header">
+    <a class="platform-brand" href="platform-dashboard.html"><span class="brand-mark small">N</span><span>Nextech <b>Platform</b></span></a>
+    <div class="header-user"><span id="operator-name">Platform administrator</span><button id="sign-out" class="quiet">Sign out</button></div>
+  </header>
+  <div class="platform-layout">
+    <aside class="platform-nav" aria-label="Platform navigation">
+      <button class="nav-item active" data-view="overview">Overview</button>
+      <button class="nav-item" data-view="schools">Schools</button>
+      <button class="nav-item" data-view="features">Feature catalogue</button>
+      <button class="nav-item" data-view="payments">Payment reviews</button>
+      <button class="nav-item" data-view="audit">Audit trail</button>
+    </aside>
+    <main class="platform-main">
+      <div id="notice" role="status" class="notice" hidden></div>
+      <div id="view"><p class="muted">Loading platform data…</p></div>
+    </main>
+  </div>
+  <dialog id="dialog"><form method="dialog" id="dialog-form"><div class="dialog-head"><h2 id="dialog-title"></h2><button class="quiet" value="cancel" aria-label="Close">✕</button></div><div id="dialog-fields"></div><div class="dialog-actions"><button class="secondary" value="cancel">Cancel</button><button class="primary" id="dialog-submit" value="default" type="submit">Save</button></div></form></dialog>
+</body>
+</html>
