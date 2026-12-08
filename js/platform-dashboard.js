@@ -69,7 +69,7 @@ function renderOverview() {
 function renderSchools() {
   view.innerHTML=head('Schools','Provision tenants, manage access and rotate school codes','<button class="primary" id="new-school">Provision school</button>')+
     '<div class="filters"><input id="school-search" placeholder="Search school name or code"><select id="school-status"><option value="">All statuses</option><option>active</option><option>suspended</option><option>archived</option></select></div><div id="school-table"></div>';
-  const draw=()=>{const q=document.querySelector('#school-search').value.toLowerCase();const state=document.querySelector('#school-status').value;const rows=schools.filter(s=>(!state||s.status===state)&&(!q||(s.name+' '+s.schoolCode).toLowerCase().includes(q)));document.querySelector('#school-table').innerHTML=table(['School','Code','Status','Created','Actions'],rows.map(s=>'<tr><td><b>'+esc(s.name)+'</b></td><td>'+esc(s.schoolCode)+'</td><td>'+status(s.status)+'</td><td>'+date(s.createdAt)+'</td><td><div class="actions"><button class="action" data-action="status" data-id="'+esc(s.id)+'">'+(s.status==='active'?'Suspend':'Activate')+'</button><button class="action" data-action="rotate" data-id="'+esc(s.id)+'">Rotate code</button><button class="action" data-action="orders" data-id="'+esc(s.id)+'">Feature orders</button></div></td></tr>'));};
+  const draw=()=>{const q=document.querySelector('#school-search').value.toLowerCase();const state=document.querySelector('#school-status').value;const rows=schools.filter(s=>(!state||s.status===state)&&(!q||(s.name+' '+s.schoolCode).toLowerCase().includes(q)));document.querySelector('#school-table').innerHTML=table(['School','Code','Status','Created','Actions'],rows.map(s=>'<tr><td><b>'+esc(s.name)+'</b></td><td>'+esc(s.schoolCode)+'</td><td>'+status(s.status)+'</td><td>'+date(s.createdAt)+'</td><td><div class="actions"><button class="action" data-action="status" data-id="'+esc(s.id)+'">'+(s.status==='active'?'Suspend':'Activate')+'</button><button class="action" data-action="rotate" data-id="'+esc(s.id)+'">Rotate code</button><button class="action" data-action="members" data-id="'+esc(s.id)+'">Members</button><button class="action" data-action="orders" data-id="'+esc(s.id)+'">Feature orders</button></div></td></tr>'));};
   document.querySelector('#school-search').addEventListener('input',draw);document.querySelector('#school-status').addEventListener('change',draw);draw();
   document.querySelector('#new-school').onclick=()=>openDialog('Provision a school',
     field('School name','name')+field('Academic year','academicYear')+field('Address','address', 'text',false)+field('Principal','principal','text',false)+field('Initial administrator name','adminName')+field('Administrator email','adminEmail','email')+field('Initial password (12+ characters)','adminPassword','password',true,'For an existing global email, the existing account password is retained.'),
@@ -77,7 +77,29 @@ function renderSchools() {
   document.querySelector('#school-table').onclick=async event=>{const btn=event.target.closest('button[data-action]');if(!btn)return;const school=schools.find(s=>s.id===btn.dataset.id);if(!school)return;
     if(btn.dataset.action==='status'){const next=school.status==='active'?'suspended':'active';const reason=prompt('Reason for changing school status:');if(!reason||reason.trim().length<3)return;await api('/platform/schools/'+school.id+'/status',{method:'PATCH',body:{status:next,reason}});message(school.name+' is now '+next+'.');await refresh();}
     if(btn.dataset.action==='rotate'){const reason=prompt('Reason for rotating this school code:');if(!reason||reason.trim().length<3)return;const result=await api('/platform/schools/'+school.id+'/rotate-code',{method:'POST',body:{reason}});message('New school code: '+result.schoolCode);await refresh();}
+    if(btn.dataset.action==='members'){await openSchoolMembers(school);}
     if(btn.dataset.action==='orders'){activeView='payments';document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.view==='payments'));await renderPayments(school.id);}
+  };
+}
+async function openSchoolMembers(school) {
+  const [detail, result] = await Promise.all([
+    api('/platform/schools/'+school.id),
+    api('/platform/schools/'+school.id+'/memberships?limit=100'),
+  ]);
+  const rows=(result.data||[]).map(member=>'<tr><td>'+esc(member.name)+'</td><td>'+esc(member.email)+'</td><td>'+esc(member.role)+'</td><td>'+status(member.status)+'</td><td>'+(member.role==='school_admin'&&member.status==='active'?'—':'<button type="button" class="action" data-member-action="'+(member.status==='active'?'disable':'enable')+'" data-id="'+esc(member.membershipId)+'">'+(member.status==='active'?'Disable':'Enable')+'</button>')+'</td></tr>');
+  const fields='<div class="panel"><h3>'+esc(detail.name)+'</h3><p>Code: <b>'+esc(detail.schoolCode)+'</b> · Status: '+status(detail.status)+'</p><p>Memberships: '+Number(detail.counts?.memberships||0)+' · Active administrators: '+Number(detail.counts?.activeAdmins||0)+' · Active teachers: '+Number(detail.counts?.activeTeachers||0)+'</p></div><h3>School memberships</h3>'+table(['Name','Email','Role','Status','Access'],rows,'No memberships found.');
+  openDialog('School details and memberships',fields,'Close',async()=>{});
+  document.querySelector('#dialog-fields').onclick=async event=>{
+    const button=event.target.closest('button[data-member-action]');if(!button)return;
+    const member=(result.data||[]).find(item=>item.membershipId===button.dataset.id);if(!member)return;
+    const reason=prompt('Reason for changing '+member.name+' access:');if(!reason||reason.trim().length<3)return;
+    const next=button.dataset.memberAction==='disable'?'disabled':'active';
+    try {
+      await api('/platform/schools/'+school.id+'/memberships/'+member.membershipId+'/status',{method:'PATCH',body:{status:next,reason}});
+      message('Membership access updated.');
+      dialog.close();
+      await openSchoolMembers(school);
+    } catch(error) { message(error.message,true); }
   };
 }
 function renderFeatures() {
