@@ -69,12 +69,23 @@ function statCard(icon, label, value) {
 boot('dashboard', ['admin', 'teacher'], async (main, user) => {
   const isAdmin = user.role === 'admin';
 
-  const [data, settings, classes, announcements] = await Promise.all([
+  const [data, settingsResult, classesResult, announcementsResult] = await Promise.all([
     get('/dashboard'),
-    get('/settings'),
-    isAdmin ? get('/classes') : Promise.resolve({ data: [] }),
-    get('/announcements', { limit: 3 }).catch(() => ({ data: [] })),
+    get('/settings').catch(() => null),
+    isAdmin ? get('/classes').catch(() => null) : Promise.resolve({ data: [] }),
+    get('/announcements', { limit: 3 }).catch(() => null),
   ]);
+
+  // Optional dashboard panels must not make the whole page fail. Keep failed
+  // panels distinct from genuinely empty data so the UI never implies success.
+  const settings = settingsResult || {};
+  const classes = classesResult || { data: [] };
+  const announcements = announcementsResult || { data: [] };
+  const optionalIssues = [
+    !settingsResult ? 'Academic session details could not be loaded.' : '',
+    isAdmin && !classesResult ? 'Class distribution is temporarily unavailable.' : '',
+    !announcementsResult ? 'Announcements could not be loaded.' : '',
+  ].filter(Boolean);
 
   const stats = data.stats || {};
   const classRows = Array.isArray(classes.data) ? classes.data : [];
@@ -82,8 +93,8 @@ boot('dashboard', ['admin', 'teacher'], async (main, user) => {
   const activityRows = Array.isArray(data.recentActivities) ? data.recentActivities : [];
   const assessmentRows = Array.isArray(data.recentAssessments) ? data.recentAssessments : [];
   const assignmentRows = Array.isArray(data.assignments) ? data.assignments : [];
-  const academicYear = settings.academicYear || 'Academic year not set';
-  const currentTerm = settings.currentTerm || 'Term not set';
+  const academicYear = settings.academicYear || (settingsResult ? 'Academic year not set' : 'Academic year unavailable');
+  const currentTerm = settings.currentTerm || (settingsResult ? 'Term not set' : 'Term unavailable');
   const actions = isAdmin ? ADMIN_ACTIONS : TEACHER_ACTIONS;
 
   const cards = isAdmin
@@ -148,6 +159,8 @@ boot('dashboard', ['admin', 'teacher'], async (main, user) => {
 
     ${attentionStrip(data.attention)}
 
+    ${optionalIssues.length ? `<div class="dashboard-data-notice" role="status"><b>Some information is unavailable</b><ul>${optionalIssues.map((issue) => `<li>${esc(issue)}</li>`).join('')}</ul></div>` : ''}
+
     <section class="dashboard-section" aria-labelledby="overview-title">
       <div class="dashboard-section-heading">
         <div><span class="dashboard-kicker">AT A GLANCE</span><h3 id="overview-title">${isAdmin ? 'School overview' : 'Your teaching overview'}</h3></div>
@@ -173,13 +186,15 @@ boot('dashboard', ['admin', 'teacher'], async (main, user) => {
         <div><span class="dashboard-kicker">SCHOOL UPDATES</span><h3 id="announcements-title">${ic('announcements')} Latest announcements</h3></div>
         <a href="announcements.html">View all</a>
       </div>
-      ${announcementRows.length
-        ? announcementRows.map((a) => `
-            <article class="dashboard-announcement">
-              <div><b>${esc(a.title)}</b> ${a.unread ? '<span class="tag">New</span>' : ''}</div>
-              <span class="mu small">${esc(a.audienceLabel)} · ${fmtD(a.createdAt)}</span>
-            </article>`).join('')
-        : '<div class="empty dashboard-empty">There are no announcements yet. New school updates will appear here.</div>'}
+      ${!announcementsResult
+        ? '<div class="empty dashboard-empty">Announcements are temporarily unavailable. Refresh the page to try again.</div>'
+        : announcementRows.length
+          ? announcementRows.map((a) => `
+              <article class="dashboard-announcement">
+                <div><b>${esc(a.title)}</b> ${a.unread ? '<span class="tag">New</span>' : ''}</div>
+                <span class="mu small">${esc(a.audienceLabel)} · ${fmtD(a.createdAt)}</span>
+              </article>`).join('')
+          : '<div class="empty dashboard-empty">There are no announcements yet. New school updates will appear here.</div>'}
     </section>
 
     ${charts.length ? `<section class="charts dashboard-charts" aria-label="School performance charts">${charts.join('')}</section>` : ''}
@@ -216,7 +231,7 @@ boot('dashboard', ['admin', 'teacher'], async (main, user) => {
       </div>
     </section>
 
-    ${isAdmin ? `
+    ${isAdmin && settingsResult ? `
       <section class="panel dashboard-panel dashboard-session">
         <div class="dashboard-section-heading">
           <div><span class="dashboard-kicker">SCHOOL CONFIGURATION</span><h3>${ic('calendar')} Academic session</h3></div>
@@ -235,7 +250,7 @@ boot('dashboard', ['admin', 'teacher'], async (main, user) => {
         </div>
       </section>` : ''}`;
 
-  if (!isAdmin) return;
+  if (!isAdmin || !settingsResult) return;
 
   $('#srpt').onclick = safe(async () => {
     const blob = await apiBlob('/school-report/pdf', { year: settings.academicYear, term: settings.currentTerm });
