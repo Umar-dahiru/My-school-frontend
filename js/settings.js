@@ -166,7 +166,7 @@ boot('settings', ['admin'], async (main) => {
     <button class="btn" id="save" data-ic="save" data-busy="Saving...">Save settings</button>`;
 
 
-  const moduleState = { period: null, features: [], order: null, selected: new Set() };
+  const moduleState = { period: null, features: [], order: null, selected: new Set(), dirty: false };
   const moduleMoney = (value, currency = 'NGN') => new Intl.NumberFormat('en-NG', {
     style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2,
   }).format(Number(value || 0));
@@ -216,7 +216,9 @@ boot('settings', ['admin'], async (main) => {
       input.addEventListener('change', () => {
         if (input.checked) moduleState.selected.add(input.dataset.moduleId);
         else moduleState.selected.delete(input.dataset.moduleId);
+        moduleState.dirty = true;
         renderModuleTotal();
+        renderModuleOrder();
       });
     });
     $('#module-order-summary').hidden = orderLocked;
@@ -246,7 +248,10 @@ boot('settings', ['admin'], async (main) => {
       <span>${(order.items || []).map((item) => esc(item.featureName)).join(' · ')}</span>
       <b>${moduleMoney(order.total, order.currency)}</b>
       ${order.reviewNote ? `<small>Review note: ${esc(order.reviewNote)}</small>` : ''}`;
-    payment.hidden = !['draft', 'rejected'].includes(order.status);
+    payment.hidden = !['draft', 'rejected'].includes(order.status) || moduleState.dirty;
+    if (moduleState.dirty) {
+      $('#module-status').textContent = 'You have unsaved module changes. Save the selection before submitting payment.';
+    }
     if (!payment.hidden) {
       $('[name=modulePaymentReference]').value = order.paymentReference || '';
       $('[name=moduleAmountPaid]').value = Number(order.total || 0).toFixed(2);
@@ -271,6 +276,7 @@ boot('settings', ['admin'], async (main) => {
         term: moduleState.period.term,
         featureIds: [...moduleState.selected],
       });
+      moduleState.dirty = false;
       renderModuleCatalog();
       renderModuleOrder();
       toast('Module selection saved. Submit payment details when ready.');
