@@ -1,5 +1,5 @@
 import {
-  platformGet, platformPatch, platformPost, platformUser,
+  platformGet, platformPatch, platformPost, platformPut, platformUser,
   platformToken, clearPlatformSession,
 } from './platform-api.js';
 
@@ -44,8 +44,6 @@ async function start() {
   $('#refresh-payment-queue').addEventListener('click', loadPaymentQueue);
   $('#feature-form').addEventListener('submit', saveFeature);
   $('#cancel-feature-edit').addEventListener('click', resetFeatureForm);
-  $('#refresh-features').addEventListener('click', loadFeatures);
-  $('#feature-form').addEventListener('submit', createFeature);
   $('#application-search').addEventListener('input', (event) => {
     state.applicationQuery = event.target.value.trim();
     loadApplications();
@@ -146,105 +144,6 @@ async function decidePayment(button) {
       'success'
     );
     await Promise.all([loadPaymentQueue(), loadSchools()]);
-  } catch (error) {
-    showMessage(error.message);
-  } finally {
-    button.disabled = false;
-  }
-}
-
-async function loadFeatures() {
-  const list = $('#feature-list');
-  list.innerHTML = '<p class="muted">Loading feature catalogue…</p>';
-  try {
-    const result = await platformGet('/platform/features');
-    state.features = result.data || [];
-    renderFeatures();
-  } catch (error) {
-    list.innerHTML = '<p class="muted">Feature catalogue could not be loaded.</p>';
-    showMessage(error.message);
-  }
-}
-
-function renderFeatures() {
-  const list = $('#feature-list');
-  if (!state.features.length) {
-    list.innerHTML = '<div class="empty-state"><h3>No modules configured</h3><p>Add the modules schools will be able to purchase. No prices are preconfigured.</p></div>';
-    return;
-  }
-  list.innerHTML = state.features.map((feature) => `
-    <article class="feature-row">
-      <div class="feature-row-main">
-        <strong>${esc(feature.name)}</strong>
-        <code>${esc(feature.featureKey)}</code>
-        <span class="muted">${esc(feature.description || 'No description')}</span>
-      </div>
-      <div class="feature-row-price">₦${Number(feature.pricePerTerm || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}<small>per term</small></div>
-      <span class="status ${feature.isActive ? 'active' : 'archived'}">${feature.isActive ? 'active' : 'inactive'}</span>
-      <button class="button button-secondary" type="button" data-feature-edit="${esc(feature.id)}">Edit</button>
-    </article>`).join('');
-  list.querySelectorAll('[data-feature-edit]').forEach((button) => {
-    button.addEventListener('click', () => editFeature(button));
-  });
-}
-
-async function createFeature(event) {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const data = Object.fromEntries(new FormData(form).entries());
-  const payload = {
-    featureKey: data.featureKey.trim(),
-    name: data.name.trim(),
-    description: data.description.trim(),
-    pricePerTerm: Number(data.pricePerTerm),
-    currency: 'NGN',
-    isActive: true,
-  };
-  const button = form.querySelector('[type="submit"]');
-  button.disabled = true;
-  try {
-    await platformPost('/platform/features', payload);
-    form.reset();
-    form.elements.pricePerTerm.value = '0';
-    showMessage('Feature added to the catalogue.', 'success');
-    await loadFeatures();
-  } catch (error) {
-    showMessage(error.message);
-  } finally {
-    button.disabled = false;
-  }
-}
-
-async function editFeature(button) {
-  const feature = state.features.find((item) => item.id === button.dataset.featureEdit);
-  if (!feature) return;
-  const priceInput = window.prompt(`Price per term in NGN for ${feature.name}:`, String(feature.pricePerTerm));
-  if (priceInput === null) return;
-  const price = Number(priceInput);
-  if (!Number.isFinite(price) || price < 0 || Math.round(price * 100) !== price * 100) {
-    showMessage('Enter a valid NGN price with no more than two decimal places.');
-    return;
-  }
-  const statusInput = window.prompt('Set catalogue status to active or inactive:', feature.isActive ? 'active' : 'inactive');
-  if (statusInput === null) return;
-  const normalizedStatus = statusInput.trim().toLowerCase();
-  if (!['active', 'inactive'].includes(normalizedStatus)) {
-    showMessage('Enter either active or inactive.');
-    return;
-  }
-  const isActive = normalizedStatus === 'active';
-  button.disabled = true;
-  try {
-    await platformPatch(`/platform/features/${feature.id}`, {
-      featureKey: feature.featureKey,
-      name: feature.name,
-      description: feature.description || '',
-      pricePerTerm: price,
-      currency: feature.currency || 'NGN',
-      isActive,
-    });
-    showMessage('Feature catalogue entry updated.', 'success');
-    await loadFeatures();
   } catch (error) {
     showMessage(error.message);
   } finally {
