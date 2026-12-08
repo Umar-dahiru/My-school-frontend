@@ -1241,3 +1241,28 @@ h1, h2, h3, h4, .page-title {
 .page-error h2 { margin-bottom: 8px; font-size: 18px; }
 .page-error p { margin: 0 0 16px; }
 .page-error .btn { margin: 0 auto; }
+
+/* Nextech optional module selection and term subscription panel */
+.subscription-panel{margin-bottom:16px}
+.subscription-panel>.bar{align-items:flex-start;gap:14px}
+.subscription-panel>.bar .mu{margin:6px 0 0;max-width:70ch}
+.module-catalog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:15px}
+.module-option{display:flex;align-items:center;gap:12px;min-width:0;padding:14px;border:1px solid var(--bd);border-radius:12px;background:var(--card);cursor:pointer}
+.module-option input{width:18px;height:18px;flex:0 0 18px;accent-color:var(--pr)}
+.module-option-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.module-option-copy strong{font-size:14px}
+.module-option-copy small{font-size:12px;color:var(--mu);line-height:1.4}
+.module-option-copy em{font-size:11px;color:var(--ok);font-style:normal;font-weight:700}
+.module-option>b{font-size:13px;white-space:nowrap;text-align:right}
+.module-option>b small{display:block;font-size:10px;color:var(--mu);font-weight:500}
+.module-option.module-active{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 5%,var(--card))}
+.module-order-summary{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:16px;padding:15px;border-radius:12px;background:var(--soft)}
+.module-order-summary>div{display:flex;flex-direction:column;gap:3px}
+.module-order-summary strong{font-size:20px}
+.module-current-order{display:flex;flex-direction:column;gap:7px;margin-top:15px;padding:15px;border:1px solid var(--bd);border-radius:12px;background:var(--card);font-size:13px}
+.module-current-order small{color:var(--mu)}
+.module-payment-form{margin-top:15px;padding:16px;border:1px solid var(--bd);border-radius:12px;background:var(--card)}
+.module-payment-form h4{margin:0 0 7px}
+.module-payment-form .mu{margin:0 0 14px}
+.module-payment-form .settings-grid{margin-bottom:12px}
+@media(max-width:760px){.module-catalog{grid-template-columns:1fr}.module-order-summary{align-items:stretch;flex-direction:column}.module-order-summary button{width:100%}}
