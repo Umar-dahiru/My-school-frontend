@@ -1,10 +1,34 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SmartSchool - Sign in</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="../css/responsive.css"></head>
-<body class="loginpage"><main class="login"><div class="login-language"><button type="button" class="btn ghost sm" id="language">العربية</button></div>
-<div class="login-brand"><img id="logo" alt="" hidden><h1 id="name">SmartSchool</h1></div>
-<p class="mu" id="full">SmartSchool</p>
-<form id="f" novalidate><label><span id="school-code-label">School code</span><input id="school-code" type="text" autocomplete="organization" autocapitalize="characters" spellcheck="false" placeholder="NXT-XXXXXX" required></label><small class="err" id="school-code-error"></small>\n<label><span id="email-label">Email</span><input id="email" type="email" autocomplete="username" placeholder="you@example.com"></label><small class="err" id="e1"></small>
-<label><span id="password-label">Password</span><span class="pw"><input id="pw" type="password" autocomplete="current-password" placeholder="Your password"><button type="button" id="eye" class="btn ghost">Show</button></span></label><small class="err" id="e2"></small>
-<p class="err" id="e3" hidden></p><button class="btn wide" id="sign-in">Sign in</button></form>
-<p class="mu small" id="login-help">Sign in with the account created by your administrator.</p></main>
-<script type="module" src="../js/login.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0B2D6B">
+  <title>Nextech SMS - Sign in</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body class="loginpage">
+  <main class="login">
+    <div class="login-language"><button type="button" class="btn ghost sm" id="language">العربية</button></div>
+    <div class="login-brand"><img id="logo" alt="" hidden><h1 id="name">Nextech SMS</h1></div>
+    <p class="mu" id="full">Nextech SMS</p>
+    <form id="f" novalidate>
+      <label><span id="email-label">Email</span><input id="email" type="email" autocomplete="username" placeholder="you@example.com" required></label>
+      <small class="err" id="e1"></small>
+      <label>
+        <span id="password-label">Password</span>
+        <span class="pw"><input id="pw" type="password" autocomplete="current-password" placeholder="Your password" required><button type="button" id="eye" class="btn ghost">Show</button></span>
+      </label>
+      <small class="err" id="e2"></small>
+      <p class="err" id="e3" hidden></p>
+      <button class="btn wide" id="sign-in">Sign in</button>
+    </form>
+    <p class="mu small" id="login-help">Sign in with your school account.</p>
+  </main>
+  <script type="module" src="../js/login.js"></script>
+</body>
+</html>
