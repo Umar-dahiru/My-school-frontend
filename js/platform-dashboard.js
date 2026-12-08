@@ -41,6 +41,9 @@ async function start() {
   $('#refresh').addEventListener('click', loadSchools);
   $('#refresh-applications').addEventListener('click', loadApplications);
   $('#refresh-features').addEventListener('click', loadFeatures);
+  $('#feature-form').addEventListener('submit', saveFeature);
+  $('#cancel-feature-edit').addEventListener('click', resetFeatureForm);
+  $('#refresh-features').addEventListener('click', loadFeatures);
   $('#feature-form').addEventListener('submit', createFeature);
   $('#application-search').addEventListener('input', (event) => {
     state.applicationQuery = event.target.value.trim();
@@ -150,6 +153,97 @@ async function editFeature(button) {
       isActive,
     });
     showMessage('Feature catalogue entry updated.', 'success');
+    await loadFeatures();
+  } catch (error) {
+    showMessage(error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function loadFeatures() {
+  const list = $('#feature-catalog-list');
+  list.innerHTML = '<p class="muted">Loading feature catalogue…</p>';
+  try {
+    const result = await platformGet('/platform/features');
+    state.features = result.data || [];
+    renderFeatures();
+  } catch (error) {
+    list.innerHTML = '<p class="muted">Feature catalogue could not be loaded.</p>';
+    showMessage(error.message);
+  }
+}
+
+function renderFeatures() {
+  const list = $('#feature-catalog-list');
+  if (!state.features.length) {
+    list.innerHTML = '<div class="empty-state"><h3>No modules configured</h3><p>Create a module and set its term price before publishing it to schools.</p></div>';
+    return;
+  }
+  list.innerHTML = state.features.map((feature) => `
+    <article class="school-row">
+      <div class="school-main">
+        <strong>${esc(feature.name)}</strong>
+        <span class="muted">${esc(feature.featureKey)} · ${esc(feature.description || 'No description')}</span>
+        <span class="muted">${esc(feature.currency)} ${Number(feature.pricePerTerm || 0).toLocaleString()} per term</span>
+      </div>
+      <span class="status ${feature.isActive ? 'active' : 'suspended'}">${feature.isActive ? 'Published' : 'Unpublished'}</span>
+      <button class="button button-secondary" type="button" data-edit-feature="${esc(feature.id)}">Edit</button>
+    </article>`).join('');
+  list.querySelectorAll('[data-edit-feature]').forEach((button) => {
+    button.addEventListener('click', () => editFeature(button.dataset.editFeature));
+  });
+}
+
+function editFeature(featureId) {
+  const feature = state.features.find((item) => item.id === featureId);
+  if (!feature) return;
+  const form = $('#feature-form');
+  form.elements.featureId.value = feature.id;
+  form.elements.featureKey.value = feature.featureKey;
+  form.elements.featureKey.disabled = true;
+  form.elements.name.value = feature.name;
+  form.elements.description.value = feature.description || '';
+  form.elements.pricePerTerm.value = feature.pricePerTerm;
+  form.elements.currency.value = feature.currency;
+  form.elements.isActive.checked = Boolean(feature.isActive);
+  $('#feature-form-title').textContent = 'Editing ' + feature.name;
+  $('#save-feature').textContent = 'Save module';
+  $('#cancel-feature-edit').hidden = false;
+  form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function resetFeatureForm() {
+  const form = $('#feature-form');
+  form.reset();
+  form.elements.featureId.value = '';
+  form.elements.featureKey.disabled = false;
+  form.elements.currency.value = 'NGN';
+  form.elements.isActive.checked = false;
+  $('#feature-form-title').textContent = 'Add a module';
+  $('#save-feature').textContent = 'Add module';
+  $('#cancel-feature-edit').hidden = true;
+}
+
+async function saveFeature(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const featureId = form.elements.featureId.value;
+  const body = {
+    featureKey: form.elements.featureKey.value.trim(),
+    name: form.elements.name.value.trim(),
+    description: form.elements.description.value.trim(),
+    pricePerTerm: Number(form.elements.pricePerTerm.value),
+    currency: form.elements.currency.value.trim().toUpperCase(),
+    isActive: form.elements.isActive.checked,
+  };
+  const button = $('#save-feature');
+  button.disabled = true;
+  try {
+    if (featureId) await platformPut(`/platform/features/${featureId}`, body);
+    else await platformPost('/platform/features', body);
+    resetFeatureForm();
+    showMessage(featureId ? 'Module updated.' : 'Module added.', 'success');
     await loadFeatures();
   } catch (error) {
     showMessage(error.message);
