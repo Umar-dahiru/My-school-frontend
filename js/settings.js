@@ -182,7 +182,7 @@ boot('settings', ['admin'], async (main) => {
       moduleState.features = catalog.data || [];
       moduleState.order = current.order;
       $('#subscription-period').textContent = `${catalog.period.academicYear} · ${catalog.period.term}`;
-      const existingItems = current.order?.items || [];
+      const existingItems = current.order?.status === 'approved' ? [] : (current.order?.items || []);
       moduleState.selected = new Set(existingItems.map((item) => item.featureId));
       renderModuleCatalog();
       renderModuleOrder();
@@ -201,7 +201,7 @@ boot('settings', ['admin'], async (main) => {
       return;
     }
     status.textContent = 'Select the modules your school needs. Prices are charged per term.';
-    const orderLocked = ['pending_review', 'approved'].includes(moduleState.order?.status);
+    const orderLocked = moduleState.order?.status === 'pending_review';
     catalog.innerHTML = moduleState.features.map((feature) => {
       const active = feature.subscriptionStatus === 'active';
       const checked = moduleState.selected.has(feature.id);
@@ -227,10 +227,13 @@ boot('settings', ['admin'], async (main) => {
 
   function renderModuleTotal() {
     const selected = moduleState.features.filter((feature) => moduleState.selected.has(feature.id));
+    const currencies = new Set(selected.map((feature) => feature.currency));
     const total = selected.reduce((sum, feature) => sum + Number(feature.pricePerTerm || 0), 0);
-    $('#module-total').textContent = moduleMoney(total, selected[0]?.currency || 'NGN');
+    $('#module-total').textContent = currencies.size > 1
+      ? 'Choose modules in one currency per order'
+      : moduleMoney(total, selected[0]?.currency || 'NGN');
     $('[name=moduleAmountPaid]').value = total.toFixed(2);
-    $('#save-module-order').disabled = selected.length === 0;
+    $('#save-module-order').disabled = selected.length === 0 || currencies.size > 1;
   }
 
   function renderModuleOrder() {
@@ -268,6 +271,8 @@ boot('settings', ['admin'], async (main) => {
 
   $('#save-module-order').addEventListener('click', async () => {
     if (!moduleState.period || !moduleState.selected.size) return;
+    const selectedCurrencies = new Set(moduleState.features.filter((feature) => moduleState.selected.has(feature.id)).map((feature) => feature.currency));
+    if (selectedCurrencies.size > 1) return toast('Modules in different currencies must be ordered separately.');
     const button = $('#save-module-order');
     button.disabled = true;
     try {
@@ -309,142 +314,6 @@ boot('settings', ['admin'], async (main) => {
   });
 
   await loadModuleState();
-
-  const formatFeatureMoney = (amount, currency = 'NGN') => {
-    try {
-      return new Intl.NumberFormat('en-NG', { style: 'currency', currency }).format(Number(amount || 0));
-    } catch {
-      return `${currency} ${Number(amount || 0).toLocaleString()}`;
-    }
-  };
-
-  async function loadFeatureBilling() {
-    const host = $('#feature-billing-content');
-    host.innerHTML = '<p class="mu small">Loading available modules…</p>';
-    try {
-      const [catalogResult, currentResult, subscriptionResult] = await Promise.all([
-        get('/school-features/catalog'),
-        get('/school-features/orders/current'),
-        get('/school-features/subscriptions'),
-      ]);
-      const features = catalogResult.data || [];
-      const order = currentResult.order;
-      const subscriptions = subscriptionResult.data || [];
-      const activeKeys = new Set(subscriptions.filter((item) => item.status === 'active').map((item) => item.featureKey));
-      const editableOrder = order && ['draft', 'rejected'].includes(order.status);
-      const selectedIds = new Set(editableOrder ? order.items.map((item) => item.featureId) : []);
-      const waitingForReview = order?.status === 'pending_review';
-
-      if (!features.length) {
-        host.innerHTML = '<p class="mu small">No optional modules are currently published. Please check again later or contact Nextech support.</p>';
-        return;
-      }
-
-      const items = features.map((feature) => {
-        const active = feature.subscriptionStatus === 'active' || activeKeys.has(feature.featureKey);
-        const checked = selectedIds.has(feature.id);
-        return `
-          <label class="feature-choice" style="display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)">
-            <input type="checkbox" name="featureIds" value="${esc(feature.id)}" data-price="${Number(feature.pricePerTerm)}" data-currency="${esc(feature.currency)}" ${checked ? 'checked' : ''} ${active || waitingForReview ? 'disabled' : ''} style="width:auto;margin-top:4px">
-            <span style="flex:1;min-width:0">
-              <b>${esc(feature.name)}</b>
-              <small style="display:block;color:var(--muted);font-size:12px">${esc(feature.description || '')}</small>
-              ${active ? '<small style="display:block;color:#17643a;font-size:11px">Active for this term</small>' : ''}
-            </span>
-            <b style="white-space:nowrap">${formatFeatureMoney(feature.pricePerTerm, feature.currency)} <small style="font-weight:400;color:var(--muted)">/ term</small></b>
-          </label>`;
-      }).join('');
-
-      const orderSummary = order ? `
-        <div class="feature-order-summary" style="margin:16px 0;padding:13px;border-radius:10px;background:#f3f7fd">
-          <b>Latest order · Revision ${order.revision}</b>
-          <span style="display:block;font-size:12px;color:var(--muted)">${esc(order.academicYear)} · ${esc(order.term)} · Status: <b>${esc(order.status.replaceAll('_', ' '))}</b></span>
-          <span style="display:block;margin-top:6px;font-weight:700">${formatFeatureMoney(order.total, order.currency)}</span>
-          ${order.reviewNote ? `<small style="display:block;color:var(--muted)">Review note: ${esc(order.reviewNote)}</small>` : ''}
-        </div>` : '';
-
-      const paymentForm = order && ['draft', 'rejected'].includes(order.status) ? `
-        <form id="feature-payment-form" style="display:grid;gap:10px;margin-top:16px">
-          <h4 style="margin:0">Submit payment details</h4>
-          <label>Payment reference<input name="paymentReference" required maxlength="160" placeholder="Bank transfer reference"></label>
-          <label>Amount paid (${esc(order.currency)})<input name="amountPaid" type="number" min="0.01" step="0.01" required value="${Number(order.total).toFixed(2)}"></label>
-          <label>Payment evidence URL (optional)<input name="paymentEvidenceUrl" type="url" maxlength="1000" placeholder="https://…"></label>
-          <button class="btn" type="submit">Submit payment for review</button>
-        </form>` : waitingForReview
-          ? '<p class="mu small">Your payment details have been submitted and are awaiting Nextech review. The selected modules are not active yet.</p>'
-          : '';
-
-      host.innerHTML = `
-        <p class="mu small">Billing period: <b>${esc(catalogResult.period.academicYear)} · ${esc(catalogResult.period.term)}</b></p>
-        <div id="feature-choice-list">${items}</div>
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px">
-          <b>Selected total: <span id="feature-selection-total">—</span></b>
-          <button type="button" class="btn" id="save-feature-selection" ${waitingForReview ? 'disabled' : ''}>Save module selection</button>
-        </div>
-        ${orderSummary}
-        ${paymentForm}
-        <p class="mu small" style="margin:12px 0 0">Staff and student creation remains locked until the corresponding subscription modules are active. Your existing school data is not deleted if a module expires.</p>`;
-
-      const updateTotal = () => {
-        const selected = [...host.querySelectorAll('input[name="featureIds"]:checked')];
-        const currencies = new Set(selected.map((input) => input.dataset.currency));
-        const total = selected.reduce((sum, input) => sum + Number(input.dataset.price || 0), 0);
-        $('#feature-selection-total').textContent = currencies.size > 1
-          ? 'Select modules in one currency per order'
-          : formatFeatureMoney(total, selected[0]?.dataset.currency || 'NGN');
-      };
-      host.querySelectorAll('input[name="featureIds"]').forEach((input) => input.addEventListener('change', updateTotal));
-      updateTotal();
-
-      $('#save-feature-selection').addEventListener('click', async () => {
-        const selected = [...host.querySelectorAll('input[name="featureIds"]:checked')].map((input) => input.value);
-        if (!selected.length) return toast('Select at least one module.');
-        const selectedCurrencies = new Set([...host.querySelectorAll('input[name="featureIds"]:checked')].map((input) => input.dataset.currency));
-        if (selectedCurrencies.size > 1) return toast('Modules in different currencies must be ordered separately.');
-        const button = $('#save-feature-selection');
-        button.disabled = true;
-        try {
-          await put('/school-features/orders/current', {
-            academicYear: catalogResult.period.academicYear,
-            term: catalogResult.period.term,
-            featureIds: selected,
-          });
-          toast('Module selection saved. Submit payment details to request activation.');
-          await loadFeatureBilling();
-        } catch (error) {
-          toast(error.message);
-        } finally {
-          button.disabled = false;
-        }
-      });
-
-      const payment = $('#feature-payment-form');
-      if (payment) payment.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        const form = event.currentTarget;
-        const button = form.querySelector('[type="submit"]');
-        const data = new FormData(form);
-        button.disabled = true;
-        try {
-          await post(`/school-features/orders/${order.id}/submit-payment`, {
-            paymentReference: String(data.get('paymentReference') || '').trim(),
-            amountPaid: Number(data.get('amountPaid')),
-            paymentEvidenceUrl: String(data.get('paymentEvidenceUrl') || '').trim(),
-          });
-          toast('Payment submitted. Your selected modules will activate after Nextech approves it.');
-          await loadFeatureBilling();
-        } catch (error) {
-          toast(error.message);
-        } finally {
-          button.disabled = false;
-        }
-      });
-    } catch (error) {
-      host.innerHTML = `<p class="mu small">${esc(error.message || 'Module subscriptions are temporarily unavailable.')}</p>`;
-    }
-  }
-
-  loadFeatureBilling();
 
   const value = (name) => $(`[name=${name}]`).value.trim();
 
