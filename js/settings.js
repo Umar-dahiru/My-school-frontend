@@ -227,7 +227,7 @@ boot('settings', ['admin'], async (main) => {
     const selected = moduleState.features.filter((feature) => moduleState.selected.has(feature.id));
     const total = selected.reduce((sum, feature) => sum + Number(feature.pricePerTerm || 0), 0);
     $('#module-total').textContent = moduleMoney(total, selected[0]?.currency || 'NGN');
-    $('#module-amount-paid').value = total.toFixed(2);
+    $('[name=moduleAmountPaid]').value = total.toFixed(2);
     $('#save-module-order').disabled = selected.length === 0;
   }
 
@@ -248,9 +248,9 @@ boot('settings', ['admin'], async (main) => {
       ${order.reviewNote ? `<small>Review note: ${esc(order.reviewNote)}</small>` : ''}`;
     payment.hidden = !['draft', 'rejected'].includes(order.status);
     if (!payment.hidden) {
-      $('#module-payment-reference').value = order.paymentReference || '';
-      $('#module-amount-paid').value = Number(order.total || 0).toFixed(2);
-      $('#module-payment-evidence-url').value = order.paymentEvidenceUrl || '';
+      $('[name=modulePaymentReference]').value = order.paymentReference || '';
+      $('[name=moduleAmountPaid]').value = Number(order.total || 0).toFixed(2);
+      $('[name=modulePaymentEvidenceUrl]').value = order.paymentEvidenceUrl || '';
     }
     if (order.status === 'pending_review') {
       $('#module-status').textContent = 'Payment details submitted. Module access remains locked until Nextech approves the payment.';
@@ -288,9 +288,9 @@ boot('settings', ['admin'], async (main) => {
     button.disabled = true;
     try {
       moduleState.order = await post(`/school-features/orders/${moduleState.order.id}/submit-payment`, {
-        paymentReference: $('#module-payment-reference').value.trim(),
-        amountPaid: Number($('#module-amount-paid').value),
-        paymentEvidenceUrl: $('#module-payment-evidence-url').value.trim(),
+        paymentReference: $('[name=modulePaymentReference]').value.trim(),
+        amountPaid: Number($('[name=moduleAmountPaid]').value),
+        paymentEvidenceUrl: $('[name=modulePaymentEvidenceUrl]').value.trim(),
       });
       renderModuleCatalog();
       renderModuleOrder();
