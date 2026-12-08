@@ -56,3 +56,5 @@ export async function platformApi(path, { method = 'GET', body, params } = {}) {
 export const platformGet = (path, params) => platformApi(path, { params });
 export const platformPost = (path, body) => platformApi(path, { method: 'POST', body });
 export const platformPatch = (path, body) => platformApi(path, { method: 'PATCH', body });
+
+export const platformPut = (path, body) => platformApi(path, { method: 'PUT', body });
