@@ -1,10 +1,10 @@
-// The server enforces permissions. Role checks here only decide what to show.
+// Tenant identity is resolved by the backend from the verified browser domain (Origin).
+// School users therefore authenticate with email and password only.
 import {post,setSession,clearSession,savedUser,token} from './api.js';
 export const user=()=>token()?savedUser():null;
-export async function login(schoolCode,email,password){
- const r=await post('/auth/login',{schoolCode:schoolCode.trim().toUpperCase(),email,password});
+export async function login(email,password){
+ const r=await post('/auth/login',{email:email.trim(),password});
  setSession(r.token,r.user);
- localStorage.setItem('ss_school_code',schoolCode.trim().toUpperCase());
  return r.user;
 }
 export async function logout(){try{await post('/auth/logout')}catch{}clearSession();location.href='login.html'}
