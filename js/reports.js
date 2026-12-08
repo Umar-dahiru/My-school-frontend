@@ -233,11 +233,18 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
     const term = $('#t').value;
     box.innerHTML = '<div class="empty">Loading development assessment...</div>';
 
-    const [development, studentResult] = await Promise.all([
+    const [development, studentResult, aiResult] = await Promise.all([
       get(`/reports/class/${classId}/development`, { year, term }),
       get(`/reports/class/${classId}/students`, { year }),
+      aiSettings?.enabled && aiSettings?.deploymentReady
+        ? get('/ai/report-comments', { classId }).catch(() => ({ data: [] }))
+        : Promise.resolve({ data: [] }),
     ]);
     const students = studentResult.data || [];
+    const aiDrafts = new Map();
+    for (const draft of aiResult.data || []) {
+      if (draft.status === 'draft' && !aiDrafts.has(draft.studentId)) aiDrafts.set(draft.studentId, draft);
+    }
     if (!students.length) {
       box.innerHTML = '<div class="empty">No students are available for this class.</div>';
       return;
@@ -275,6 +282,11 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
           <label>Teacher development comment
             <textarea rows="2" maxlength="500" data-dev-comment="${student.id}" placeholder="Optional comment on the student's development">${esc(row?.teacherComment || '')}</textarea>
           </label>
+          ${aiSettings?.enabled && aiSettings?.deploymentReady ? `
+            <div class="ai-comment-tools" style="margin-top:12px">
+              <button type="button" class="btn ghost sm" data-ai-generate="${student.id}">Generate AI Head Teacher comment</button>
+              <div data-ai-draft-area="${student.id}"></div>
+            </div>` : ''}
         </details>`;
     }).join('');
 
@@ -293,6 +305,8 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
         ${cards}
         <button type="button" class="btn" id="devSave" data-busy="Saving assessments...">Save development assessments</button>
       </section>`;
+
+    wireAiCommentTools(students, classId, year, term, box, aiDrafts);
 
     $('#devSave').onclick = safe(async () => {
       const records = students.map((student) => {
@@ -337,6 +351,8 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
   $('#c').onchange = loadStudents;
   $('#y').onchange = loadStudents;
   $('#t').onchange = safe(loadDevelopmentEntry);
+
+  await loadAiPanel();
 
   // Administrators also set the report card header, dates, fees and signatures here.
   if (isAdmin) {
