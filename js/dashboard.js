@@ -9,24 +9,15 @@ import { donut, bars, GRADE_COLORS } from './charts.js';
 const ADMIN_ACTIONS = [
   ['userplus', 'Add student', 'students.html?add=1'],
   ['teachers', 'Add teacher', 'teachers.html?add=1'],
-  ['classes', 'Add class', 'classes.html?add=1'],
   ['assessments', 'Enter scores', 'assessments.html'],
-  ['attendance', 'Attendance', 'attendance.html'],
-  ['exams', 'Exam questions', 'exams.html'],
-  ['announcements', 'Post announcement', 'announcements.html?new=1'],
-  ['reports', 'Report cards', 'reports.html'],
-  ['admins', 'Add admin', 'admins.html?add=1'],
-  ['activity', 'Activity log', 'activity.html'],
+  ['attendance', 'Take attendance', 'attendance.html'],
 ];
 
 const TEACHER_ACTIONS = [
   ['assessments', 'Enter scores', 'assessments.html'],
-  ['attendance', 'Attendance', 'attendance.html'],
-  ['exams', 'Exam questions', 'exams.html'],
-  ['announcements', 'Announcements', 'announcements.html'],
+  ['attendance', 'Take attendance', 'attendance.html'],
   ['students', 'My students', 'students.html'],
-  ['reports', 'Report cards', 'reports.html'],
-  ['activity', 'My activity', 'activity.html'],
+  ['announcements', 'Announcements', 'announcements.html'],
 ];
 
 
@@ -125,7 +116,7 @@ boot('dashboard', ['admin', 'teacher'], async (main, user) => {
   // ---------- Page ----------
   main.innerHTML = `
     <div class="bar">
-      <h2>Welcome, ${esc(user.name)}</h2>
+      <h2>Welcome back, ${esc(user.name)}</h2>
       <span class="sp"></span>
       <span class="mu">${esc(settings.academicYear)} &middot; ${esc(settings.currentTerm)}</span>
     </div>
@@ -141,7 +132,8 @@ boot('dashboard', ['admin', 'teacher'], async (main, user) => {
     </div>
 
     <div class="panel" style="margin-bottom:14px">
-      <h3>${ic('zap')} Quick access</h3>
+      <h3>${ic('zap')} Common tasks</h3>
+      <p class="mu small" style="margin:-8px 0 14px">Shortcuts to the tasks staff use most often. All other modules are available in the navigation.</p>
       ${isAdmin ? `<p style="margin:0 0 14px">
         <button class="btn" id="srpt" data-ic="download" data-busy="Preparing report...">Download school report (PDF)</button>
       </p>` : ''}
