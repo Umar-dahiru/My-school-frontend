@@ -15,7 +15,7 @@ form.addEventListener('submit', async (event) => {
   button.textContent = 'Signing in…';
   const data = Object.fromEntries(new FormData(form));
   try {
-    const response = await fetch(new URL('/auth/platform-login', API_URL), {
+    const response = await fetch(new URL(API_URL.replace(/\/$/, '') + '/auth/platform-login'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
