@@ -86,7 +86,7 @@ async function openSchoolMembers(school) {
     api('/platform/schools/'+school.id),
     api('/platform/schools/'+school.id+'/memberships?limit=100'),
   ]);
-  const rows=(result.data||[]).map(member=>'<tr><td>'+esc(member.name)+'</td><td>'+esc(member.email)+'</td><td>'+esc(member.role)+'</td><td>'+status(member.status)+'</td><td>'+(member.role==='school_admin'&&member.status==='active'?'—':'<button type="button" class="action" data-member-action="'+(member.status==='active'?'disable':'enable')+'" data-id="'+esc(member.membershipId)+'">'+(member.status==='active'?'Disable':'Enable')+'</button>')+'</td></tr>');
+  const rows=(result.data||[]).map(member=>'<tr><td>'+esc(member.name)+'</td><td>'+esc(member.email)+'</td><td>'+esc(member.role)+'</td><td>'+status(member.status)+'</td><td>'+'<button type="button" class="action" data-member-action="'+(member.status==='active'?'disable':'enable')+'" data-id="'+esc(member.membershipId)+'">'+(member.status==='active'?'Disable':'Enable')+'</button>'+'</td></tr>');
   const fields='<div class="panel"><h3>'+esc(detail.name)+'</h3><p>Code: <b>'+esc(detail.schoolCode)+'</b> · Status: '+status(detail.status)+'</p><p>Memberships: '+Number(detail.counts?.memberships||0)+' · Active administrators: '+Number(detail.counts?.activeAdmins||0)+' · Active teachers: '+Number(detail.counts?.activeTeachers||0)+'</p></div><h3>School memberships</h3>'+table(['Name','Email','Role','Status','Access'],rows,'No memberships found.');
   openDialog('School details and memberships',fields,'Close',async()=>{});
   document.querySelector('#dialog-fields').onclick=async event=>{
