@@ -238,7 +238,7 @@ export function boot(page, roles, render) {
 
   const renderPage = async () => {
     main.setAttribute('aria-busy', 'true');
-    main.innerHTML = `<div class="empty" role="status" aria-live="polite">${ic('loader')} ${esc(t('state.loading'))}</div>`;
+    main.innerHTML = `<div class="empty" role="status" aria-live="polite">${ic('refresh')} ${esc(t('state.loading'))}</div>`;
 
     try {
       await render(main, user);
