@@ -1,0 +1,39 @@
+/* Nextech SMS product-wide design foundation
+   Applied to the school portal shell; existing component behaviour is preserved. */
+:root{
+  --nextech-blue:#2563EB;
+  --nextech-navy:#0B2D6B;
+  --nextech-sky:#38BDF8;
+  --nextech-green:#10B981;
+  --nextech-grey:#6B7280;
+  --nextech-light:#F3F4F6;
+  --nextech-white:#FFFFFF;
+  --nextech-border:#E5EAF1;
+  --nextech-focus:rgba(56,189,248,.72);
+  --bg:#F8FAFC;
+  --card:#FFFFFF;
+  --tx:#17243B;
+  --mu:#6B7280;
+  --bd:#E5EAF1;
+  --pr:#2563EB;
+  --bt:#FFFFFF;
+  --soft:#EFF6FF;
+  --dn:#B42318;
+  --ok:#10B981;
+  --sb:#0B2D6B;
+  --gold:#38BDF8;
+}
+body{font-family:Inter,Arial,sans-serif;color:var(--tx);background:var(--bg)}
+h1,h2,h3,h4,.page-title,.section-title{font-family:Montserrat,Arial,sans-serif}
+button,input,select,textarea{font:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,[tabindex]:focus-visible{
+ outline:3px solid var(--nextech-focus);outline-offset:2px
+}
+input,select,textarea{accent-color:var(--nextech-blue)}
+input:not([type=checkbox]):not([type=radio]),select,textarea{min-height:44px}
+button,.btn{min-height:42px}
+a{color:var(--nextech-blue)}
+::selection{background:#DBEAFE;color:#0B2D6B}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
