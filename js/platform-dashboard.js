@@ -131,7 +131,14 @@ async function editFeature(button) {
     showMessage('Enter a valid NGN price with no more than two decimal places.');
     return;
   }
-  const isActive = window.confirm(`Keep ${feature.name} active in the school catalogue? Choose Cancel to deactivate it.`);
+  const statusInput = window.prompt('Set catalogue status to active or inactive:', feature.isActive ? 'active' : 'inactive');
+  if (statusInput === null) return;
+  const normalizedStatus = statusInput.trim().toLowerCase();
+  if (!['active', 'inactive'].includes(normalizedStatus)) {
+    showMessage('Enter either active or inactive.');
+    return;
+  }
+  const isActive = normalizedStatus === 'active';
   button.disabled = true;
   try {
     await platformPatch(`/platform/features/${feature.id}`, {
