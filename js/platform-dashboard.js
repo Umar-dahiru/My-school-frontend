@@ -1,5 +1,5 @@
 import {
-  platformGet, platformPost, platformPatch, platformUser,
+  platformGet, platformPatch, platformUser,
   platformToken, clearPlatformSession,
 } from './platform-api.js';
 
@@ -39,16 +39,15 @@ async function start() {
     loadSchools();
   });
   $('#refresh').addEventListener('click', loadSchools);
-  $('#create-school').addEventListener('click', () => {
-    $('#provision-panel').hidden = false;
-    $('#school-name').focus();
+  $('#refresh-applications').addEventListener('click', loadApplications);
+  $('#application-search').addEventListener('input', (event) => {
+    state.applicationQuery = event.target.value.trim();
+    loadApplications();
   });
-  $('#cancel-provision').addEventListener('click', () => {
-    $('#provision-form').reset();
-    $('#provision-panel').hidden = true;
+  $('#application-status').addEventListener('change', (event) => {
+    state.applicationStatus = event.target.value;
+    loadApplications();
   });
-  $('#provision-form').addEventListener('submit', provisionSchool);
-
   try {
     const session = await platformGet('/auth/me');
     if (!session.user?.isPlatformAdmin) throw new Error('Platform administrator access is required.');
@@ -197,35 +196,3 @@ async function changeSchoolStatus(button) {
   }
 }
 
-async function provisionSchool(event) {
-  event.preventDefault();
-  hideMessage();
-  const form = event.currentTarget;
-  const submit = form.querySelector('[type="submit"]');
-  const data = Object.fromEntries(new FormData(form).entries());
-  data.name = data.name.trim();
-  data.academicYear = data.academicYear.trim();
-  data.address = data.address.trim();
-  data.principal = data.principal.trim();
-  data.adminName = data.adminName.trim();
-  data.adminEmail = data.adminEmail.trim();
-  submit.disabled = true;
-  submit.textContent = 'Creating school…';
-  try {
-    const result = await platformPost('/platform/schools', data);
-    form.reset();
-    $('#provision-panel').hidden = true;
-    $('#created-school').innerHTML = `
-      <strong>School tenant created successfully</strong>
-      <span>${esc(result.school.name)} · School code: <b>${esc(result.school.schoolCode)}</b></span>
-      <span>Initial administrator: ${esc(result.administrator.email)}</span>
-      <small>Next: register and verify the school's domain before school users can sign in. Deliver the administrator's initial password securely.</small>`;
-    $('#created-school').hidden = false;
-    await loadSchools();
-  } catch (error) {
-    showMessage(error.message);
-  } finally {
-    submit.disabled = false;
-    submit.textContent = 'Create school';
-  }
-}
