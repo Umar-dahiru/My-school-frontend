@@ -5,8 +5,8 @@
   margin-bottom: 14px;
   border-radius: 18px;
   color: #fff;
-  background: linear-gradient(135deg, var(--pr), #0b4f44);
-  box-shadow: 0 6px 20px rgba(11, 79, 68, .22);
+  background: linear-gradient(135deg, var(--primary-blue), var(--secondary-navy));
+  box-shadow: 0 6px 20px rgba(11, 45, 107, .2);
 }
 
 .wallet.low { background: linear-gradient(135deg, #b3261e, #7a1a14); box-shadow: 0 6px 20px rgba(179, 38, 30, .25); }
@@ -25,7 +25,7 @@
 
 .wallet-sub { opacity: .92; line-height: 1.5; }
 .wallet-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 14px; }
-.wallet:not(.unknown) .btn { background: #fff; color: #0b4f44; border-color: #fff; }
+.wallet:not(.unknown) .btn { background: #fff; color: var(--secondary-navy); border-color: #fff; }
 .wallet.low:not(.unknown) .btn { color: #7a1a14; }
 
 .sms-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; align-items: start; }
