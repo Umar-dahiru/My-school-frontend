@@ -121,7 +121,7 @@ async function decidePayment(button) {
     );
     if (expiry === null) return;
     const parsedExpiry = new Date(`${expiry}T00:00:00.000Z`);
-    const validExpiry = /^\\d{4}-\\d{2}-\\d{2}$/.test(expiry)
+    const validExpiry = /^\d{4}-\d{2}-\d{2}$/.test(expiry)
       && !Number.isNaN(parsedExpiry.getTime())
       && parsedExpiry.toISOString().slice(0, 10) === expiry
       && new Date(`${expiry}T23:59:59.999Z`).getTime() > Date.now();
