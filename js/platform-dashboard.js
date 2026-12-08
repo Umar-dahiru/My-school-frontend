@@ -96,7 +96,7 @@ function renderPaymentQueue() {
         <strong>${esc(order.schoolName)}</strong>
         <span class="muted">${esc(order.academicYear)} · ${esc(order.term)} · Revision ${esc(order.revision)}</span>
         <span>${(order.items || []).map((item) => esc(item.featureName)).join(' · ')}</span>
-        <span class="muted">Reference: ${esc(order.paymentReference || 'Not supplied')}</span>
+        <span class="muted">Reference: ${Number(order.total || 0) === 0 ? 'No payment required' : esc(order.paymentReference || 'Not supplied')}</span>
         ${order.paymentEvidenceUrl ? `<a href="${esc(order.paymentEvidenceUrl)}" target="_blank" rel="noopener noreferrer">Open payment evidence</a>` : '<small class="muted">No evidence link supplied</small>'}
       </div>
       <div class="payment-total">${esc(order.currency)} ${Number(order.amountPaid || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
