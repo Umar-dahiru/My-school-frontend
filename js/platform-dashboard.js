@@ -102,17 +102,19 @@ async function decideApplication(button) {
   const application = state.applications.find((item) => item.id === button.dataset.applicationId);
   if (!application) return;
   const decision = button.dataset.applicationDecision;
-  const promptText = decision === 'approve'
-    ? `Approve ${application.schoolName}? This will create its tenant and initial school administrator.`
-    : `Reason for rejecting ${application.schoolName}:`;
-  const note = window.prompt(promptText);
-  if (note === null || (decision === 'reject' && note.trim().length < 3)) return;
-  if (decision === 'approve' && !window.confirm(`Confirm approval of ${application.schoolName}?`)) return;
+  let note = '';
+  if (decision === 'reject') {
+    const reason = window.prompt(`Reason for rejecting ${application.schoolName}:`);
+    if (reason === null || reason.trim().length < 3) return;
+    note = reason.trim();
+  } else if (!window.confirm(`Approve ${application.schoolName}? This creates its tenant, school code and initial school administrator.`)) {
+    return;
+  }
   button.disabled = true;
   try {
     const result = await platformPatch(`/platform/school-applications/${application.id}/decision`, {
       decision,
-      note: note.trim(),
+      note,
     });
     if (decision === 'approve' && result.school) {
       $('#created-school').innerHTML = `
