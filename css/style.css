@@ -1219,7 +1219,7 @@ h1, h2, h3, h4, .page-title {
 
 /* Shared loading, failure and navigation status states. */
 .nav-unread-count {
-  margin-left: auto;
+  margin-inline-start: auto;
   min-width: 22px;
   padding: 1px 7px;
   border-radius: 999px;
