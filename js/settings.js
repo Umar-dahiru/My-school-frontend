@@ -57,7 +57,7 @@ boot('settings', ['admin'], async (main) => {
         <p class="mu small">Pay using the payment instructions supplied by Nextech. Enter your payment reference below. Payment is not activated until the platform administrator verifies it.</p>
         <div class="settings-grid">
           <div>${field("Payment reference", "modulePaymentReference", "")}</div>
-          <div>${field("Amount paid (NGN)", "moduleAmountPaid", "", "number", "min=\\"0.01\\" step=\\"0.01\\"")} </div>
+          <div>${field("Amount paid", "moduleAmountPaid", "", "number", "min=\\"0.01\\" step=\\"0.01\\"")} </div>
           <div class="full">${field("Payment evidence URL (optional)", "modulePaymentEvidenceUrl", "", "url")}</div>
         </div>
         <button class="btn" type="submit" id="submit-module-payment">Submit payment details</button>
@@ -252,9 +252,6 @@ boot('settings', ['admin'], async (main) => {
       <b>${moduleMoney(order.total, order.currency)}</b>
       ${order.reviewNote ? `<small>Review note: ${esc(order.reviewNote)}</small>` : ''}`;
     payment.hidden = !['draft', 'rejected'].includes(order.status) || moduleState.dirty;
-    if (moduleState.dirty) {
-      $('#module-status').textContent = 'You have unsaved module changes. Save the selection before submitting payment.';
-    }
     if (!payment.hidden) {
       $('[name=modulePaymentReference]').value = order.paymentReference || '';
       $('[name=moduleAmountPaid]').value = Number(order.total || 0).toFixed(2);
@@ -266,6 +263,9 @@ boot('settings', ['admin'], async (main) => {
       $('#module-status').textContent = 'Your selected modules have been approved for this term.';
     } else if (order.status === 'rejected') {
       $('#module-status').textContent = 'Your previous payment submission was rejected. Review the note, update your selection if needed, and submit again.';
+    }
+    if (moduleState.dirty) {
+      $('#module-status').textContent = 'You have unsaved module changes. Save the selection before submitting payment.';
     }
   }
 
