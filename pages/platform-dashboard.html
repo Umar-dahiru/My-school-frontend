@@ -42,22 +42,6 @@
     </section>
     <section class="panel">
       <div class="section-heading">
-        <div><h2>Feature catalogue</h2><p class="muted">Set the modules schools can select and the price charged per term.</p></div>
-        <button id="refresh-features" class="button button-secondary" type="button">Refresh catalogue</button>
-      </div>
-      <form id="feature-form" class="feature-form">
-        <div class="feature-form-grid">
-          <label>Feature key *<input name="featureKey" required pattern="[a-z][a-z0-9_]{1,79}" placeholder="student_management"><small>Use stable keys. Required access keys: student_management, teacher_management, staff_management.</small></label>
-          <label>Feature name *<input name="name" required minlength="2" maxlength="120" placeholder="Student Management"></label>
-          <label>Description<input name="description" maxlength="1000" placeholder="Student profiles, admissions and class records"></label>
-          <label>Price per term (NGN) *<input name="pricePerTerm" type="number" required min="0" max="100000000" step="0.01" value="0"></label>
-        </div>
-        <button class="button button-primary" type="submit">Add feature to catalogue</button>
-      </form>
-      <div id="feature-list" class="feature-list" aria-live="polite"><p class="muted">Loading feature catalogue…</p></div>
-    </section>
-    <section class="panel">
-      <div class="section-heading">
         <div><h2>Feature catalogue & pricing</h2><p class="muted">Set term prices and publish modules for schools to select. Unpublished modules are hidden from school accounts.</p></div>
         <button id="refresh-features" class="button button-secondary" type="button">Refresh catalogue</button>
       </div>
