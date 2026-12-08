@@ -90,3 +90,13 @@ a{color:var(--nextech-blue)}
  .dashboard-session-controls>.btn{width:100%}
  .dashboard-quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+.dashboard-data-notice{
+ padding:12px 15px;margin:0 0 18px;border:1px solid #F2D39A;border-radius:12px;
+ background:#FFFBEB;color:#854D0E;font-size:13px
+}
+.dashboard-data-notice b{display:block;margin-bottom:4px}
+.dashboard-data-notice ul{margin:0;padding-left:18px}
+.dashboard-data-notice li+li{margin-top:3px}
+[data-theme=dark] .dashboard-data-notice{background:#332a18;border-color:#705722;color:#FDE68A}
