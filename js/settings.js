@@ -253,9 +253,19 @@ boot('settings', ['admin'], async (main) => {
       ${order.reviewNote ? `<small>Review note: ${esc(order.reviewNote)}</small>` : ''}`;
     payment.hidden = !['draft', 'rejected'].includes(order.status) || moduleState.dirty;
     if (!payment.hidden) {
-      $('[name=modulePaymentReference]').value = order.paymentReference || '';
-      $('[name=moduleAmountPaid]').value = Number(order.total || 0).toFixed(2);
+      const freeOrder = Number(order.total || 0) === 0;
+      const referenceInput = $('[name=modulePaymentReference]');
+      const amountInput = $('[name=moduleAmountPaid]');
+      referenceInput.value = freeOrder ? 'NO-PAYMENT-REQUIRED' : (order.paymentReference || '');
+      referenceInput.readOnly = freeOrder;
+      amountInput.value = Number(order.total || 0).toFixed(2);
+      amountInput.readOnly = freeOrder;
       $('[name=modulePaymentEvidenceUrl]').value = order.paymentEvidenceUrl || '';
+      payment.querySelector('h4').textContent = freeOrder ? 'Request free module activation' : 'Submit payment for review';
+      payment.querySelector('p').textContent = freeOrder
+        ? 'This module selection has no charge. Submit the request for Nextech review; access remains locked until approval.'
+        : 'Pay using the payment instructions supplied by Nextech. Enter your payment reference below. Payment is not activated until the platform administrator verifies it.';
+      $('#submit-module-payment').textContent = freeOrder ? 'Request free activation' : 'Submit payment details';
     }
     if (order.status === 'pending_review') {
       $('#module-status').textContent = 'Payment details submitted. Module access remains locked until Nextech approves the payment.';
