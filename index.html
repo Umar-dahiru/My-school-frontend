@@ -17,6 +17,7 @@
     window.setTimeout(() => document.documentElement.classList.add('page-ready'), 800);
   </script>
   <script type="module" src="js/landing.js"></script>
+  <script type="module" src="js/registration.js"></script>
   <script type="module" src="js/landing-motion.js"></script>
 </head>
 <body>
@@ -36,6 +37,7 @@
       </a>
       <nav class="header-actions" aria-label="Main navigation">
         <a class="nav-link" href="#features">Features</a>
+        <a class="nav-link" href="#school-registration">Register your school</a>
         <a class="button button-small" href="pages/login.html">Sign in <span aria-hidden="true">↗</span></a>
       </nav>
     </div>
@@ -52,6 +54,7 @@
           <div class="hero-actions">
             <a class="button button-primary" href="pages/login.html">Access your portal <span aria-hidden="true">→</span></a>
             <a class="hero-link" href="#features">Explore the features <span aria-hidden="true">↓</span></a>
+            <a class="hero-link" href="#school-registration">Register your school <span aria-hidden="true">→</span></a>
           </div>
           <div class="hero-highlights" aria-label="Portal highlights">
             <div class="hero-highlight">
@@ -82,6 +85,41 @@
         </div>
       </div>
       <div class="hero-bottom-fade" aria-hidden="true"></div>
+    </section>
+
+
+    <section class="registration-section" id="school-registration">
+      <div class="registration-shell">
+        <div class="registration-intro">
+          <p class="eyebrow eyebrow-dark">FOR SCHOOL OWNERS & ADMINISTRATORS</p>
+          <h2>Bring your school onto Nextech SMS.</h2>
+          <p>Submit your school details for review. A school account and unique school code are created only after Nextech approves your application.</p>
+          <ul>
+            <li>Free basic dashboard after approval</li>
+            <li>Choose optional modules from your school settings</li>
+            <li>School code issued after approval</li>
+          </ul>
+        </div>
+        <form id="school-registration-form" class="registration-form">
+          <div class="registration-form-heading"><h3>School registration</h3><p>All fields marked * are required.</p></div>
+          <div id="registration-message" class="registration-message" role="status" aria-live="polite" hidden></div>
+          <label>School name *<input name="schoolName" required minlength="2" maxlength="160" autocomplete="organization"></label>
+          <div class="registration-grid">
+            <label>Academic year *<input name="academicYear" required minlength="4" maxlength="20" placeholder="2026/2027"></label>
+            <label>School address<input name="address" maxlength="500" autocomplete="street-address"></label>
+          </div>
+          <label>Principal's name<input name="principal" maxlength="160" value="The Principal"></label>
+          <div class="registration-form-divider">Applicant / first school administrator</div>
+          <label>Full name *<input name="applicantName" required minlength="2" maxlength="160" autocomplete="name"></label>
+          <div class="registration-grid">
+            <label>Email address *<input name="applicantEmail" type="email" required autocomplete="email"></label>
+            <label>Phone number<input name="applicantPhone" type="tel" maxlength="40" autocomplete="tel"></label>
+          </div>
+          <label>Create password *<input name="password" type="password" required minlength="12" maxlength="128" autocomplete="new-password"><small>At least 12 characters. This becomes the first school administrator's login password after approval.</small></label>
+          <button class="button button-primary registration-submit" type="submit">Submit application <span aria-hidden="true">→</span></button>
+          <p class="registration-privacy">Submitting an application does not create a school tenant or activate paid modules. Nextech reviews each application first.</p>
+        </form>
+      </div>
     </section>
 
     <section class="features-section" id="features">
