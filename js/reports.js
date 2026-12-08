@@ -1,5 +1,5 @@
 import { boot } from './app.js';
-import { get, put, apiBlob } from './api.js';
+import { get, put, post, del, apiBlob } from './api.js';
 import { esc, $, $$, toast, TERMS, years, safe, table } from './utils.js';
 import { saveBlob } from './workflow.js';
 import { setupReportSettings } from './reportsettings.js';
@@ -11,6 +11,7 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
 
   // The last PDF we fetched, so Print and Download do not ask the server again.
   let current = { key: '', url: '', name: '' };
+  let aiSettings = null;
 
   main.innerHTML = `
     <div class="bar"><h2>Results</h2></div>
@@ -30,6 +31,7 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
     </div>
 
     ${isAdmin ? '<div id="rs"></div>' : ''}
+    <div id="aiSettings"></div>
     <div id="developmentEntry"></div>
 
     <div class="bar">
