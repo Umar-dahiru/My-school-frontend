@@ -72,7 +72,7 @@ $('#f').onsubmit = async (event) => {
   const email = $('#email').value.trim();
   const password = $('#pw').value;
   $('#school-code-error').textContent = schoolCode ? '' : 'Enter your school code.';
-  $('#e1').textContent = !email ? t('auth.enterEmail') : !/^\\S+@\\S+\\.\\S+$/.test(email) ? t('auth.invalidEmail') : '';
+  $('#e1').textContent = !email ? t('auth.enterEmail') : !/^\S+@\S+\.\S+$/.test(email) ? t('auth.invalidEmail') : '';
   $('#e2').textContent = password ? '' : t('auth.enterPassword');
   $('#e3').hidden = true;
   if ($('#school-code-error').textContent || $('#e1').textContent || $('#e2').textContent) return;
