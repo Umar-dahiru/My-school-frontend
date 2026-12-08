@@ -1154,4 +1154,64 @@ body.sb-closed .sidebar {
   visibility: hidden;
   transition: transform .2s ease, visibility 0s linear .2s;
 }
-\n\n/* NEXTECH brand alignment: official primary blue, navy, accent and success colours. */\n:root { --pr: #2563EB; --sb: #0B2D6B; --ok: #10B981; --gold: #38BDF8; }\n[data-theme=dark] { --pr: #38BDF8; --sb: #071a3a; --ok: #10B981; --gold: #38BDF8; }\n
+
+/* NEXTECH official brand system — sourced from the Brand Identity Guidelines. */
+:root {
+  --primary-blue: #2563EB;
+  --secondary-navy: #0B2D6B;
+  --accent-blue: #38BDF8;
+  --success-green: #10B981;
+  --neutral-grey: #6B7280;
+  --light-grey: #F3F4F6;
+  --pr: var(--primary-blue);
+  --sb: var(--secondary-navy);
+  --ok: var(--success-green);
+  --gold: var(--accent-blue); /* legacy token alias; not a gold brand colour */
+  --bg: #F3F4F6;
+  --card: #FFFFFF;
+  --tx: #17243B;
+  --mu: var(--neutral-grey);
+  --bd: #E5E7EB;
+  --soft: #EFF6FF;
+  --bt: #FFFFFF;
+  --focus-ring: var(--primary-blue);
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #071426;
+  --card: #10213B;
+  --tx: #F3F6FC;
+  --mu: #B3C0D2;
+  --bd: #2B405F;
+  --pr: var(--primary-blue);
+  --sb: #061A3D;
+  --ok: #10B981;
+  --gold: var(--accent-blue);
+  --bt: #FFFFFF;
+  --soft: #162F55;
+  --line: var(--bd);
+  --surface: var(--card);
+  --focus-ring: #8DB5FF;
+}
+body {
+  font-family: Inter, Arial, system-ui, sans-serif;
+}
+h1, h2, h3, h4, .page-title {
+  font-family: Montserrat, Inter, Arial, sans-serif;
+}
+.sb-head { border-bottom-color: #FFFFFF20; }
+.sb-nav a.on {
+  background: var(--primary-blue);
+  color: #FFFFFF;
+}
+.btn:not(.ghost):not(.dn) {
+  background: var(--primary-blue);
+  border-color: var(--primary-blue);
+  color: #FFFFFF;
+}
+.panel h3 .ico, .qa .ico { color: var(--primary-blue); }
+.loginpage {
+  background: radial-gradient(ellipse at top left, #2563EB 0%, #0B2D6B 48%, #071426 100%);
+}
+.login { border-top-color: var(--primary-blue); }
+:focus-visible { outline-color: var(--focus-ring); }
