@@ -8,7 +8,7 @@ const esc = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[char]));
 const moneylessCount = (value) => Number(value || 0).toLocaleString();
-const state = { schools: [], query: '', status: '' };
+const state = { schools: [], query: '', status: '', applications: [], applicationQuery: '', applicationStatus: 'pending' };
 
 function showMessage(message, type = 'error') {
   const box = $('#notice');
@@ -52,9 +52,83 @@ async function start() {
   try {
     const session = await platformGet('/auth/me');
     if (!session.user?.isPlatformAdmin) throw new Error('Platform administrator access is required.');
-    await loadSchools();
+    await Promise.all([loadSchools(), loadApplications()]);
   } catch (error) {
     showMessage(error.message);
+  }
+}
+
+async function loadApplications() {
+  const list = $('#application-list');
+  list.innerHTML = '<p class="muted">Loading applications…</p>';
+  try {
+    const result = await platformGet('/platform/school-applications', {
+      status: state.applicationStatus,
+      q: state.applicationQuery,
+    });
+    state.applications = result.data || [];
+    renderApplications();
+  } catch (error) {
+    list.innerHTML = '<p class="muted">Applications could not be loaded.</p>';
+    showMessage(error.message);
+  }
+}
+
+function renderApplications() {
+  const list = $('#application-list');
+  if (!state.applications.length) {
+    list.innerHTML = '<div class="empty-state"><h3>No applications found</h3><p>New school registrations will appear here for review.</p></div>';
+    return;
+  }
+  list.innerHTML = state.applications.map((application) => `
+    <article class="school-row">
+      <div class="school-main">
+        <strong>${esc(application.schoolName)}</strong>
+        <span class="muted">${esc(application.applicantName)} · ${esc(application.applicantEmail)} · ${esc(application.applicantPhone || 'No phone')}</span>
+        <span class="muted">Academic year: ${esc(application.academicYear)} · Submitted ${application.createdAt ? new Date(application.createdAt).toLocaleDateString() : '—'}</span>
+        ${application.reviewNote ? `<span class="muted">Review note: ${esc(application.reviewNote)}</span>` : ''}
+      </div>
+      <span class="status ${esc(application.status)}">${esc(application.status)}</span>
+      ${application.status === 'pending' ? `
+        <button class="button button-primary" type="button" data-application-decision="approve" data-application-id="${esc(application.id)}">Approve</button>
+        <button class="button button-secondary" type="button" data-application-decision="reject" data-application-id="${esc(application.id)}">Reject</button>
+      ` : ''}
+    </article>`).join('');
+  list.querySelectorAll('[data-application-decision]').forEach((button) => {
+    button.addEventListener('click', () => decideApplication(button));
+  });
+}
+
+async function decideApplication(button) {
+  const application = state.applications.find((item) => item.id === button.dataset.applicationId);
+  if (!application) return;
+  const decision = button.dataset.applicationDecision;
+  const promptText = decision === 'approve'
+    ? `Approve ${application.schoolName}? This will create its tenant and initial school administrator.`
+    : `Reason for rejecting ${application.schoolName}:`;
+  const note = window.prompt(promptText);
+  if (note === null || (decision === 'reject' && note.trim().length < 3)) return;
+  if (decision === 'approve' && !window.confirm(`Confirm approval of ${application.schoolName}?`)) return;
+  button.disabled = true;
+  try {
+    const result = await platformPatch(`/platform/school-applications/${application.id}/decision`, {
+      decision,
+      note: note.trim(),
+    });
+    if (decision === 'approve' && result.school) {
+      $('#created-school').innerHTML = `
+        <strong>School tenant created successfully</strong>
+        <span>${esc(result.school.name)} · School code: <b>${esc(result.school.schoolCode)}</b></span>
+        <span>School administrator: ${esc(result.administrator.email)}</span>
+        <small>The applicant's registration password is now the school administrator's login password. The school can sign in using its school code.</small>`;
+      $('#created-school').hidden = false;
+    }
+    showMessage(decision === 'approve' ? 'Application approved and school tenant created.' : 'Application rejected.', 'success');
+    await Promise.all([loadApplications(), loadSchools()]);
+  } catch (error) {
+    showMessage(error.message);
+  } finally {
+    button.disabled = false;
   }
 }
 
