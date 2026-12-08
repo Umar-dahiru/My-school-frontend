@@ -1,29 +1,21 @@
 import { get } from './api.js';
 
+const KEY_PREFIX = 'ss_brand:';
+export const DEFAULT_BRAND = { schoolName: 'Nextech SMS', shortName: 'Nextech SMS', logo: '' };
 
-const KEY = 'ss_brand';
-
-export const DEFAULT_BRAND = {
-  schoolName: 'SmartSchool',
-  shortName: 'SmartSchool',
-  logo: '',
-};
-
-
-// Last known school name and logo, so pages show them instantly.
-export function cachedBrand() {
+export function cachedBrand(schoolCode) {
+  if (!schoolCode) return null;
   try {
-    return JSON.parse(localStorage.getItem(KEY)) || null;
+    return JSON.parse(localStorage.getItem(KEY_PREFIX + schoolCode.trim().toUpperCase())) || null;
   } catch {
     return null;
   }
 }
 
-
-export async function fetchBrand() {
-  const brand = await get('/public/branding');
-
-  localStorage.setItem(KEY, JSON.stringify(brand));
-
+export async function fetchBrand(schoolCode) {
+  const code = String(schoolCode || '').trim().toUpperCase();
+  if (!code) throw new Error('Enter your school code to load school branding.');
+  const brand = await get('/public/branding', { schoolCode: code });
+  localStorage.setItem(KEY_PREFIX + code, JSON.stringify(brand));
   return brand;
 }
