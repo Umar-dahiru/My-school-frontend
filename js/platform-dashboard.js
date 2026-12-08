@@ -90,7 +90,12 @@ function featureForm(feature=null) {
   const f=feature||{featureKey:'',name:'',description:'',pricePerTerm:'',currency:'NGN',isActive:true};
   const fields=(feature
     ? '<label class="field">Feature key<input name="featureKey" value="'+esc(f.featureKey)+'" readonly required><small>Feature keys are immutable after creation.</small></label>'
-    : field('Feature key','featureKey','text',true,'Use lowercase snake_case.'))+field('Display name','name')+'<label class="field">Description<textarea name="description">'+esc(f.description)+'</textarea></label>'+'<label class="field">Price per term<input name="pricePerTerm" type="number" min="0" max="100000000" step="0.01" required></label>'+field('Currency (ISO 4217)','currency')+selectField('Availability','isActive',[['true','Active'],['false','Inactive']]);
+    : field('Feature key','featureKey','text',true,'Use lowercase snake_case.'))
+    + '<label class="field">Display name<input name="name" value="'+esc(f.name)+'" required></label>'
+    + '<label class="field">Description<textarea name="description">'+esc(f.description)+'</textarea></label>'
+    + '<label class="field">Price per term<input name="pricePerTerm" type="number" min="0" max="100000000" step="0.01" value="'+esc(f.pricePerTerm)+'" required></label>'
+    + '<label class="field">Currency (ISO 4217)<input name="currency" value="'+esc(f.currency)+'" required></label>'
+    + selectField('Availability','isActive',[['true','Active'],['false','Inactive']]);
   openDialog(feature?'Edit feature':'Add feature',fields,feature?'Save changes':'Create feature',async data=>{data.pricePerTerm=Number(data.pricePerTerm);data.isActive=data.isActive==='true';await api(feature?'/platform/features/'+feature.id:'/platform/features',{method:feature?'PUT':'POST',body:data});message('Feature catalogue saved.');await refresh();});
 }
 async function renderPayments(schoolId=null) {
