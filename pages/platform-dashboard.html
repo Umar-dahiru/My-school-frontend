@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0B2D6B">
+  <title>Nextech SMS | Platform administration</title>
+  <link rel="stylesheet" href="../css/platform.css">
+</head>
+<body>
+  <header class="platform-header">
+    <a class="wordmark" href="platform-dashboard.html">NEXTECH <span>SMS</span></a>
+    <div class="header-user"><span id="admin-name">Platform administrator</span><button id="logout" class="button button-secondary" type="button">Sign out</button></div>
+  </header>
+  <main class="platform-main">
+    <section class="page-intro">
+      <div><p class="eyebrow">PLATFORM OPERATIONS</p><h1>School management</h1><p class="muted">Manage tenant registration and platform access.</p></div>
+      <button id="create-school" class="button button-primary" type="button">+ Register a school</button>
+    </section>
+    <p id="notice" class="notice" role="status" hidden></p>
+    <section class="stats-grid" aria-label="School statistics">
+      <article class="stat-card"><span>Total schools</span><strong id="total-schools">—</strong></article>
+      <article class="stat-card"><span>Active schools</span><strong id="active-schools">—</strong></article>
+      <article class="stat-card"><span>Suspended schools</span><strong id="suspended-schools">—</strong></article>
+    </section>
+    <section id="created-school" class="created-card" hidden></section>
+    <section id="provision-panel" class="panel" hidden>
+      <div class="section-heading"><div><h2>Register a school</h2><p class="muted">Create an isolated tenant and its first school administrator.</p></div><button id="cancel-provision" class="button button-secondary" type="button">Cancel</button></div>
+      <form id="provision-form" class="form-grid">
+        <label class="span-two">School name<input id="school-name" name="name" required minlength="2" maxlength="160"></label>
+        <label>Academic year<input name="academicYear" required placeholder="2026/2027" minlength="4"></label>
+        <label>School address<input name="address" maxlength="500"></label>
+        <label>Principal name<input name="principal" value="The Principal" maxlength="160"></label>
+        <div class="form-divider span-two"><strong>Initial school administrator</strong><span class="muted">Use a unique email address and provide the temporary password securely.</span></div>
+        <label>Full name<input name="adminName" required minlength="2" maxlength="160"></label>
+        <label>Email address<input name="adminEmail" type="email" required></label>
+        <label class="span-two">Temporary password<input name="adminPassword" type="password" required minlength="12" maxlength="128" autocomplete="new-password"><small class="muted">At least 12 characters. Do not reuse the platform administrator password.</small></label>
+        <div class="span-two form-actions"><button class="button button-primary" type="submit">Create school</button></div>
+      </form>
+    </section>
+    <section class="panel">
+      <div class="section-heading"><div><h2>Tenant directory</h2><p class="muted">Search and review registered schools.</p></div><button id="refresh" class="button button-secondary" type="button">Refresh</button></div>
+      <div class="filters"><input id="search" type="search" placeholder="Search school name or code" aria-label="Search schools"><select id="status-filter" aria-label="Filter by status"><option value="">All statuses</option><option value="active">Active</option><option value="suspended">Suspended</option><option value="archived">Archived</option></select></div>
+      <div id="school-list" class="school-list" aria-live="polite"><p class="muted">Loading schools…</p></div>
+    </section>
+  </main>
+  <script type="module" src="../js/platform-dashboard.js"></script>
+</body>
+</html>
