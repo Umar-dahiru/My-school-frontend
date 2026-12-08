@@ -43,6 +43,27 @@ boot('settings', ['admin'], async (main) => {
   main.innerHTML = `
     <div class="bar"><h2>School settings</h2></div>
 
+    <section class="panel subscription-panel" id="subscription-panel">
+      <div class="bar"><div><h3>School modules and subscription</h3><p class="mu small">Your basic dashboard is free. Choose optional modules below. Features activate after Nextech reviews and approves your payment.</p></div><span class="pill" id="subscription-period">Loading term…</span></div>
+      <div id="module-status" class="mu small" aria-live="polite">Loading available modules…</div>
+      <div id="module-catalog" class="module-catalog"></div>
+      <div class="module-order-summary" id="module-order-summary" hidden>
+        <div><span class="mu small">Selected modules · term total</span><strong id="module-total">₦0.00</strong></div>
+        <button type="button" class="btn" id="save-module-order">Save module selection</button>
+      </div>
+      <div id="module-current-order" class="module-current-order" hidden></div>
+      <form id="module-payment-form" class="module-payment-form" hidden>
+        <h4>Submit payment for review</h4>
+        <p class="mu small">Pay using the payment instructions supplied by Nextech. Enter your payment reference below. Payment is not activated until the platform administrator verifies it.</p>
+        <div class="settings-grid">
+          <div>${field("Payment reference", "modulePaymentReference", "")}</div>
+          <div>${field("Amount paid (NGN)", "moduleAmountPaid", "", "number", "min=\\"0.01\\" step=\\"0.01\\"")} </div>
+          <div class="full">${field("Payment evidence URL (optional)", "modulePaymentEvidenceUrl", "", "url")}</div>
+        </div>
+        <button class="btn" type="submit" id="submit-module-payment">Submit payment details</button>
+      </form>
+    </section>
+
     <div class="panel" style="margin-bottom:16px">
       <h3>${ic('school')} School profile</h3>
 
@@ -144,6 +165,144 @@ boot('settings', ['admin'], async (main) => {
 
     <button class="btn" id="save" data-ic="save" data-busy="Saving...">Save settings</button>`;
 
+
+  const moduleState = { period: null, features: [], order: null, selected: new Set() };
+  const moduleMoney = (value, currency = 'NGN') => new Intl.NumberFormat('en-NG', {
+    style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2,
+  }).format(Number(value || 0));
+
+  async function loadModuleState() {
+    const status = $('#module-status');
+    try {
+      const [catalog, current] = await Promise.all([
+        get('/school-features/catalog'),
+        get('/school-features/orders/current'),
+      ]);
+      moduleState.period = catalog.period;
+      moduleState.features = catalog.data || [];
+      moduleState.order = current.order;
+      $('#subscription-period').textContent = `${catalog.period.academicYear} · ${catalog.period.term}`;
+      const existingItems = current.order?.items || [];
+      moduleState.selected = new Set(existingItems.map((item) => item.featureId));
+      renderModuleCatalog();
+      renderModuleOrder();
+    } catch (error) {
+      status.textContent = error.message || 'Could not load module subscriptions.';
+    }
+  }
+
+  function renderModuleCatalog() {
+    const catalog = $('#module-catalog');
+    const status = $('#module-status');
+    if (!moduleState.features.length) {
+      status.textContent = 'No modules are available yet. Nextech will publish the module catalogue here.';
+      catalog.innerHTML = '';
+      $('#module-order-summary').hidden = true;
+      return;
+    }
+    status.textContent = 'Select the modules your school needs. Prices are charged per term.';
+    const orderLocked = ['pending_review', 'approved'].includes(moduleState.order?.status);
+    catalog.innerHTML = moduleState.features.map((feature) => {
+      const active = feature.subscriptionStatus === 'active';
+      const checked = moduleState.selected.has(feature.id);
+      return `
+        <label class="module-option ${active ? 'module-active' : ''}">
+          <input type="checkbox" data-module-id="${esc(feature.id)}" ${checked ? 'checked' : ''} ${orderLocked || active ? 'disabled' : ''}>
+          <span class="module-option-copy"><strong>${esc(feature.name)}</strong><small>${esc(feature.description || 'Optional Nextech module')}</small>${active ? '<em>Active this term</em>' : ''}</span>
+          <b>${moduleMoney(feature.pricePerTerm, feature.currency)}<small>per term</small></b>
+        </label>`;
+    }).join('');
+    catalog.querySelectorAll('[data-module-id]').forEach((input) => {
+      input.addEventListener('change', () => {
+        if (input.checked) moduleState.selected.add(input.dataset.moduleId);
+        else moduleState.selected.delete(input.dataset.moduleId);
+        renderModuleTotal();
+      });
+    });
+    $('#module-order-summary').hidden = orderLocked;
+    renderModuleTotal();
+  }
+
+  function renderModuleTotal() {
+    const selected = moduleState.features.filter((feature) => moduleState.selected.has(feature.id));
+    const total = selected.reduce((sum, feature) => sum + Number(feature.pricePerTerm || 0), 0);
+    $('#module-total').textContent = moduleMoney(total, selected[0]?.currency || 'NGN');
+    $('#module-amount-paid').value = total.toFixed(2);
+    $('#save-module-order').disabled = selected.length === 0;
+  }
+
+  function renderModuleOrder() {
+    const order = moduleState.order;
+    const current = $('#module-current-order');
+    const payment = $('#module-payment-form');
+    if (!order) {
+      current.hidden = true;
+      payment.hidden = true;
+      return;
+    }
+    current.hidden = false;
+    current.innerHTML = `
+      <strong>Current term order · ${esc(order.status.replace('_', ' '))}</strong>
+      <span>${(order.items || []).map((item) => esc(item.featureName)).join(' · ')}</span>
+      <b>${moduleMoney(order.total, order.currency)}</b>
+      ${order.reviewNote ? `<small>Review note: ${esc(order.reviewNote)}</small>` : ''}`;
+    payment.hidden = !['draft', 'rejected'].includes(order.status);
+    if (!payment.hidden) {
+      $('#module-payment-reference').value = order.paymentReference || '';
+      $('#module-amount-paid').value = Number(order.total || 0).toFixed(2);
+      $('#module-payment-evidence-url').value = order.paymentEvidenceUrl || '';
+    }
+    if (order.status === 'pending_review') {
+      $('#module-status').textContent = 'Payment details submitted. Module access remains locked until Nextech approves the payment.';
+    } else if (order.status === 'approved') {
+      $('#module-status').textContent = 'Your selected modules have been approved for this term.';
+    } else if (order.status === 'rejected') {
+      $('#module-status').textContent = 'Your previous payment submission was rejected. Review the note, update your selection if needed, and submit again.';
+    }
+  }
+
+  $('#save-module-order').addEventListener('click', async () => {
+    if (!moduleState.period || !moduleState.selected.size) return;
+    const button = $('#save-module-order');
+    button.disabled = true;
+    try {
+      moduleState.order = await put('/school-features/orders/current', {
+        academicYear: moduleState.period.academicYear,
+        term: moduleState.period.term,
+        featureIds: [...moduleState.selected],
+      });
+      renderModuleCatalog();
+      renderModuleOrder();
+      toast('Module selection saved. Submit payment details when ready.');
+    } catch (error) {
+      toast(error.message || 'Could not save module selection.');
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  $('#module-payment-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!moduleState.order?.id) return;
+    const button = $('#submit-module-payment');
+    button.disabled = true;
+    try {
+      moduleState.order = await post(`/school-features/orders/${moduleState.order.id}/submit-payment`, {
+        paymentReference: $('#module-payment-reference').value.trim(),
+        amountPaid: Number($('#module-amount-paid').value),
+        paymentEvidenceUrl: $('#module-payment-evidence-url').value.trim(),
+      });
+      renderModuleCatalog();
+      renderModuleOrder();
+      toast('Payment details submitted for Nextech review.');
+    } catch (error) {
+      toast(error.message || 'Could not submit payment details.');
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  await loadModuleState();
 
   const value = (name) => $(`[name=${name}]`).value.trim();
 
