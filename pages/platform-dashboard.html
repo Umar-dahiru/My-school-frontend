@@ -75,6 +75,13 @@
       <div id="feature-catalog-list" class="school-list" aria-live="polite"><p class="muted">Loading feature catalogue…</p></div>
     </section>
     <section class="panel">
+      <div class="section-heading">
+        <div><h2>Payment review queue</h2><p class="muted">Verify school module payments before activating term access.</p></div>
+        <button id="refresh-payment-queue" class="button button-secondary" type="button">Refresh payments</button>
+      </div>
+      <div id="payment-queue" class="school-list" aria-live="polite"><p class="muted">Loading payment submissions…</p></div>
+    </section>
+    <section class="panel">
       <div class="section-heading"><div><h2>Tenant directory</h2><p class="muted">Search and review registered schools.</p></div><button id="refresh" class="button button-secondary" type="button">Refresh</button></div>
       <div class="filters"><input id="search" type="search" placeholder="Search school name or code" aria-label="Search schools"><select id="status-filter" aria-label="Filter by status"><option value="">All statuses</option><option value="active">Active</option><option value="suspended">Suspended</option><option value="archived">Archived</option></select></div>
       <div id="school-list" class="school-list" aria-live="polite"><p class="muted">Loading schools…</p></div>
