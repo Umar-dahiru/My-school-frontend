@@ -97,6 +97,8 @@ function featureForm(feature=null) {
     + '<label class="field">Currency (ISO 4217)<input name="currency" value="'+esc(f.currency)+'" required></label>'
     + selectField('Availability','isActive',[['true','Active'],['false','Inactive']]);
   openDialog(feature?'Edit feature':'Add feature',fields,feature?'Save changes':'Create feature',async data=>{data.pricePerTerm=Number(data.pricePerTerm);data.isActive=data.isActive==='true';await api(feature?'/platform/features/'+feature.id:'/platform/features',{method:feature?'PUT':'POST',body:data});message('Feature catalogue saved.');await refresh();});
+  const availability=document.querySelector('#dialog-fields select[name="isActive"]');
+  if(availability) availability.value=String(f.isActive);
 }
 async function renderPayments(schoolId=null) {
   const orders=await loadOrders();
