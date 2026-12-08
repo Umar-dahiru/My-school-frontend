@@ -80,3 +80,11 @@ input:focus,select:focus{border-color:#5c8fd8;outline:3px solid #e6effc}
 .feature-row-price{font-size:14px;font-weight:750;white-space:nowrap}
 .feature-row-price small{display:block;font-size:10px;font-weight:500;color:var(--muted);text-align:right}
 @media(max-width:680px){.feature-form-grid{grid-template-columns:1fr}.feature-row{flex-wrap:wrap}.feature-row-main{flex-basis:100%}.feature-row-price{margin-right:auto}.feature-row-price small{text-align:left}}
+
+.payment-row{display:flex;align-items:center;gap:14px;padding:16px 2px;border-bottom:1px solid var(--line)}
+.payment-main{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
+.payment-main strong{font-size:14px}
+.payment-main .muted,.payment-main small{font-size:12px}
+.payment-main a{width:max-content;color:var(--blue);font-size:12px;font-weight:700;text-decoration:underline}
+.payment-total{font-size:14px;font-weight:800;white-space:nowrap}
+@media(max-width:680px){.payment-row{flex-wrap:wrap}.payment-main{flex-basis:100%}.payment-total{margin-right:auto}}
