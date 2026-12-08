@@ -138,17 +138,33 @@ export function boot(page, roles, render) {
 
   document.body.classList.toggle('sb-closed', startClosed);
 
+  $('#menu').setAttribute('aria-controls', 'sidebar');
+  $('#menu').setAttribute('aria-expanded', String(!startClosed));
+  $('#sidebar').setAttribute('aria-hidden', String(startClosed));
+
   const setSidebar = (open) => {
     document.body.classList.toggle('sb-closed', !open);
+    $('#menu').setAttribute('aria-expanded', String(open));
+    $('#sidebar').setAttribute('aria-hidden', String(!open));
 
     if (!isPhone()) {
       localStorage.setItem('ss_sidebar', open ? 'open' : 'closed');
+    } else if (open) {
+      $('#sidebar .sb-nav a')?.focus();
+    } else {
+      $('#menu').focus();
     }
   };
 
   $('#menu').onclick = () => setSidebar(document.body.classList.contains('sb-closed'));
   $('#sb-close').onclick = () => setSidebar(false);
   $('#backdrop').onclick = () => setSidebar(false);
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !document.body.classList.contains('sb-closed')) {
+      setSidebar(false);
+    }
+  });
 
   document.querySelectorAll('.sb-group').forEach((group) => {
     group.addEventListener('toggle', () => {
