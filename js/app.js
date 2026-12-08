@@ -226,7 +226,7 @@ export function boot(page, roles, render) {
       if (count > 0 && link) {
         link.insertAdjacentHTML(
           'beforeend',
-          `<b style="margin-left:auto;background:#c8962e;color:#1a1a1a;border-radius:99px;padding:0 8px;font-size:12px">${count}</b>`
+          `<b class="nav-unread-count" aria-label="${count} unread announcements">${count}</b>`
         );
       }
     })
@@ -236,9 +236,24 @@ export function boot(page, roles, render) {
 
   const main = $('#main');
 
-  main.innerHTML = '<div class="empty">' + t('state.loading') + '</div>';
+  const renderPage = async () => {
+    main.setAttribute('aria-busy', 'true');
+    main.innerHTML = `<div class="empty" role="status" aria-live="polite">${ic('loader')} ${esc(t('state.loading'))}</div>`;
 
-  Promise.resolve(render(main, user)).catch((error) => {
-    main.innerHTML = `<div class="empty">${esc(error.message)}</div>`;
-  });
+    try {
+      await render(main, user);
+      main.removeAttribute('aria-busy');
+    } catch (error) {
+      main.removeAttribute('aria-busy');
+      main.innerHTML = `
+        <section class="empty page-error" role="alert">
+          <h2>We couldn't load this page</h2>
+          <p class="mu">Check your connection and try again. If the problem continues, contact your school administrator.</p>
+          <button class="btn" id="retry-page" type="button">${ic('refresh')} Try again</button>
+        </section>`;
+      $('#retry-page').onclick = renderPage;
+    }
+  };
+
+  renderPage();
 }
