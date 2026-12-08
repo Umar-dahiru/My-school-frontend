@@ -1138,3 +1138,9 @@ tbody tr:hover td { background: color-mix(in srgb, var(--soft) 55%, transparent)
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Keep the selected navigation item readable in the dark theme. */
+[data-theme="dark"] .sb-nav a.on {
+  color: #08152d;
+}
