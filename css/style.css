@@ -930,13 +930,13 @@ code { background: var(--soft); padding: 1px 5px; border-radius: 5px; font-size:
   --tx: #17243b;
   --mu: #61708a;
   --bd: #e2e8f0;
-  --pr: #2457d6;
+  --pr: #2563EB;
   --bt: #ffffff;
   --soft: #edf3ff;
   --dn: #b42318;
-  --ok: #167647;
-  --sb: #101d36;
-  --gold: #d6a43b;
+  --ok: #10B981;
+  --sb: #0B2D6B;
+  --gold: #38BDF8;
   --sidebar-width: 264px;
   --line: var(--bd);
   --surface: var(--card);
@@ -952,12 +952,12 @@ code { background: var(--soft); padding: 1px 5px; border-radius: 5px; font-size:
   --tx: #e8eef9;
   --mu: #a4b2c8;
   --bd: #263650;
-  --pr: #76a4ff;
+  --pr: #38BDF8;
   --bt: #0b1730;
   --soft: #1b2d4c;
   --dn: #ff8b83;
   --ok: #5bd39a;
-  --sb: #080f1d;
+  --sb: #071a3a;
   --gold: #e2bd68;
   --line: var(--bd);
   --surface: var(--card);
@@ -973,7 +973,7 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
-h1, h2, h3, h4 { letter-spacing: -.02em; line-height: 1.3; }
+h1, h2, h3, h4 { font-family: Montserrat, Inter, sans-serif; letter-spacing: -.02em; line-height: 1.3; }
 h2 { font-size: clamp(20px, 2vw, 25px); font-weight: 700; }
 h3 { font-weight: 650; }
 :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
@@ -1005,7 +1005,7 @@ h3 { font-weight: 650; }
 .sb-nav a:hover, .sb-link:hover { background: #ffffff12; color: #fff; }
 .sb-nav a.on {
   color: #fff;
-  background: #2457d6;
+  background: #2563EB;
   box-shadow: 0 5px 14px rgba(36, 87, 214, .25);
 }
 .sb-foot { padding: 14px 10px 16px; }
@@ -1094,7 +1094,7 @@ tbody tr:hover td { background: color-mix(in srgb, var(--soft) 55%, transparent)
 .attention a b { font-size: 26px; margin-bottom: 4px; }
 
 .loginpage { background: radial-gradient(ellipse at top left, #315fbd 0%, #142d5b 42%, #0b1730 100%); }
-.login { padding: 34px; border: 1px solid #e2e8f0; border-top: 4px solid #2457d6; border-radius: 18px; box-shadow: 0 24px 70px rgba(4, 15, 38, .25); }
+.login { padding: 34px; border: 1px solid #e2e8f0; border-top: 4px solid #2563EB; border-radius: 18px; box-shadow: 0 24px 70px rgba(4, 15, 38, .25); }
 .login h1 { color: var(--pr); }
 .login .btn:not(.ghost) { box-shadow: 0 5px 14px rgba(36, 87, 214, .2); }
 
@@ -1154,3 +1154,4 @@ body.sb-closed .sidebar {
   visibility: hidden;
   transition: transform .2s ease, visibility 0s linear .2s;
 }
+\n\n/* NEXTECH brand alignment: official primary blue, navy, accent and success colours. */\n:root { --pr: #2563EB; --sb: #0B2D6B; --ok: #10B981; --gold: #38BDF8; }\n[data-theme=dark] { --pr: #38BDF8; --sb: #071a3a; --ok: #10B981; --gold: #38BDF8; }\n
