@@ -1215,3 +1215,27 @@ h1, h2, h3, h4, .page-title {
 }
 .login { border-top-color: var(--primary-blue); }
 :focus-visible { outline-color: var(--focus-ring); }
+
+
+/* Shared loading, failure and navigation status states. */
+.nav-unread-count {
+  margin-left: auto;
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--primary-blue);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.6;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.page-error {
+  max-width: 620px;
+  margin: 32px auto;
+  border-style: solid;
+}
+.page-error h2 { margin-bottom: 8px; font-size: 18px; }
+.page-error p { margin: 0 0 16px; }
+.page-error .btn { margin: 0 auto; }
