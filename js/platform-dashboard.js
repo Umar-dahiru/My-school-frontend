@@ -120,8 +120,13 @@ async function decidePayment(button) {
       ''
     );
     if (expiry === null) return;
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(expiry) || Number.isNaN(Date.parse(expiry))) {
-      showMessage('Enter the expiry date in YYYY-MM-DD format.');
+    const parsedExpiry = new Date(`${expiry}T00:00:00.000Z`);
+    const validExpiry = /^\\d{4}-\\d{2}-\\d{2}$/.test(expiry)
+      && !Number.isNaN(parsedExpiry.getTime())
+      && parsedExpiry.toISOString().slice(0, 10) === expiry
+      && new Date(`${expiry}T23:59:59.999Z`).getTime() > Date.now();
+    if (!validExpiry) {
+      showMessage('Enter a valid future expiry date in YYYY-MM-DD format.');
       return;
     }
     expiresAt = expiry;
