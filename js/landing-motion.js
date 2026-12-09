@@ -1,31 +1,13 @@
-import { animate, inView, stagger } from 'https://cdn.jsdelivr.net/npm/motion@12.23.24/+esm';
-
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const header = document.getElementById('site-header');
-
-function updateHeader() {
-  header?.classList.toggle('is-compact', window.scrollY > 12);
-}
-updateHeader();
-window.addEventListener('scroll', updateHeader, { passive: true });
-
-if (!reduceMotion) {
+if (!reduceMotion && 'IntersectionObserver' in window) {
   document.documentElement.classList.add('motion-ready');
-
-  inView('[data-reveal]', (element) => {
-    animate(element, { opacity: 1, y: 0 }, {
-      duration: 0.6,
-      ease: 'easeOut',
-    });
-    return () => {};
-  });
-
-  inView('[data-stagger]', (grid) => {
-    animate([...grid.children], { opacity: 1, y: 0 }, {
-      duration: 0.6,
-      delay: stagger(0.1),
-      ease: 'easeOut',
-    });
-    return () => {};
-  });
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+        observer.unobserve(entry.target);
+      }
+    }
+  }, { threshold: 0.12, rootMargin: '0px 0px -30px 0px' });
+  document.querySelectorAll('[data-reveal], [data-stagger] > *').forEach((node) => observer.observe(node));
 }
