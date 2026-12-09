@@ -61,7 +61,7 @@ boot('dashboard', ['admin', 'teacher'], async (main, user) => {
     get('/announcements', { limit: 3 }).catch(() => ({ data: [] })),
   ]);
 
-  const stats = data.stats;
+  const stats = data.stats || {};
 
   // ---------- Statistic cards ----------
   const cards = isAdmin
@@ -161,11 +161,11 @@ boot('dashboard', ['admin', 'teacher'], async (main, user) => {
         ${isAdmin
           ? table(
               [['Who', (l) => esc(l.userName)], ['Action', (l) => esc(l.action)], ['When', (l) => fmt(l.createdAt)]],
-              data.recentActivities
+              data.recentActivities || []
             )
           : table(
               [['Class', (a) => esc(a.className)], ['Subject', (a) => esc(a.subjectName)]],
-              data.assignments,
+              data.assignments || [],
               'No classes assigned yet.'
             )}
       </div>
@@ -180,7 +180,7 @@ boot('dashboard', ['admin', 'teacher'], async (main, user) => {
             ['Total', (a) => a.total],
             ['Submitted', (a) => fmt(a.updatedAt)],
           ],
-          data.recentAssessments
+          data.recentAssessments || []
         )}
       </div>
     </div>
@@ -218,8 +218,18 @@ boot('dashboard', ['admin', 'teacher'], async (main, user) => {
   });
 
   $('#sv').onclick = safe(async () => {
-    await put('/settings', { ...settings, academicYear: $('#yr').value.trim(), currentTerm: $('#tm').value });
-    toast('Session updated.');
+    const academicYear = $('#yr').value.trim();
+    const currentTerm = $('#tm').value;
+    if (!/^\d{4}\/\d{4}$/.test(academicYear)) {
+      $('#yr').setAttribute('aria-invalid', 'true');
+      $('#yr').focus();
+      throw new Error('Enter the academic year in YYYY/YYYY format.');
+    }
+    $('#yr').removeAttribute('aria-invalid');
+    await put('/settings', { ...settings, academicYear, currentTerm });
+    const sessionLabel = document.querySelector('.bar > .mu');
+    if (sessionLabel) sessionLabel.textContent = academicYear + ' · ' + currentTerm;
+    toast('Academic session updated.');
   });
 
 });
