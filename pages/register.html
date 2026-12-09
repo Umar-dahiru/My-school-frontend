@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0B2D6B">
+  <meta name="description" content="Register your school with Nextech SMS.">
+  <title>Register your school | Nextech SMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/register.css">
+  <script type="module" src="../js/registration.js"></script>
+</head>
+<body>
+  <header class="register-header">
+    <a class="register-brand" href="../index.html"><span class="register-symbol">N</span><span><strong>NEXTECH</strong><small>SCHOOL MANAGEMENT</small></span></a>
+    <a class="back-link" href="../index.html">← Back to home</a>
+  </header>
+  <main class="register-layout">
+    <section class="register-aside">
+      <p class="register-eyebrow">LET’S GET YOUR SCHOOL STARTED</p>
+      <h1>Bring your school into a more connected future.</h1>
+      <p>Tell us a little about your school. Our team will review your application and provision your school workspace after approval.</p>
+      <div class="register-assurance"><span>✓</span><div><strong>Start with the essentials</strong><small>Your core school workspace is available after approval.</small></div></div>
+      <div class="register-assurance"><span>✓</span><div><strong>Choose as you grow</strong><small>Request optional modules from your school dashboard.</small></div></div>
+      <div class="register-assurance"><span>✓</span><div><strong>You stay in control</strong><small>Module activation follows payment review and platform approval.</small></div></div>
+      <div class="register-need-help">Already have a school account? <a href="login.html">Sign in to your portal</a>.</div>
+    </section>
+    <section class="register-main">
+      <div class="register-form-heading"><span class="form-step">SCHOOL APPLICATION</span><h2>Register your school</h2><p>Complete the details below to submit your application.</p></div>
+      <div id="registration-selection" class="selected-summary" hidden></div>
+      <form id="school-registration-form" class="register-form">
+        <div id="registration-message" class="registration-message" role="status" aria-live="polite" hidden></div>
+        <div class="form-section-title"><span>01</span><strong>School information</strong></div>
+        <label>School name <em>*</em><input name="schoolName" required minlength="2" maxlength="160" autocomplete="organization" placeholder="Enter your school's official name"></label>
+        <div class="form-grid">
+          <label>Academic year <em>*</em><input name="academicYear" required minlength="4" maxlength="20" placeholder="2026/2027"></label>
+          <label>School address<input name="address" maxlength="500" autocomplete="street-address" placeholder="Town, city or full address"></label>
+        </div>
+        <label>Principal's name<input name="principal" maxlength="160" value="The Principal"></label>
+        <div class="form-section-title form-section-spaced"><span>02</span><strong>First school administrator</strong></div>
+        <label>Full name <em>*</em><input name="applicantName" required minlength="2" maxlength="160" autocomplete="name" placeholder="Administrator's full name"></label>
+        <div class="form-grid">
+          <label>Email address <em>*</em><input name="applicantEmail" type="email" required autocomplete="email" placeholder="name@school.com"></label>
+          <label>Phone number<input name="applicantPhone" type="tel" maxlength="40" autocomplete="tel" placeholder="+234"></label>
+        </div>
+        <label>Create password <em>*</em><input name="password" type="password" required minlength="12" maxlength="128" autocomplete="new-password" placeholder="At least 12 characters"><small>Use at least 12 characters. This becomes the first school administrator's login password after approval.</small></label>
+        <button class="button button-submit" type="submit">Submit school application <span>→</span></button>
+        <p class="form-privacy">Your information is used to review and process your school application. Submitting this form does not immediately create a school tenant or activate paid modules.</p>
+      </form>
+    </section>
+  </main>
+  <footer class="register-footer"><span>© <span id="register-year"></span> Nextech SMS</span><span>Secure school registration</span></footer>
+</body>
+</html>
