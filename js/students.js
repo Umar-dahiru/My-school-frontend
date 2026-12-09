@@ -139,10 +139,10 @@ boot('students', ['admin', 'teacher'], async (main, user) => {
           ['Guardian phone', (s) => esc(s.guardianPhone)],
           ['Status', (s) => `<span class="tag ${s.status === 'Active' ? 'ok' : 'no'}">${esc(s.status)}</span>`],
           ['Actions', (s) => `
-            <button class="btn ghost sm" data-a="v" data-id="${s.id}" data-ic="eye" data-iconly>View</button>
+            <button class="btn ghost sm" data-a="v" data-id="${s.id}" data-ic="eye" data-iconly aria-label="View ${esc(s.name)}">View</button>
             ${isAdmin ? `
-              <button class="btn ghost sm" data-a="e" data-id="${s.id}" data-ic="edit" data-iconly>Edit</button>
-              <button class="btn dn sm" data-a="d" data-id="${s.id}" data-ic="trash" data-iconly>Delete</button>` : ''}`],
+              <button class="btn ghost sm" data-a="e" data-id="${s.id}" data-ic="edit" data-iconly aria-label="Edit ${esc(s.name)}">Edit</button>
+              <button class="btn dn sm" data-a="d" data-id="${s.id}" data-ic="trash" data-iconly aria-label="Delete ${esc(s.name)}">Delete</button>` : ''}`],
         ],
         rows,
         'No students match your search or filters.'
