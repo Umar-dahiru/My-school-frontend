@@ -82,7 +82,8 @@ export function boot(page, roles, render) {
   document.documentElement.dataset.theme = localStorage.getItem('ss_theme') || 'light';
 
   const pageTitle = NAV_GROUPS.flatMap((group) => group[1]).find((item) => item[0] === page) ? t('page.' + page) : DEFAULT_BRAND.shortName;
-  const brand = cachedBrand() || DEFAULT_BRAND;
+  const schoolCode = localStorage.getItem('ss_school_code') || user.schoolCode || '';
+  const brand = cachedBrand(schoolCode) || DEFAULT_BRAND;
 
   document.title = `${brand.shortName} - ${pageTitle}`;
 
@@ -211,7 +212,7 @@ export function boot(page, roles, render) {
   new MutationObserver(decorateIcons).observe(document.body, { childList: true, subtree: true });
 
   // Refresh the logo and name in the background (they are cached for fast loading).
-  fetchBrand()
+  if (schoolCode) fetchBrand(schoolCode)
     .then((fresh) => {
       $('.brand').innerHTML = brandHtml(fresh);
       document.title = `${fresh.shortName} - ${pageTitle}`;
