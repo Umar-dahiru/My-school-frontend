@@ -197,8 +197,6 @@ boot('dashboard', ['admin', 'teacher'], async (main, user) => {
               .join('')}
           </select>
           <button class="btn" id="sv" data-ic="save" data-busy="Saving...">Save session</button>
-          <span class="sp"></span>
-          <button class="btn dn" id="rst" data-ic="refresh">Reset demo data</button>
         </div>
       </div>` : ''}`;
 
@@ -224,13 +222,5 @@ boot('dashboard', ['admin', 'teacher'], async (main, user) => {
     toast('Session updated.');
   });
 
-  $('#rst').onclick = safe(async () => {
-    const sure = await confirmBox('Reset ALL data to the demo seed? Everything you entered will be lost.');
 
-    if (!sure) return;
-
-    await post('/admin/reset-demo');
-    toast('Demo data reset. Signing out...');
-    setTimeout(logout, 1200);
-  });
 });
