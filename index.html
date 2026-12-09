@@ -4,182 +4,216 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0B2D6B">
-  <meta name="description" content="Your school, connected. Access student records, attendance, assessments and school information.">
-  <title>Nextech SMS | School Management Platform</title>
+  <meta name="description" content="Nextech SMS brings student records, attendance, assessments, report cards and school operations into one connected workspace.">
+  <title>Nextech SMS — A smarter way to run your school</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/landing.css">
-  <script>
-    if (localStorage.getItem('smartschool_token')) {
-      location.replace('pages/dashboard.html');
-    }
-    window.setTimeout(() => document.documentElement.classList.add('page-ready'), 800);
-  </script>
   <script type="module" src="js/landing.js"></script>
-  <script type="module" src="js/registration.js"></script>
+  <script type="module" src="js/pricing.js"></script>
   <script type="module" src="js/landing-motion.js"></script>
 </head>
 <body>
-  <div class="page-loader" role="status" aria-label="Loading school portal">
-    <div class="loader-content">
-      <span class="loader-kicker">PREPARING YOUR SCHOOL PORTAL</span>
-      <div class="loader-bars"><span></span><span></span><span></span></div>
-    </div>
-  </div>
-
+  <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header" id="site-header">
     <div class="header-inner">
-      <a class="identity" href="#top" aria-label="School home">
-        <span class="identity-mark" id="brand-mark" aria-hidden="true">N</span>
-        <img class="identity-logo" id="brand-logo" alt="" hidden>
-        <span class="identity-name" id="brand-short">Nextech SMS</span>
+      <a class="brand" href="#top" aria-label="Nextech SMS home">
+        <span class="brand-symbol" aria-hidden="true">N</span>
+        <span class="brand-copy"><strong>NEXTECH</strong><small>SCHOOL MANAGEMENT</small></span>
       </a>
-      <nav class="header-actions" aria-label="Main navigation">
-        <a class="nav-link" href="#features">Features</a>
-        <a class="nav-link" href="#school-registration">Register your school</a>
-        <a class="button button-small" href="pages/login.html">Sign in <span aria-hidden="true">↗</span></a>
+      <button class="mobile-menu-toggle" id="mobile-menu-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation" aria-label="Open navigation"><span></span><span></span><span></span></button>
+      <nav class="primary-navigation" id="primary-navigation" aria-label="Main navigation">
+        <a href="#platform">Platform</a>
+        <a href="#features">Features</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#how-it-works">How it works</a>
+        <a class="nav-signin" href="pages/login.html">Sign in</a>
+        <a class="button button-primary nav-cta" href="pages/register.html">Get started <span aria-hidden="true">↗</span></a>
       </nav>
     </div>
   </header>
 
-  <main id="top">
-    <section class="hero">
-      <div class="hero-backdrop" aria-hidden="true"></div>
+  <main id="main-content">
+    <section class="hero" id="top">
+      <div class="hero-glow hero-glow-one" aria-hidden="true"></div>
+      <div class="hero-glow hero-glow-two" aria-hidden="true"></div>
+      <div class="hero-grid-pattern" aria-hidden="true"></div>
       <div class="hero-inner">
-        <div class="hero-copy">
-          <p class="eyebrow"><span class="eyebrow-dot"></span> A BETTER WAY TO RUN YOUR SCHOOL</p>
-          <h1>Welcome to <span id="brand-full">Nextech SMS</span></h1>
-          <p class="hero-description">Bring your school’s everyday academic work together. Manage student information, track attendance and keep assessments and results organised in one secure workspace.</p>
+        <div class="hero-copy" data-reveal>
+          <div class="eyebrow"><span class="eyebrow-line"></span> THE SCHOOL MANAGEMENT PLATFORM BUILT TO SCALE</div>
+          <h1>Make every school day <span>work smarter.</span></h1>
+          <p class="hero-description">Bring your academic operations, people and school information together in one secure workspace. Less administrative friction. More time for teaching and learning.</p>
           <div class="hero-actions">
-            <a class="button button-primary" href="pages/login.html">Access your portal <span aria-hidden="true">→</span></a>
-            <a class="hero-link" href="#features">Explore the features <span aria-hidden="true">↓</span></a>
-            <a class="hero-link" href="#school-registration">Register your school <span aria-hidden="true">→</span></a>
+            <a class="button button-primary button-large" href="pages/register.html">Register your school <span aria-hidden="true">→</span></a>
+            <a class="button button-ghost button-large" href="#platform"><span class="play-icon" aria-hidden="true">▶</span> Explore the platform</a>
           </div>
-          <div class="hero-highlights" aria-label="Portal highlights">
-            <div class="hero-highlight">
-              <span class="hero-highlight-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-              </span>
-              <span><strong>Student records</strong><small>Organised information</small></span>
-            </div>
-            <div class="hero-highlight">
-              <span class="hero-highlight-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 15l2 2 5-5"/></svg>
-              </span>
-              <span><strong>Attendance</strong><small>Clear class tracking</small></span>
-            </div>
-            <div class="hero-highlight">
-              <span class="hero-highlight-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-5 5"/></svg>
-              </span>
-              <span><strong>Academic results</strong><small>Progress made visible</small></span>
-            </div>
+          <div class="hero-proof">
+            <span class="proof-check" aria-hidden="true">✓</span>
+            <span>Start with the essential school workspace. Add modules as your needs grow.</span>
           </div>
         </div>
-        <div class="hero-side-note" data-reveal>
-          <span class="side-note-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 12 2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
-          </span>
-          <span><strong>One connected workspace</strong><small>Tools for your school team</small></span>
+
+        <div class="hero-visual" data-reveal aria-label="Illustration of the Nextech school dashboard">
+          <div class="visual-orbit orbit-one"></div><div class="visual-orbit orbit-two"></div>
+          <div class="dashboard-window">
+            <div class="dashboard-topbar">
+              <div class="window-dots"><i></i><i></i><i></i></div>
+              <span>School overview</span>
+              <span class="dashboard-avatar">A</span>
+            </div>
+            <div class="dashboard-body">
+              <aside class="dashboard-rail">
+                <span class="rail-logo">N</span><i class="rail-active">⌂</i><i>▦</i><i>◷</i><i>▤</i><i>⚙</i>
+              </aside>
+              <div class="dashboard-content">
+                <div class="dashboard-heading"><div><small>GOOD MORNING</small><strong>School overview</strong></div><span class="term-pill">First Term · 2026/27</span></div>
+                <div class="metric-grid">
+                  <div class="metric-card"><span class="metric-icon students-icon">♧</span><small>Students</small><strong>Student records</strong><em>Organised in one place</em></div>
+                  <div class="metric-card"><span class="metric-icon attendance-icon">✓</span><small>Attendance</small><strong>Daily tracking</strong><em>Class-by-class view</em></div>
+                  <div class="metric-card"><span class="metric-icon results-icon">↗</span><small>Academics</small><strong>Assessments</strong><em>Results and progress</em></div>
+                </div>
+                <div class="dashboard-lower">
+                  <div class="mini-panel"><div class="mini-panel-title">School activity <span>THIS TERM</span></div><div class="chart-bars"><i style="height:38%"></i><i style="height:57%"></i><i style="height:48%"></i><i style="height:76%"></i><i style="height:62%"></i><i style="height:91%"></i><i style="height:72%"></i></div><div class="chart-labels"><span>W1</span><span>W2</span><span>W3</span><span>W4</span><span>W5</span><span>W6</span><span>W7</span></div></div>
+                  <div class="mini-panel activity-panel"><div class="mini-panel-title">Quick access</div><p><b class="activity-dot dot-blue"></b> Student directory</p><p><b class="activity-dot dot-cyan"></b> Attendance register</p><p><b class="activity-dot dot-violet"></b> Result sheets</p></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="floating-note note-top"><span class="note-icon">✦</span><span><strong>One connected workspace</strong><small>Built around your school</small></span></div>
+          <div class="floating-note note-bottom"><span class="note-icon note-icon-cyan">✓</span><span><strong>Stay in control</strong><small>Choose the modules you need</small></span></div>
         </div>
       </div>
-      <div class="hero-bottom-fade" aria-hidden="true"></div>
-    </section>
-
-
-    <section class="registration-section" id="school-registration">
-      <div class="registration-shell">
-        <div class="registration-intro">
-          <p class="eyebrow eyebrow-dark">FOR SCHOOL OWNERS & ADMINISTRATORS</p>
-          <h2>Bring your school onto Nextech SMS.</h2>
-          <p>Submit your school details for review. A school account and unique school code are created only after Nextech approves your application.</p>
-          <ul>
-            <li>Free basic dashboard after approval</li>
-            <li>Choose optional modules from your school settings</li>
-            <li>School code issued after approval</li>
-          </ul>
+      <div class="hero-bottom">
+        <div class="hero-bottom-inner">
+          <span>ONE PLATFORM</span><i></i><span>MODULAR BY DESIGN</span><i></i><span>BUILT FOR SCHOOLS</span>
         </div>
-        <form id="school-registration-form" class="registration-form">
-          <div class="registration-form-heading"><h3>School registration</h3><p>All fields marked * are required.</p></div>
-          <div id="registration-message" class="registration-message" role="status" aria-live="polite" hidden></div>
-          <label>School name *<input name="schoolName" required minlength="2" maxlength="160" autocomplete="organization"></label>
-          <div class="registration-grid">
-            <label>Academic year *<input name="academicYear" required minlength="4" maxlength="20" placeholder="2026/2027"></label>
-            <label>School address<input name="address" maxlength="500" autocomplete="street-address"></label>
-          </div>
-          <label>Principal's name<input name="principal" maxlength="160" value="The Principal"></label>
-          <div class="registration-form-divider">Applicant / first school administrator</div>
-          <label>Full name *<input name="applicantName" required minlength="2" maxlength="160" autocomplete="name"></label>
-          <div class="registration-grid">
-            <label>Email address *<input name="applicantEmail" type="email" required autocomplete="email"></label>
-            <label>Phone number<input name="applicantPhone" type="tel" maxlength="40" autocomplete="tel"></label>
-          </div>
-          <label>Create password *<input name="password" type="password" required minlength="12" maxlength="128" autocomplete="new-password"><small>At least 12 characters. This becomes the first school administrator's login password after approval.</small></label>
-          <button class="button button-primary registration-submit" type="submit">Submit application <span aria-hidden="true">→</span></button>
-          <p class="registration-privacy">Submitting an application does not create a school tenant or activate paid modules. Nextech reviews each application first.</p>
-        </form>
       </div>
     </section>
 
-    <section class="features-section" id="features">
-      <div class="section-shell">
+    <section class="intro-section section-wrap" id="platform">
+      <div class="intro-copy" data-reveal>
+        <p class="eyebrow eyebrow-blue">A CLEARER WAY TO WORK</p>
+        <h2>Your school has a lot to manage. <span>Your software should make it simpler.</span></h2>
+      </div>
+      <div class="intro-description" data-reveal>
+        <p>Nextech SMS gives school leaders and staff a shared place to manage everyday academic work. Start with the core workspace, then enable additional capabilities when your school is ready.</p>
+        <a class="text-link" href="#features">Discover what’s included <span>→</span></a>
+      </div>
+    </section>
+
+    <section class="feature-section" id="features">
+      <div class="section-wrap">
         <div class="section-heading" data-reveal>
-          <p class="eyebrow eyebrow-dark">YOUR SCHOOL, CONNECTED</p>
-          <h2>Everything important, in one portal.</h2>
-          <p>Practical tools that support teaching, learning and the daily work of school administration.</p>
+          <p class="eyebrow eyebrow-blue">THE TOOLS THAT KEEP SCHOOL MOVING</p>
+          <h2>Built around the work <span>that matters.</span></h2>
+          <p>Keep essential school information connected, accessible and easier to manage.</p>
         </div>
-
         <div class="feature-grid" data-stagger>
-          <article class="feature-card">
-            <span class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-            </span>
-            <h3>Student & class records</h3>
-            <p>Keep student profiles and class organisation accessible to authorised staff.</p>
+          <article class="feature-card feature-card-tall">
+            <div class="feature-card-top"><span class="feature-icon icon-blue">♙</span><span class="feature-index">01</span></div>
+            <h3>Student information</h3>
+            <p>Maintain student profiles, admission details and class records in a structured school database.</p>
+            <span class="feature-card-link">A reliable student record <b>↗</b></span>
           </article>
           <article class="feature-card">
-            <span class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 15l2 2 5-5"/></svg>
-            </span>
+            <div class="feature-card-top"><span class="feature-icon icon-cyan">◫</span><span class="feature-index">02</span></div>
+            <h3>Staff & class management</h3>
+            <p>Organise teachers, administrators, classes, subjects and teaching assignments.</p>
+            <span class="feature-card-link">Keep teams aligned <b>↗</b></span>
+          </article>
+          <article class="feature-card">
+            <div class="feature-card-top"><span class="feature-icon icon-violet">◷</span><span class="feature-index">03</span></div>
             <h3>Attendance tracking</h3>
-            <p>Record and review attendance with clear class-level information.</p>
+            <p>Record daily attendance and review term summaries with clear class-level workflows.</p>
+            <span class="feature-card-link">See the bigger picture <b>↗</b></span>
           </article>
           <article class="feature-card">
-            <span class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-5 5"/></svg>
-            </span>
+            <div class="feature-card-top"><span class="feature-icon icon-sky">▤</span><span class="feature-index">04</span></div>
             <h3>Assessments & results</h3>
-            <p>Manage assessment scores, review results and prepare report cards.</p>
+            <p>Manage assessment scores, result reviews and academic progress through the term.</p>
+            <span class="feature-card-link">Make progress visible <b>↗</b></span>
           </article>
           <article class="feature-card">
-            <span class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
-            </span>
-            <h3>School announcements</h3>
-            <p>Keep important school updates and messages in one place.</p>
+            <div class="feature-card-top"><span class="feature-icon icon-indigo">▧</span><span class="feature-index">05</span></div>
+            <h3>Report cards</h3>
+            <p>Prepare school-branded academic reports with section-specific grading and settings.</p>
+            <span class="feature-card-link">Present achievement clearly <b>↗</b></span>
+          </article>
+          <article class="feature-card feature-card-accent">
+            <div class="feature-card-top"><span class="feature-icon icon-white">↗</span><span class="feature-index">06</span></div>
+            <h3>School communication</h3>
+            <p>Coordinate announcements and school updates from a central workspace.</p>
+            <span class="feature-card-link">Keep everyone informed <b>↗</b></span>
           </article>
         </div>
       </div>
     </section>
 
-    <section class="signin-section" data-reveal>
-      <div class="signin-copy">
-        <p class="eyebrow eyebrow-light">READY TO CONTINUE?</p>
-        <h2>Your school workspace is one sign-in away.</h2>
-        <p>Use the account provided by your school administrator to continue.</p>
+    <section class="pricing-section" id="pricing">
+      <div class="section-wrap pricing-wrap">
+        <div class="section-heading pricing-heading" data-reveal>
+          <p class="eyebrow eyebrow-blue">FLEXIBLE MODULE PRICING</p>
+          <h2>Choose what your school needs. <span>See your term estimate.</span></h2>
+          <p>Start with the essential workspace, then select optional modules. Your estimate updates as you choose.</p>
+        </div>
+        <div class="pricing-layout">
+          <div class="pricing-selector">
+            <div class="selector-heading"><div><span class="step-label">BUILD YOUR SCHOOL WORKSPACE</span><h3>Select your modules</h3></div><span class="selection-count" id="selection-count">0 selected</span></div>
+            <div class="catalogue-status" id="catalogue-status" role="status" aria-live="polite">Loading published module prices…</div>
+            <div class="module-list" id="module-list" aria-live="polite"></div>
+            <div class="pricing-footnote"><span aria-hidden="true">ⓘ</span><p>Module availability and prices are managed by Nextech. All displayed prices are per term. Selected modules can be requested from your school dashboard after registration approval.</p></div>
+          </div>
+          <aside class="estimate-card" aria-labelledby="estimate-title">
+            <div class="estimate-card-top"><span class="estimate-kicker">YOUR ESTIMATE</span><span class="estimate-spark">✦</span></div>
+            <h3 id="estimate-title">Your school, your setup.</h3>
+            <p class="estimate-subtitle">A clear view of the optional modules you select.</p>
+            <div class="estimate-included"><span class="included-check">✓</span><div><strong>Core school workspace</strong><small>Included after school approval</small></div><b>FREE</b></div>
+            <div class="estimate-divider"></div>
+            <div class="estimate-line"><span>Optional modules</span><strong id="estimate-count">0</strong></div>
+            <div class="estimate-line estimate-total"><span>Estimated total</span><strong id="estimate-total">—</strong></div>
+            <span class="estimate-period" id="estimate-period">Per academic term</span>
+            <a class="button button-primary estimate-cta" id="estimate-register" href="pages/register.html">Get started <span>→</span></a>
+            <p class="estimate-disclaimer">This is an estimate, not a payment request. Final module pricing is confirmed in your school dashboard.</p>
+          </aside>
+        </div>
       </div>
-      <a class="button button-light" href="pages/login.html">Go to sign in <span aria-hidden="true">→</span></a>
+    </section>
+
+    <section class="steps-section" id="how-it-works">
+      <div class="section-wrap">
+        <div class="section-heading" data-reveal>
+          <p class="eyebrow eyebrow-blue">A SIMPLE START</p>
+          <h2>From application to <span>your school workspace.</span></h2>
+          <p>Get started in a few clear steps. Your school stays in control of the modules it activates.</p>
+        </div>
+        <div class="steps-grid" data-stagger>
+          <article class="step-card"><span class="step-number">01</span><div class="step-connector"></div><h3>Register your school</h3><p>Submit your school and administrator details through the secure application form.</p></article>
+          <article class="step-card"><span class="step-number">02</span><div class="step-connector"></div><h3>Get approved</h3><p>Nextech reviews the application and provisions your school account after approval.</p></article>
+          <article class="step-card"><span class="step-number">03</span><div class="step-connector"></div><h3>Choose your modules</h3><p>Open your school settings, request the modules you need and review the term total.</p></article>
+          <article class="step-card"><span class="step-number">04</span><div class="step-connector"></div><h3>Activate & get to work</h3><p>Submit payment for selected modules. Activation follows platform approval.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="final-cta">
+      <div class="final-cta-glow" aria-hidden="true"></div>
+      <div class="final-cta-inner" data-reveal>
+        <p class="eyebrow eyebrow-light">YOUR NEXT SCHOOL DAY STARTS HERE</p>
+        <h2>Give your school a smarter way to move forward.</h2>
+        <p>Bring your people, processes and academic information into one connected workspace.</p>
+        <a class="button button-white button-large" href="pages/register.html">Get started with Nextech <span>→</span></a>
+      </div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <a class="identity footer-identity" href="#top">
-      <span class="identity-mark" id="footer-mark" aria-hidden="true">N</span>
-      <img class="identity-logo" id="footer-logo" alt="" hidden>
-      <span class="identity-name" id="footer-name">Nextech SMS</span>
-    </a>
-    <span>School portal · Secure access for authorised users</span>
+    <div class="footer-main">
+      <a class="brand brand-footer" href="#top"><span class="brand-symbol">N</span><span class="brand-copy"><strong>NEXTECH</strong><small>SCHOOL MANAGEMENT</small></span></a>
+      <p>Practical school management. Clearer everyday operations.</p>
+      <nav aria-label="Footer navigation"><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="pages/register.html">Register school</a><a href="pages/login.html">Sign in</a></nav>
+    </div>
+    <div class="footer-bottom"><span>© <span id="current-year"></span> Nextech SMS. All rights reserved.</span><span>Designed for schools. Built to grow with you.</span></div>
   </footer>
 </body>
 </html>
