@@ -2,6 +2,26 @@ import { API_URL } from './config.js';
 
 const form = document.querySelector('#school-registration-form');
 const message = document.querySelector('#registration-message');
+const summary = document.querySelector('#registration-selection');
+const year = document.getElementById('register-year');
+if (year) year.textContent = new Date().getFullYear();
+
+if (summary) {
+  try {
+    const items = JSON.parse(sessionStorage.getItem('nextech_selected_modules') || '[]');
+    if (Array.isArray(items) && items.length) {
+      const total = items.reduce((sum, item) => sum + Number(item.pricePerTerm || 0), 0);
+      const currency = items[0].currency || 'NGN';
+      let amount = currency + ' ' + total.toLocaleString('en-NG', { maximumFractionDigits: 2 });
+      try { amount = new Intl.NumberFormat('en-NG', { style: 'currency', currency, maximumFractionDigits: 2 }).format(total); } catch {}
+      summary.innerHTML = '<strong>Your saved module estimate</strong>' +
+        items.map((item) => String(item.name)).join(', ') + ' · ' + amount + ' per term. ' +
+        'This is a planning estimate only. You will request and activate modules from your school dashboard after approval.';
+      summary.hidden = false;
+    }
+  } catch {}
+}
+
 if (form && message) {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -20,8 +40,10 @@ if (form && message) {
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || 'Your application could not be submitted. Please try again.');
       form.reset();
+      try { sessionStorage.removeItem('nextech_selected_modules'); } catch {}
+      if (summary) summary.hidden = true;
       message.className = 'registration-message success';
-      message.textContent = 'Application submitted successfully. Nextech will review your school details. No tenant or school code has been created yet.';
+      message.textContent = 'Application submitted successfully. Nextech will review your school details. Your school workspace and school code will be created after approval.';
       message.hidden = false;
       message.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } catch (error) {
@@ -30,7 +52,7 @@ if (form && message) {
       message.hidden = false;
     } finally {
       submit.disabled = false;
-      submit.innerHTML = 'Submit application <span aria-hidden="true">→</span>';
+      submit.innerHTML = 'Submit school application <span>→</span>';
     }
   });
 }
