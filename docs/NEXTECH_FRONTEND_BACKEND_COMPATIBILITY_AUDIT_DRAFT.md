@@ -22,7 +22,8 @@
 | Feature area | Backend route/source status | Frontend status | Audit decision |
 |---|---|---|---|
 | School-code login and public branding | Present: `/api/auth/login`, `/api/public/branding`, `/api/public/logo` | Present | Keep; school-code login remains the current flow |
-| Public school registration | Present: `/api/public/school-applications` | Present | Keep |
+| Public school registration | Present: `/api/public/school-applications` | Dedicated registration page | Keep; application remains approval-based |
+| Public module pricing catalogue | Added `GET /api/public/features` on backend feature branch; returns active module names/descriptions/term prices only | Landing-page selector and per-term estimator | Backend CI passed; endpoint is not yet deployed to the production Worker |
 | Platform administrator login | Present: `/api/auth/platform-login` | Present | Keep |
 | Platform schools, applications and feature catalogue | Present under `/api/platform` | Present | Keep; route families and methods align |
 | Module selection and payment submission | Present under `/api/school-features` | Present | Keep; access must remain pending until platform approval |
@@ -48,6 +49,8 @@
 3. Removed the teacher password-reset action because the backend handler deliberately returns HTTP 409 and directs users to account-level password recovery.
 4. Made the initial password required for new teacher creation, with a minimum of eight characters, matching the backend's production requirement.
 5. Removed the demo-data reset control because the deployed Worker forces `ALLOW_DEMO_RESET=false`; the visible action could only fail in the Nextech environment.
+6. Replaced the public landing page with a responsive Nextech marketing site, feature overview, live optional-module price estimator, and a separate school registration page. The estimator carries a planning estimate into registration without treating it as a paid order.
+7. Added a public read-only module catalogue endpoint on the backend feature branch. It exposes only active catalogue entries; the endpoint must be deployed before the live estimator can display current prices.
 
 ## 4. Endpoint contract verification
 
@@ -72,11 +75,13 @@ Use only the disposable Nextech testing tenant/database. Do not run destructive 
 
 ## 5. Release blockers and next steps
 
-1. Align the Render **Nextech Testing** static-site branch with `nextech/platform-admin-portal` before expecting these commits to appear at `https://nextech-testing.onrender.com`.
-2. Configure and verify Brevo and Textflow credentials before declaring email/SMS delivery operational.
-3. Keep AI disabled until the platform AI flag and provider key are configured and a successful, policy-compliant test is completed.
-4. Complete the Document Designer migration, tenant/RLS review and rendering tests before connecting a frontend workflow.
-5. Keep real-time communication and unsupported future modules in draft status until their backend implementation and security tests exist.
-6. Perform the authenticated smoke-test checklist above and record actual HTTP status, response shape and test tenant for each workflow.
+1. Deploy the public module catalogue endpoint from backend branch `nextech/school-registration-approval` to the Cloudflare Worker after review. The current deployment workflow deploys from `main`; the feature branch has not been deployed to production.
+2. Configure at least one active module and its term price in SaaS Admin before expecting the landing-page estimator to show selectable priced modules.
+3. Align the Render **Nextech Testing** static-site branch with `nextech/platform-admin-portal` before expecting these commits to appear at `https://nextech-testing.onrender.com`.
+4. Configure and verify Brevo and Textflow credentials before declaring email/SMS delivery operational.
+5. Keep AI disabled until the platform AI flag and provider key are configured and a successful, policy-compliant test is completed.
+6. Complete the Document Designer migration, tenant/RLS review and rendering tests before connecting a frontend workflow.
+7. Keep real-time communication and unsupported future modules in draft status until their backend implementation and security tests exist.
+8. Perform the authenticated smoke-test checklist above and record actual HTTP status, response shape and test tenant for each workflow.
 
 **Completion rule:** A screen is not considered complete because it renders. The feature must have a matching backend contract, valid authorization and tenant scoping, successful endpoint tests, and a regression check.
