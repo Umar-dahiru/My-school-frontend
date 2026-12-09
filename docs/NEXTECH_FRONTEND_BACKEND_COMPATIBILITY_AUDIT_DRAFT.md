@@ -47,10 +47,13 @@
 2. Corrected exam ZIP export to call `GET /exam-papers/zip`.
 3. Removed the teacher password-reset action because the backend handler deliberately returns HTTP 409 and directs users to account-level password recovery.
 4. Made the initial password required for new teacher creation, with a minimum of eight characters, matching the backend's production requirement.
+5. Removed the demo-data reset control because the deployed Worker forces `ALLOW_DEMO_RESET=false`; the visible action could only fail in the Nextech environment.
 
 ## 4. Endpoint contract verification
 
-The backend route registrations and frontend call sites were compared for the school and platform workflows in this branch. The corrections above address the confirmed call-site mismatches found in the inspected files.
+The backend route registrations and frontend call sites were compared for the school and platform workflows in this branch. School registration form fields and its 12-character password minimum match the public application schema. Platform payment approval sends the required decision, note and expiry date. The corrections above address the confirmed call-site mismatches found in the inspected files.
+
+The frontend syntax workflow was updated to include `nextech/platform-admin-portal`, but no GitHub Actions run was returned for the resulting commit. GitHub commit status checks currently report Vercel build-rate-limit failures for the connected Vercel projects; these do not establish a JavaScript syntax failure. The backend CI workflow does not currently include `nextech/school-registration-approval` in its push/PR branch filters, so no automated backend test run was found for that branch.
 
 **Live endpoint testing is not yet signed off.** The available browser fetch path could not access the Cloudflare Worker URL during this audit. Protected endpoints also require valid school-member or platform-admin JWTs and appropriate tenant records. Route registration in source is not proof of a successful deployed request.
 
