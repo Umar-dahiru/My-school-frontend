@@ -39,11 +39,11 @@ boot('attendance', ['admin', 'teacher'], async (main, user) => {
 
   main.innerHTML = `
     <div class="bar"><h2>Attendance</h2></div>
-    <div class="tabs">
-      <button class="btn ghost on" id="tabTake">Take attendance</button>
-      <button class="btn ghost" id="tabSummary">Daily summary</button>
-      <button class="btn ghost" id="tabTerm">Term summary</button>
-      <button class="btn ghost" id="tabReq">${isAdmin ? 'Edit requests' : 'My edit requests'}</button>
+    <div class="tabs" role="tablist" aria-label="Attendance views">
+      <button type="button" class="btn ghost on" id="tabTake" role="tab" aria-selected="true" aria-controls="view">Take attendance</button>
+      <button type="button" class="btn ghost" id="tabSummary" role="tab" aria-selected="false" aria-controls="view" tabindex="-1">Daily summary</button>
+      <button type="button" class="btn ghost" id="tabTerm" role="tab" aria-selected="false" aria-controls="view" tabindex="-1">Term summary</button>
+      <button type="button" class="btn ghost" id="tabReq" role="tab" aria-selected="false" aria-controls="view" tabindex="-1">${isAdmin ? 'Edit requests' : 'My edit requests'}</button>
     </div>
     <div id="view"></div>`;
 
@@ -408,6 +408,14 @@ boot('attendance', ['admin', 'teacher'], async (main, user) => {
   let termRows = [];
   let termSheet = null;
 
+  function validateAcademicYear(value) {
+    const match = /^(\d{4})\/(\d{4})$/.exec(String(value || '').trim());
+    if (!match || Number(match[2]) !== Number(match[1]) + 1) {
+      throw new Error('Enter the academic year in YYYY/YYYY format, with consecutive years (for example, 2026/2027).');
+    }
+    return `${match[1]}/${match[2]}`;
+  }
+
   function defaultAcademicYear() {
     const now = new Date();
     const year = now.getFullYear();
@@ -432,8 +440,8 @@ boot('attendance', ['admin', 'teacher'], async (main, user) => {
     const year = $('#tyear').value.trim();
     const term = $('#tterm').value;
     if (!classId) throw new Error('Select a class first.');
-    if (year.length < 4) throw new Error('Enter a valid academic year.');
-    const result = await get('/term-attendance/sheet', { classId, year, term });
+    const academicYear = validateAcademicYear(year);
+    const result = await get('/term-attendance/sheet', { classId, year: academicYear, term });
     termRows = result.data;
     termSheet = result.sheet;
     if (!termRows.length) {
@@ -474,8 +482,9 @@ boot('attendance', ['admin', 'teacher'], async (main, user) => {
 
 
   const importDailyTerm = safe(async () => {
+    const academicYear = validateAcademicYear($('#tyear').value);
     const result = await get('/term-attendance/from-daily', {
-      classId: $('#tcls').value, year: $('#tyear').value.trim(), term: $('#tterm').value,
+      classId: $('#tcls').value, year: academicYear, term: $('#tterm').value,
     });
     $('#totalDays').value = result.totalSchoolDays;
     const byId = new Map(result.data.map(row => [row.studentId, row]));
@@ -493,6 +502,7 @@ boot('attendance', ['admin', 'teacher'], async (main, user) => {
   });
 
   const saveTerm = safe(async () => {
+    const academicYear = validateAcademicYear($('#tyear').value);
     const totalSchoolDays = Number($('#totalDays').value);
     const records = readTermRows();
     if (!Number.isInteger(totalSchoolDays) || totalSchoolDays < 1 || totalSchoolDays > 366) {
@@ -502,7 +512,7 @@ boot('attendance', ['admin', 'teacher'], async (main, user) => {
       throw new Error('For every student, Present + Absent + Late + Excused must equal total school days.');
     }
     await put('/term-attendance/sheet', {
-      classId: $('#tcls').value, year: $('#tyear').value.trim(), term: $('#tterm').value,
+      classId: $('#tcls').value, year: academicYear, term: $('#tterm').value,
       totalSchoolDays, records,
     });
     toast('Term attendance draft saved.');
@@ -510,16 +520,18 @@ boot('attendance', ['admin', 'teacher'], async (main, user) => {
   });
 
   const submitTerm = safe(async () => {
+    const academicYear = validateAcademicYear($('#tyear').value);
     await post('/term-attendance/submit', {
-      classId: $('#tcls').value, year: $('#tyear').value.trim(), term: $('#tterm').value,
+      classId: $('#tcls').value, year: academicYear, term: $('#tterm').value,
     });
     toast('Term attendance submitted for administrator approval.');
     loadTerm();
   });
 
   const reviewTerm = safe(async (decision) => {
+    const academicYear = validateAcademicYear($('#tyear').value);
     await patch('/term-attendance/review', {
-      classId: $('#tcls').value, year: $('#tyear').value.trim(), term: $('#tterm').value,
+      classId: $('#tcls').value, year: academicYear, term: $('#tterm').value,
       decision, note: '',
     });
     toast(decision === 'approve' ? 'Term attendance approved.' : 'Term attendance reopened.');
@@ -531,10 +543,14 @@ boot('attendance', ['admin', 'teacher'], async (main, user) => {
   // =============================================================
   function setTab(name) {
     tab = name;
-    $('#tabTake').classList.toggle('on', tab === 'take');
-    $('#tabSummary').classList.toggle('on', tab === 'summary');
-    $('#tabReq').classList.toggle('on', tab === 'requests');
-    $('#tabTerm').classList.toggle('on', tab === 'term');
+    const tabs = { take: 'tabTake', summary: 'tabSummary', term: 'tabTerm', requests: 'tabReq' };
+    Object.entries(tabs).forEach(([name, id]) => {
+      const active = name === tab;
+      const button = $('#' + id);
+      button.classList.toggle('on', active);
+      button.setAttribute('aria-selected', String(active));
+      button.tabIndex = active ? 0 : -1;
+    });
 
     if (tab === 'take') showTake();
     else if (tab === 'summary') showSummary();
