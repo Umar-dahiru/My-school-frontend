@@ -1,36 +1,29 @@
-import { token } from './api.js';
-import { cachedBrand, fetchBrand, DEFAULT_BRAND } from './brand.js';
+const token = localStorage.getItem('smartschool_token');
+if (token) location.replace('pages/dashboard.html');
 
-if (token()) {
-  location.replace('pages/dashboard.html');
-} else {
-  const $ = (id) => document.getElementById(id);
+const header = document.getElementById('site-header');
+const menuButton = document.getElementById('mobile-menu-toggle');
+const navigation = document.getElementById('primary-navigation');
+const year = document.getElementById('current-year');
 
-  function applyBrand(data) {
-    const brand = {
-      schoolName: String(data?.schoolName || DEFAULT_BRAND.schoolName),
-      shortName: String(data?.shortName || data?.schoolName || DEFAULT_BRAND.shortName),
-      logo: typeof data?.logo === 'string' ? data.logo : '',
-    };
+if (year) year.textContent = new Date().getFullYear();
 
-    document.title = `Welcome to ${brand.shortName} | School Portal`;
-    $('brand-full').textContent = brand.schoolName;
-    $('brand-short').textContent = brand.shortName;
-    $('footer-name').textContent = brand.shortName;
-
-    if (brand.logo) {
-      for (const [imageId, markId] of [['brand-logo', 'brand-mark'], ['footer-logo', 'footer-mark']]) {
-        const image = $(imageId);
-        image.onload = () => { image.hidden = false; $(markId).hidden = true; };
-        image.onerror = () => { image.hidden = true; $(markId).hidden = false; };
-        image.src = brand.logo;
-      }
-    }
-  }
-
-  // Use the last known DB branding immediately, then refresh it from this deployment's API.
-  applyBrand(cachedBrand() || DEFAULT_BRAND);
-  fetchBrand().then(applyBrand).catch(() => {
-    // Keep the cached/default school identity if the public branding endpoint is unavailable.
-  });
+function updateHeader() {
+  header?.classList.toggle('is-compact', window.scrollY > 10);
 }
+updateHeader();
+window.addEventListener('scroll', updateHeader, { passive: true });
+
+menuButton?.addEventListener('click', () => {
+  const open = menuButton.getAttribute('aria-expanded') !== 'true';
+  menuButton.setAttribute('aria-expanded', String(open));
+  menuButton.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+  navigation?.classList.toggle('is-open', open);
+});
+navigation?.querySelectorAll('a').forEach((link) => {
+  link.addEventListener('click', () => {
+    menuButton?.setAttribute('aria-expanded', 'false');
+    menuButton?.setAttribute('aria-label', 'Open navigation');
+    navigation?.classList.remove('is-open');
+  });
+});
