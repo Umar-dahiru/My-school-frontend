@@ -89,3 +89,7 @@ input:focus,select:focus{border-color:#5c8fd8;outline:3px solid #e6effc}
 .payment-main a{width:max-content;color:var(--blue);font-size:12px;font-weight:700;text-decoration:underline}
 .payment-total{font-size:14px;font-weight:800;white-space:nowrap}
 @media(max-width:680px){.payment-row{flex-wrap:wrap}.payment-main{flex-basis:100%}.payment-total{margin-right:auto}}
+
+
+/* Shared accessibility baseline: platform controls use 44px touch targets. */
+.platform-header .button, .button { min-height: 44px; }
