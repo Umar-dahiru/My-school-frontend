@@ -15,7 +15,7 @@ function teacherForm(teacher) {
     field('Qualification', 'qualification', teacher.qualification) +
     field('Employment date', 'employmentDate', teacher.employmentDate, 'date') +
     select('Account status', 'status', [['active', 'Active'], ['disabled', 'Disabled']], teacher.status || 'active') +
-    (teacher.id ? '' : field('Initial password (at least 8, optional)', 'password', '', 'password'))
+    (teacher.id ? '' : field('Initial password (minimum 8 characters)', 'password', '', 'password', 'required minlength="8" autocomplete="new-password"'))
   );
 }
 
@@ -72,7 +72,7 @@ boot('teachers', ['admin'], async (main) => {
           ['Actions', (t) => `
             <button class="btn ghost sm" data-a="v" data-id="${t.id}" data-ic="eye" data-iconly>View</button>
             <button class="btn ghost sm" data-a="e" data-id="${t.id}" data-ic="edit" data-iconly>Edit</button>
-            <button class="btn ghost sm" data-a="r" data-id="${t.id}" data-ic="key" data-iconly>Reset password</button>
+            
             <button class="btn ghost sm" data-a="s" data-id="${t.id}">${t.status === 'active' ? 'Disable' : 'Enable'}</button>
             <button class="btn dn sm" data-a="d" data-id="${t.id}" data-ic="trash" data-iconly>Delete</button>`],
         ],
@@ -108,7 +108,7 @@ boot('teachers', ['admin'], async (main) => {
         if (teacher) {
           await put('/teachers/' + teacher.id, data);
         } else {
-          if (!data.password) delete data.password;
+          if (!data.password || data.password.length < 8) throw new Error('Enter an initial password with at least 8 characters.');
           await post('/teachers', data);
         }
 
@@ -117,21 +117,6 @@ boot('teachers', ['admin'], async (main) => {
       }
     );
   }
-
-
-  // ---------- Reset a teacher's password ----------
-  function openResetPassword(teacher) {
-    modal(
-      `Reset password - ${teacher.name}`,
-      field('New password (at least 8 characters)', 'password', '', 'password'),
-      async (data) => {
-        await post(`/teachers/${teacher.id}/reset-password`, { password: data.password });
-        toast('Password reset. Tell the teacher their new password.');
-      },
-      { ok: 'Reset password' }
-    );
-  }
-
 
   // ---------- Assign classes and subjects ----------
   const openAssign = safe(async (teacher) => {
@@ -235,10 +220,6 @@ boot('teachers', ['admin'], async (main) => {
 
       case 'e':
         openForm(teacher);
-        break;
-
-      case 'r':
-        openResetPassword(teacher);
         break;
 
       case 's':
