@@ -8,8 +8,8 @@
   --line: #E5EAF2;
   --surface: #F5F8FC;
   --white: #FFFFFF;
-  --font-body: 'DM Sans', system-ui, sans-serif;
-  --font-display: 'Manrope', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-display: 'Montserrat', system-ui, sans-serif;
   font-family: var(--font-body);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
