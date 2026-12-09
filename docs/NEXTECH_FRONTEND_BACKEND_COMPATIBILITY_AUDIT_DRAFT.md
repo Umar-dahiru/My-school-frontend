@@ -9,7 +9,7 @@
 
 ## 1. Deployment and environment findings
 
-- Cloudflare Worker `nextech-sms-api` exists. Cloudflare reports version 7 deployed to 100% of traffic.
+- Cloudflare Worker `nextech-sms-api` exists. Cloudflare reports version 7 deployed to 100% of traffic. The version metadata does not include a Git commit SHA, so the deployed bundle cannot yet be proven identical to the backend source branch inspected for this audit.
 - The Worker CORS allow-list includes `https://nextech-testing.onrender.com`.
 - Worker bindings confirm Hyperdrive, JWT secret, production mode and Brevo provider selection.
 - `AI_ENABLED=false`; no `GEMINI_API_KEY` binding was present in the inspected Worker settings.
