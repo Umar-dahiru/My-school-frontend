@@ -1,0 +1,75 @@
+/* NEXTECH SMS — shared design foundation
+   Loaded after portal-specific styles. Portal layouts remain independent. */
+:root {
+  --nx-primary: #2563EB;
+  --nx-navy: #0B2D6B;
+  --nx-accent: #38BDF8;
+  --nx-success: #10B981;
+  --nx-muted: #6B7280;
+  --nx-bg: #F3F4F6;
+  --nx-surface: #FFFFFF;
+  --nx-border: #E5E7EB;
+  --nx-text: #17243B;
+  --nx-danger: #DC2626;
+  --nx-warning: #D97706;
+  --nx-radius-sm: 10px;
+  --nx-radius-md: 12px;
+  --nx-radius-lg: 14px;
+  --nx-space-1: 4px;
+  --nx-space-2: 8px;
+  --nx-space-3: 12px;
+  --nx-space-4: 16px;
+  --nx-space-5: 24px;
+  --nx-space-6: 32px;
+  --nx-control-height: 44px;
+  --nx-font-heading: "Montserrat", system-ui, sans-serif;
+  --nx-font-body: "Inter", system-ui, sans-serif;
+}
+html { font-family: var(--nx-font-body); }
+body { font-family: var(--nx-font-body); }
+h1, h2, h3, h4, h5, h6,
+.nx-heading { font-family: var(--nx-font-heading); }
+button, input, select, textarea { font: inherit; }
+button, input, select, textarea, a { -webkit-tap-highlight-color: transparent; }
+button, input, select, textarea { min-height: var(--nx-control-height); }
+input, select, textarea {
+  border-radius: var(--nx-radius-sm);
+}
+button, [role="button"], a.button, .button {
+  min-height: var(--nx-control-height);
+}
+:where(button, input, select, textarea, a, [tabindex]):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--nx-primary) 55%, white);
+  outline-offset: 2px;
+}
+:where(.nx-card, .nx-panel) {
+  background: var(--nx-surface);
+  border: 1px solid var(--nx-border);
+  border-radius: var(--nx-radius-lg);
+}
+.nx-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.nx-status--success { color: #047857; background: #D1FAE5; }
+.nx-status--warning { color: #92400E; background: #FEF3C7; }
+.nx-status--danger { color: #B91C1C; background: #FEE2E2; }
+.nx-status--neutral { color: #4B5563; background: #F3F4F6; }
+.nx-muted { color: var(--nx-muted); }
+.nx-stack { display: grid; gap: var(--nx-space-3); }
+.nx-inline { display: flex; align-items: center; flex-wrap: wrap; gap: var(--nx-space-2); }
+[dir="rtl"] { text-align: start; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
