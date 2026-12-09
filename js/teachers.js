@@ -68,12 +68,12 @@ boot('teachers', ['admin'], async (main) => {
           ['Phone', (t) => esc(t.phone)],
           ['Classes', (t) => chips(t.classes)],
           ['Subjects', (t) => chips(t.subjects)],
-          ['Status', (t) => `<span class="tag ${t.status === 'active' ? 'ok' : 'no'}">${t.status}</span>`],
+          ['Status', (t) => `<span class="tag ${t.status === 'active' ? 'ok' : 'no'}">${esc(t.status)}</span>`],
           ['Actions', (t) => `
             <button class="btn ghost sm" data-a="v" data-id="${t.id}" data-ic="eye" data-iconly>View</button>
             <button class="btn ghost sm" data-a="e" data-id="${t.id}" data-ic="edit" data-iconly>Edit</button>
-            <button class="btn ghost sm" data-a="r" data-id="${t.id}" data-ic="key" data-iconly>Reset password</button>
-            <button class="btn ghost sm" data-a="s" data-id="${t.id}">${t.status === 'active' ? 'Disable' : 'Enable'}</button>
+            <button class="btn ghost sm" data-a="r" data-id="${t.id}" data-ic="key" data-iconly aria-label="Reset password for ${esc(t.name)}">Reset password</button>
+            <button class="btn ghost sm" data-a="s" data-id="${t.id}" aria-label="${t.status === 'active' ? 'Disable' : 'Enable'} ${esc(t.name)}">${t.status === 'active' ? 'Disable' : 'Enable'}</button>
             <button class="btn dn sm" data-a="d" data-id="${t.id}" data-ic="trash" data-iconly>Delete</button>`],
         ],
         rows,
