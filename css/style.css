@@ -1267,3 +1267,8 @@ h1, h2, h3, h4, .page-title {
 .module-payment-form .mu{margin:0 0 14px}
 .module-payment-form .settings-grid{margin-bottom:12px}
 @media(max-width:760px){.module-catalog{grid-template-columns:1fr}.module-order-summary{align-items:stretch;flex-direction:column}.module-order-summary button{width:100%}}
+
+
+/* Enforce 44px minimum touch targets in the school portal. */
+.icon-btn { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
+.sb-nav a, .sb-link { min-height: 44px; }
