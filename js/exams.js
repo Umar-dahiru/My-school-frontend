@@ -69,7 +69,7 @@ boot('exams', ['admin', 'teacher'], async (main, user) => {
         if (!$('#ft').value) return toast('Choose a term first (not "All terms").', true);
 
         const params = { year: $('#fy').value, term: $('#ft').value, ...($('#answers').checked ? { answers: 1 } : {}) };
-        const blob = await apiBlob('/exams/zip', params);
+        const blob = await apiBlob('/exam-papers/zip', params);
 
         saveBlob(blob, `Exam papers - ${params.term} - ${params.year}.zip`);
         toast('ZIP downloaded.');
