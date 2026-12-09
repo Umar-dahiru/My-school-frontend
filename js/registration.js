@@ -2,7 +2,7 @@ import { API_URL } from './config.js';
 
 const form = document.querySelector('#school-registration-form');
 const message = document.querySelector('#registration-message');
-const summary = document.querySelector('#registration-selection');
+const summary = document.getElementById('registration-selection');
 const year = document.getElementById('register-year');
 if (year) year.textContent = new Date().getFullYear();
 
@@ -14,9 +14,12 @@ if (summary) {
       const currency = items[0].currency || 'NGN';
       let amount = currency + ' ' + total.toLocaleString('en-NG', { maximumFractionDigits: 2 });
       try { amount = new Intl.NumberFormat('en-NG', { style: 'currency', currency, maximumFractionDigits: 2 }).format(total); } catch {}
-      summary.innerHTML = '<strong>Your saved module estimate</strong>' +
-        items.map((item) => String(item.name)).join(', ') + ' · ' + amount + ' per term. ' +
-        'This is a planning estimate only. You will request and activate modules from your school dashboard after approval.';
+      const heading = document.createElement('strong');
+      heading.textContent = 'Your saved module estimate';
+      const detail = document.createElement('span');
+      detail.textContent = items.map((item) => String(item.name || 'Selected module')).join(', ') +
+        ' · ' + amount + ' per term. This is a planning estimate only. You will request and activate modules from your school dashboard after approval.';
+      summary.replaceChildren(heading, detail);
       summary.hidden = false;
     }
   } catch {}
