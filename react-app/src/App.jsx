@@ -5,6 +5,7 @@ import StudentsPage from './pages/StudentsPage.jsx';
 import ClassesPage from './pages/ClassesPage.jsx';
 import SubjectsPage from './pages/SubjectsPage.jsx';
 import TeachersPage from './pages/TeachersPage.jsx';
+import AttendancePage from './pages/AttendancePage.jsx';
 import PlatformLogin from './pages/PlatformLogin.jsx';
 import PlatformDashboard from './pages/PlatformDashboard.jsx';
 
@@ -17,6 +18,7 @@ export default function App() {
       <Route path="/classes" element={<ClassesPage />} />
       <Route path="/subjects" element={<SubjectsPage />} />
       <Route path="/teachers" element={<TeachersPage />} />
+      <Route path="/attendance" element={<AttendancePage />} />
       <Route path="/platform/login" element={<PlatformLogin />} />
       <Route path="/platform" element={<PlatformDashboard />} />
       <Route path="*" element={<Navigate to="/login" replace />} />
