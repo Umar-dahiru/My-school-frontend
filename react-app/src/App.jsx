@@ -2,6 +2,8 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import Login from './pages/Login.jsx';
 import AdminDashboard from './pages/AdminDashboard.jsx';
 import StudentsPage from './pages/StudentsPage.jsx';
+import ClassesPage from './pages/ClassesPage.jsx';
+import SubjectsPage from './pages/SubjectsPage.jsx';
 import PlatformLogin from './pages/PlatformLogin.jsx';
 import PlatformDashboard from './pages/PlatformDashboard.jsx';
 
@@ -11,6 +13,8 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/dashboard" element={<AdminDashboard />} />
       <Route path="/students" element={<StudentsPage />} />
+      <Route path="/classes" element={<ClassesPage />} />
+      <Route path="/subjects" element={<SubjectsPage />} />
       <Route path="/platform/login" element={<PlatformLogin />} />
       <Route path="/platform" element={<PlatformDashboard />} />
       <Route path="*" element={<Navigate to="/login" replace />} />
