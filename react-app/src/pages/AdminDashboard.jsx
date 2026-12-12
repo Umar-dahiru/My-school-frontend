@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { clearSession, savedUser, token, get, post, put } from '../../../js/api.js';
 
 const moneylessStats = [
