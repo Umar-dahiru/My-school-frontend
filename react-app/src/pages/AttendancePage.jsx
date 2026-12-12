@@ -28,7 +28,7 @@ export default function AttendancePage() {
   const [from, setFrom] = useState(monthStart());
   const [to, setTo] = useState(localToday());
   const [requests, setRequests] = useState([]);
-  const [termYear, setTermYear] = useState('');
+  const [termYear, setTermYear] = useState(() => { const now = new Date(); const y = now.getFullYear(); return now.getMonth() >= 7 ? y + '/' + (y + 1) : (y - 1) + '/' + y; });
   const [term, setTerm] = useState('First Term');
   const [termRows, setTermRows] = useState([]);
   const [termSheet, setTermSheet] = useState(null);
