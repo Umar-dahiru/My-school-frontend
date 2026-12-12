@@ -29,7 +29,7 @@ export default function GradingSettingsPage() {
       setConfig(clone((result.levels || {})[activeLevel] || (result.defaults || {})[activeLevel]));
     }).catch(e => setError(e.message || 'Unable to load grading configuration.'))
       .finally(() => setLoading(false));
-  }, [navigate, user, activeLevel]);
+  }, [navigate, user]);
 
   function switchLevel(level) {
     setActiveLevel(level);
