@@ -141,7 +141,7 @@ export default function ExamPapersPage() {
   async function downloadZip() {
     if (!term) { setError('Choose a term before downloading submitted papers.'); return; }
     try {
-      const blob = await apiBlob('/exams/zip', { year, term, ...(includeAnswers ? { answers: 1 } : {}) });
+      const blob = await apiBlob('/exam-papers/zip', { year, term, ...(includeAnswers ? { answers: 1 } : {}) });
       downloadBlob(blob, 'Exam papers - ' + term + ' - ' + year + '.zip');
     } catch (e) { setError(e.message || 'Unable to download the ZIP.'); }
   }
