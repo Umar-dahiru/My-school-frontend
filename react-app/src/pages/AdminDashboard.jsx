@@ -95,6 +95,7 @@ export default function AdminDashboard() {
             <h1 className="text-lg font-bold">School workspace</h1>
           </div>
           <div className="flex items-center gap-3">
+            <nav className="hidden items-center gap-1 md:flex"><Link to="/dashboard" className="rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-800">Overview</Link><Link to="/students" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">Students</Link></nav>
             <div className="hidden text-right sm:block">
               <p className="text-sm font-semibold">{user.name || 'User'}</p>
               <p className="text-xs capitalize text-slate-500">{user.role || 'Member'}</p>
