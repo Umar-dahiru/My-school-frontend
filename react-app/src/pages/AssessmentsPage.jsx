@@ -88,7 +88,7 @@ export default function AssessmentsPage() {
 
   const loadSheet = useCallback(async () => {
     if (!classId || !subjectId || !year || !term) return;
-    setBusy(true); setError(''); setNotice(''); setBrowse(false); setCorrecting(false);
+    setBusy(true); setError(''); setBrowse(false); setCorrecting(false);
     try {
       const result = await get('/assessments/sheet', { classId, subjectId, year, term });
       setSheet(result.sheet);
