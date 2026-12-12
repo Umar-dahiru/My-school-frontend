@@ -9,6 +9,7 @@ import AttendancePage from './pages/AttendancePage.jsx';
 import ExamPapersPage from './pages/ExamPapersPage.jsx';
 import AssessmentsPage from './pages/AssessmentsPage.jsx';
 import GradingSettingsPage from './pages/GradingSettingsPage.jsx';
+import ResultsReviewPage from './pages/ResultsReviewPage.jsx';
 import PlatformLogin from './pages/PlatformLogin.jsx';
 import PlatformDashboard from './pages/PlatformDashboard.jsx';
 
@@ -25,6 +26,7 @@ export default function App() {
       <Route path="/exam-papers" element={<ExamPapersPage />} />
       <Route path="/assessments" element={<AssessmentsPage />} />
       <Route path="/grading-settings" element={<GradingSettingsPage />} />
+      <Route path="/results-review" element={<ResultsReviewPage />} />
       <Route path="/platform/login" element={<PlatformLogin />} />
       <Route path="/platform" element={<PlatformDashboard />} />
       <Route path="*" element={<Navigate to="/login" replace />} />
