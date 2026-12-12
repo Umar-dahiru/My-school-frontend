@@ -1,4 +1,4 @@
-import { API_URL } from '../../../../js/config.js';
+import { API_URL } from '../../../js/config.js';
 
 const TOKEN_KEY = 'nextech_platform_token';
 const USER_KEY = 'nextech_platform_user';
