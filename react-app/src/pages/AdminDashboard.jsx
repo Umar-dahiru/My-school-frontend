@@ -31,6 +31,7 @@ export default function AdminDashboard() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('ss_theme') === 'dark');
 
   useEffect(() => {
     if (!token() || !user) {
@@ -56,6 +57,13 @@ export default function AdminDashboard() {
     });
     return () => { active = false; };
   }, [navigate, user]);
+
+  function toggleTheme() {
+    const next = darkMode ? 'light' : 'dark';
+    localStorage.setItem('ss_theme', next);
+    document.documentElement.dataset.theme = next;
+    setDarkMode(next === 'dark');
+  }
 
   async function signOut() {
     try { await post('/auth/logout'); } catch { /* local sign-out must still work */ }
@@ -118,6 +126,7 @@ export default function AdminDashboard() {
                 <Link to="/subscriptions" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">Subscriptions</Link>
               </>}
             </nav>
+            <button type="button" onClick={toggleTheme} aria-label={darkMode ? "Switch to light theme" : "Switch to dark theme"} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">{darkMode ? "Light mode" : "Dark mode"}</button>
             <Link to="/account" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">My account</Link>
             <div className="hidden text-right sm:block">
               <p className="text-sm font-semibold">{user.name || 'User'}</p>
