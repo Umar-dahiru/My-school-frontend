@@ -54,3 +54,19 @@ html[data-theme="dark"] .bg-amber-50 { background-color: #382d17 !important; }
 html[data-theme="dark"] .text-amber-800,
 html[data-theme="dark"] .text-amber-900 { color: #fcd34d !important; }
 html[data-theme="dark"] .shadow-sm { box-shadow: 0 1px 2px rgb(0 0 0 / 0.25); }
+
+/* NEXTECH identity and motion system */
+:root { --nextech-blue:#2563EB; --nextech-navy:#0B2D6B; --nextech-sky:#38BDF8; --nextech-green:#10B981; --nextech-grey:#6B7280; --nextech-light:#F3F4F6; }
+.nextech-heading { font-family:Montserrat,Inter,ui-sans-serif,system-ui,sans-serif; }
+.nextech-logo-orbit { position:relative; display:grid; place-items:center; }
+.nextech-logo-orbit::before { content:""; position:absolute; inset:-8px; border:2px solid rgba(37,99,235,.18); border-top-color:var(--nextech-blue); border-right-color:var(--nextech-sky); border-radius:9999px; animation:nextech-orbit 1.35s linear infinite; }
+.nextech-logo-pulse { animation:nextech-logo-pulse 1.8s ease-in-out infinite; }
+.nextech-modal-enter { animation:nextech-modal-in .28s cubic-bezier(.2,.8,.2,1) both; }
+.nextech-backdrop-enter { animation:nextech-backdrop-in .2s ease-out both; }
+.nextech-status-icon { animation:nextech-status-pop .42s cubic-bezier(.2,1.5,.4,1) both; }
+@keyframes nextech-orbit { to { transform:rotate(360deg); } }
+@keyframes nextech-logo-pulse { 0%,100% { transform:scale(.96); opacity:.88; } 50% { transform:scale(1.04); opacity:1; } }
+@keyframes nextech-modal-in { from { opacity:0; transform:translateY(14px) scale(.97); } to { opacity:1; transform:translateY(0) scale(1); } }
+@keyframes nextech-backdrop-in { from { opacity:0; } to { opacity:1; } }
+@keyframes nextech-status-pop { from { opacity:0; transform:scale(.55) rotate(-12deg); } to { opacity:1; transform:scale(1) rotate(0); } }
+@media (prefers-reduced-motion:reduce) { .nextech-logo-orbit::before,.nextech-logo-pulse,.nextech-modal-enter,.nextech-backdrop-enter,.nextech-status-icon { animation:none!important; } }
