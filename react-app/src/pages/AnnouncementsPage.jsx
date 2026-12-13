@@ -75,6 +75,7 @@ export default function AnnouncementsPage() {
         pinned: form.pinned, expiresAt: form.expiresAt || null,
         channels: { email: form.email, sms: form.sms },
         smsText: form.sms ? form.smsText.trim() : '',
+        deferSend: attachments.length > 0,
       });
       if (attachments.length) {
         for (const file of attachments) await apiUpload('/announcements/' + result.id + '/attachments', file, { name: file.name });
@@ -136,7 +137,7 @@ export default function AnnouncementsPage() {
         {loading ? <Panel>Loading announcements…</Panel> : rows.length ? <div className="space-y-3">
           {rows.map((item) => <Panel key={item.id}>
             <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-bold">{item.title}</h3><p className="mt-1 text-xs text-slate-500">{item.audienceLabel}{item.className ? ' · ' + item.className : item.level ? ' · ' + item.level : ''} · {item.createdByName} · {item.createdAt ? new Date(item.createdAt).toLocaleString() : ''}</p></div><div className="flex gap-2">{item.pinned && <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">Pinned</span>}{item.unread && <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">Unread</span>}</div></div>
-            <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-slate-700">{item.body}</p>
+            <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-slate-700">{item.body}</p>{!!item.attachments?.length && <div className="mt-3 flex flex-wrap gap-2">{item.attachments.map(file=><button key={file.id} type="button" onClick={async()=>{try{const blob=await apiBlob('/announcements/'+item.id+'/attachments/'+file.id);const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=file.filename;a.click();URL.revokeObjectURL(url)}catch(err){setError(err.message)}}} className={secondary}>{file.filename} · Download</button>)}</div>}
             {item.expiresAt && <p className="mt-2 text-xs text-slate-400">Expires {new Date(item.expiresAt).toLocaleDateString()}</p>}
             {isAdmin && <div className="mt-4 flex flex-wrap gap-2"><button className={secondary} onClick={() => openDelivery(item.id)}>Delivery details</button><button className={secondary} onClick={() => remove(item.id)}>Delete</button></div>}
           </Panel>)}
@@ -159,9 +160,14 @@ export default function AnnouncementsPage() {
             <div className="grid gap-3 sm:grid-cols-2"><label className="block text-sm font-medium">Hide after (optional)<input type="date" className={input} value={form.expiresAt} onChange={(e) => setForm((v) => ({ ...v, expiresAt: e.target.value }))} /></label><label className="flex items-center gap-2 self-end pb-3 text-sm"><input type="checkbox" checked={form.pinned} onChange={(e) => setForm((v) => ({ ...v, pinned: e.target.checked }))} /> Pin announcement</label></div>
             <div className="rounded-xl border border-slate-200 p-3">
               <p className="text-sm font-semibold">Additional delivery channels</p>
-              <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={form.email} onChange={(e) => setForm((v) => ({ ...v, email: e.target.checked, sms: selectedParentAudience ? v.sms : false }))} /> Send by email {channels?.email?.configured ? <span className="text-emerald-700">(provider ready)</span> : <span className="text-slate-400">(not configured)</span>}</label>
-              {selectedParentAudience && <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={form.sms} onChange={(e) => setForm((v) => ({ ...v, sms: e.target.checked }))} /> Send by SMS {channels?.sms?.configured ? <span className="text-emerald-700">(TextFlow ready)</span> : <span className="text-slate-400">(not configured)</span>}</label>}
-              {form.sms && <label className="mt-3 block text-sm font-medium">SMS text<textarea className={input} required maxLength={459} rows={3} value={form.smsText} onChange={(e) => setForm((v) => ({ ...v, smsText: e.target.value }))} /><span className="mt-1 block text-xs text-slate-500">{form.smsText.length} characters · SMS feature subscription and wallet are checked by the backend.</span></label>}
+              <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={form.email} onChange={(e) => setForm((v) => ({ ...v, email: e.target.checked }))} /> Send by email</label>
+              {selectedParentAudience && <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={form.sms} onChange={(e) => setForm((v) => ({ ...v, sms: e.target.checked }))} /> Send by SMS</label>}
+              {form.sms && <label className="mt-3 block text-sm font-medium">SMS text<textarea className={input} required maxLength={480} rows={3} value={form.smsText} onChange={(e) => setForm((v) => ({ ...v, smsText: e.target.value }))} /><span className="mt-1 block text-xs text-slate-500">{form.smsText.length}/480 characters. The backend checks your SMS subscription and provider wallet.</span></label>}
+            </div>
+            <label className="block text-sm font-medium">Attachments (up to 3 PDFs or images, 4 MB each)
+              <input className={input} type="file" multiple accept="application/pdf,image/png,image/jpeg,image/gif,image/webp" onChange={e => { const files=Array.from(e.target.files||[]); if(files.length>3){setError('Choose no more than 3 files.');return;} const invalid=files.find(file=>file.size>4*1024*1024||!['application/pdf','image/png','image/jpeg','image/gif','image/webp'].includes(file.type)); if(invalid){setError('Each attachment must be a PDF or image no larger than 4 MB.');return;} setError('');setAttachments(files); }} />
+            </label>
+            {!!attachments.length && <p className="text-xs text-slate-500">{attachments.map(file=>file.name).join(' · ')}. Delivery starts after upload.</p>}
             </div>
             <button className={primary} disabled={saving}>{saving ? 'Publishing…' : 'Publish announcement'}</button>
           </form>
