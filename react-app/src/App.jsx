@@ -24,6 +24,7 @@ import PlatformOperationsPage from './pages/PlatformOperationsPage.jsx';
 import FeatureSubscriptionsPage from './pages/FeatureSubscriptionsPage.jsx';
 import SchoolRegistrationPage from './pages/SchoolRegistrationPage.jsx';
 import OverviewPage from './pages/OverviewPage.jsx';
+import LandingPage from './pages/LandingPage.jsx';
 
 export default function App() {
   return (
