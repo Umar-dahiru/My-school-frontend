@@ -16,6 +16,7 @@ import AnnouncementsPage from './pages/AnnouncementsPage.jsx';
 import SchoolSettingsPage from './pages/SchoolSettingsPage.jsx';
 import SmsPage from './pages/SmsPage.jsx';
 import ActivityPage from './pages/ActivityPage.jsx';
+import AdministratorsPage from './pages/AdministratorsPage.jsx';
 import PlatformLogin from './pages/PlatformLogin.jsx';
 import PlatformDashboard from './pages/PlatformDashboard.jsx';
 
@@ -39,6 +40,7 @@ export default function App() {
       <Route path="/settings" element={<SchoolSettingsPage />} />
       <Route path="/sms" element={<SmsPage />} />
       <Route path="/activity" element={<ActivityPage />} />
+      <Route path="/administrators" element={<AdministratorsPage />} />
       <Route path="/platform/login" element={<PlatformLogin />} />
       <Route path="/platform" element={<PlatformDashboard />} />
       <Route path="*" element={<Navigate to="/login" replace />} />
