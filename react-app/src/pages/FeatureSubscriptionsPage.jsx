@@ -8,7 +8,7 @@ const secondary='rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm
 const cash=(amount,currency='NGN')=>new Intl.NumberFormat('en-NG',{style:'currency',currency,maximumFractionDigits:2}).format(Number(amount||0));
 const today=()=>new Date().toISOString().slice(0,10);
 export default function FeatureSubscriptionsPage(){
- const navigate=useNavigate(),user=savedUser();
+ const navigate=useNavigate(),user=useMemo(()=>savedUser(),[]);
  const [settings,setSettings]=useState({academicYear:'',currentTerm:'First Term'}),[catalog,setCatalog]=useState([]),[subscriptions,setSubscriptions]=useState([]),[orders,setOrders]=useState([]),[currentOrder,setCurrentOrder]=useState(null),[events,setEvents]=useState([]);
  const [selected,setSelected]=useState([]),[payment,setPayment]=useState({paymentReference:'',amountPaid:'',paymentEvidenceUrl:''}),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [year,setYear]=useState(''),[term,setTerm]=useState('First Term');
