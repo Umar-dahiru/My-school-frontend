@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Login from './pages/Login.jsx';
+import ForgotSchoolPassword from './pages/ForgotSchoolPassword.jsx';
 import AdminDashboard from './pages/AdminDashboard.jsx';
 import StudentsPage from './pages/StudentsPage.jsx';
 import ClassesPage from './pages/ClassesPage.jsx';
@@ -33,6 +34,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/forgot-password" element={<ForgotSchoolPassword />} />
       <Route path="/reset-password" element={<SchoolPasswordReset />} />
       <Route path="/register-school" element={<SchoolRegistrationPage />} />
       <Route path="/subscriptions" element={<FeatureSubscriptionsPage />} />
