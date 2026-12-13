@@ -155,7 +155,6 @@ export default function AnnouncementsPage() {
             <label className="block text-sm font-medium">Audience<select className={input} value={form.audience} onChange={(e) => setForm((v) => ({ ...v, audience: e.target.value, sms: e.target.value.startsWith('parents_') ? v.sms : false }))} >{AUDIENCES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
             {form.audience === 'parents_level' && <label className="block text-sm font-medium">Education level<select className={input} value={form.level} onChange={(e) => setForm((v) => ({ ...v, level: e.target.value }))}>{LEVELS.map((level) => <option key={level}>{level}</option>)}</select></label>}
             {form.audience === 'parents_class' && <label className="block text-sm font-medium">Class<select className={input} required value={form.classId} onChange={(e) => setForm((v) => ({ ...v, classId: e.target.value }))}><option value="">Choose class</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
-            {preview && <p className="rounded-xl bg-blue-50 px-3 py-2 text-sm text-blue-800">Audience preview: {preview.people} people · {preview.withEmail} email addresses{preview.withPhone != null ? ' · ' + preview.withPhone + ' mobile numbers' : ''}</p>}
             <label className="block text-sm font-medium">Message<textarea className={input + ' min-h-36'} required maxLength={5000} value={form.body} onChange={(e) => setForm((v) => ({ ...v, body: e.target.value }))} /></label>
             <div className="grid gap-3 sm:grid-cols-2"><label className="block text-sm font-medium">Hide after (optional)<input type="date" className={input} value={form.expiresAt} onChange={(e) => setForm((v) => ({ ...v, expiresAt: e.target.value }))} /></label><label className="flex items-center gap-2 self-end pb-3 text-sm"><input type="checkbox" checked={form.pinned} onChange={(e) => setForm((v) => ({ ...v, pinned: e.target.checked }))} /> Pin announcement</label></div>
             <div className="rounded-xl border border-slate-200 p-3">
@@ -168,7 +167,6 @@ export default function AnnouncementsPage() {
               <input className={input} type="file" multiple accept="application/pdf,image/png,image/jpeg,image/gif,image/webp" onChange={e => { const files=Array.from(e.target.files||[]); if(files.length>3){setError('Choose no more than 3 files.');return;} const invalid=files.find(file=>file.size>4*1024*1024||!['application/pdf','image/png','image/jpeg','image/gif','image/webp'].includes(file.type)); if(invalid){setError('Each attachment must be a PDF or image no larger than 4 MB.');return;} setError('');setAttachments(files); }} />
             </label>
             {!!attachments.length && <p className="text-xs text-slate-500">{attachments.map(file=>file.name).join(' · ')}. Delivery starts after upload.</p>}
-            </div>
             <button className={primary} disabled={saving}>{saving ? 'Publishing…' : 'Publish announcement'}</button>
           </form>
         </Panel>
