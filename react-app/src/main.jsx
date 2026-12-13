@@ -9,6 +9,7 @@ import { initializeLanguage, setLanguage, startDomTranslation } from '../../../j
 const currentUser = savedUser();
 if (currentUser?.preferredLanguage) setLanguage(currentUser.preferredLanguage);
 else initializeLanguage();
+if (typeof document !== 'undefined') document.documentElement.dataset.theme = localStorage.getItem('ss_theme') === 'dark' ? 'dark' : 'light';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
