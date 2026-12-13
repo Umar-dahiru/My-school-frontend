@@ -3,6 +3,12 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import './index.css';
+import { savedUser } from '../../../js/api.js';
+import { initializeLanguage, setLanguage, startDomTranslation } from '../../../js/i18n.js';
+
+const currentUser = savedUser();
+if (currentUser?.preferredLanguage) setLanguage(currentUser.preferredLanguage);
+else initializeLanguage();
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
@@ -11,3 +17,6 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </React.StrictMode>,
 );
+
+// Reuse the existing English/Arabic translation catalogue and RTL direction rules.
+startDomTranslation(document.body);
