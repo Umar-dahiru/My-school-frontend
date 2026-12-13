@@ -49,7 +49,7 @@ export default function SchoolSettingsPage() {
     if (!token() || !user) { navigate('/login', { replace: true }); return; }
     if (user.role !== 'admin') { navigate('/dashboard', { replace: true }); return; }
     let active = true;
-    Promise.all([get('/settings'), get('/public/branding').catch(() => ({}))])
+    Promise.all([get('/settings'), get('/public/branding', { schoolCode: user.schoolCode }).catch(() => ({}))])
       .then(([data, brand]) => {
         if (!active) return;
         setSettings({ ...initial, ...data });
