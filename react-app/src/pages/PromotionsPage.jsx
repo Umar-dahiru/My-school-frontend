@@ -44,7 +44,8 @@ export default function PromotionsPage() {
       if (!live) return;
       setInfo(result);
       setSelected(Object.fromEntries(result.students.map(student => [student.id, student.recommendation === 'promote'])));
-      const defaultDestination = result.suggestedClass?.id || '';
+      const nextLevelClasses = classes.filter(item => item.level === result.exit.nextLevel && item.status === 'active');
+      const defaultDestination = nextLevelClasses.some(item => item.id === result.suggestedClass?.id) ? result.suggestedClass.id : '';
       setDestinations(Object.fromEntries(result.students.map(student => [student.id, defaultDestination])));
       setBulk('__keep');
     }).catch(e => live && setError(e.message || 'Unable to load promotion details.'))
@@ -79,9 +80,17 @@ export default function PromotionsPage() {
       return;
     }
     const repeating = info.students.length - selectedCount;
+    const toClassId = !info.exit.isExit
+      ? (info.suggestedClass?.id && activeSameLevel.some(item => item.id === info.suggestedClass.id) ? info.suggestedClass.id : activeSameLevel[0]?.id)
+      : null;
+    const targetName = activeSameLevel.find(item => item.id === toClassId)?.name;
+    if (!info.exit.isExit && !toClassId) {
+      setError('Choose an active destination class.');
+      return;
+    }
     const description = info.exit.isExit
       ? selectedIds.filter(id => destinations[id]).length + ' moving up, ' + selectedIds.filter(id => !destinations[id]).length + ' leaving school, ' + repeating + ' repeating'
-      : selectedCount + ' promoted, ' + repeating + ' repeating';
+      : selectedCount + ' promoted to ' + targetName + ', ' + repeating + ' repeating';
     const confirmed = window.confirm(`Confirm ${info.exit.isExit ? 'graduation' : 'promotion'} for ${info.class.name}: ${description}? This updates student class/status and records academic history.`);
     if (!confirmed) return;
     setBusy(true); setError(''); setNotice('');
@@ -94,19 +103,14 @@ export default function PromotionsPage() {
         });
         setNotice(`${result.moved} student(s) moved to the next level, ${result.left} graduated and left the school, ${repeating} recorded as repeating.`);
       } else {
-        const toClassId = info.suggestedClass?.id && activeSameLevel.some(item => item.id === info.suggestedClass.id)
-          ? info.suggestedClass.id
-          : activeSameLevel[0]?.id;
-        if (!toClassId) throw new Error('Choose an active destination class.');
-        const target = activeSameLevel.find(item => item.id === toClassId);
-        if (!window.confirm(`Move the selected students to ${target.name}? The remaining ${repeating} student(s) will repeat ${info.class.name}.`)) return;
         result = await post('/promotions/promote', { fromClassId: info.class.id, toClassId, studentIds: selectedIds });
-        setNotice(`${result.moved} student(s) promoted to ${target.name}; ${repeating} recorded as repeating.`);
+        setNotice(`${result.moved} student(s) promoted to ${targetName}; ${repeating} recorded as repeating.`);
       }
       const refreshed = await get(`/promotions/classes/${classId}`);
       setInfo(refreshed);
       setSelected(Object.fromEntries(refreshed.students.map(student => [student.id, student.recommendation === 'promote'])));
-      const defaultDestination = refreshed.suggestedClass?.id || '';
+      const nextLevelClasses = classes.filter(item => item.level === refreshed.exit.nextLevel && item.status === 'active');
+      const defaultDestination = nextLevelClasses.some(item => item.id === refreshed.suggestedClass?.id) ? refreshed.suggestedClass.id : '';
       setDestinations(Object.fromEntries(refreshed.students.map(student => [student.id, defaultDestination])));
     } catch (e) { setError(e.message || 'The promotion operation failed.'); }
     finally { setBusy(false); }
