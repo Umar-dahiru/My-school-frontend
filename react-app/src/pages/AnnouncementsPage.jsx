@@ -106,7 +106,7 @@ export default function AnnouncementsPage() {
 
   async function retryChannel(id, channel) {
     try {
-      const result = await post('/announcements/' + id + '/' + channel, {});
+      const result = channel === 'sms' ? await post('/announcements/' + id + '/sms', {}) : await post('/announcements/' + id + '/email', {});
       setNotice((result.queued ?? 0) + ' ' + channel + ' messages queued. Refresh delivery status shortly.');
       await openDelivery(id);
     } catch (err) { setError(err.message); }
