@@ -21,11 +21,15 @@ import AccountPage from './pages/AccountPage.jsx';
 import PlatformLogin from './pages/PlatformLogin.jsx';
 import PlatformDashboard from './pages/PlatformDashboard.jsx';
 import PlatformOperationsPage from './pages/PlatformOperationsPage.jsx';
+import FeatureSubscriptionsPage from './pages/FeatureSubscriptionsPage.jsx';
+import SchoolRegistrationPage from './pages/SchoolRegistrationPage.jsx';
 
 export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/register-school" element={<SchoolRegistrationPage />} />
+      <Route path="/subscriptions" element={<FeatureSubscriptionsPage />} />
       <Route path="/dashboard" element={<AdminDashboard />} />
       <Route path="/students" element={<StudentsPage />} />
       <Route path="/classes" element={<ClassesPage />} />
