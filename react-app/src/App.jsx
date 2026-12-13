@@ -20,6 +20,7 @@ import AdministratorsPage from './pages/AdministratorsPage.jsx';
 import AccountPage from './pages/AccountPage.jsx';
 import PlatformLogin from './pages/PlatformLogin.jsx';
 import PlatformPasswordReset from './pages/PlatformPasswordReset.jsx';
+import SchoolPasswordReset from './pages/SchoolPasswordReset.jsx';
 import PlatformDashboard from './pages/PlatformDashboard.jsx';
 import PlatformOperationsPage from './pages/PlatformOperationsPage.jsx';
 import FeatureSubscriptionsPage from './pages/FeatureSubscriptionsPage.jsx';
@@ -32,6 +33,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/reset-password" element={<SchoolPasswordReset />} />
       <Route path="/register-school" element={<SchoolRegistrationPage />} />
       <Route path="/subscriptions" element={<FeatureSubscriptionsPage />} />
       <Route path="/dashboard" element={<AdminDashboard />} />
