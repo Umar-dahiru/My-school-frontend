@@ -1,6 +1,7 @@
 import { useEffect,useMemo,useState } from 'react';
 import { Link,useNavigate } from 'react-router-dom';
 import { clearSession,savedUser,token,get,post,patch,setSession } from '../../../js/api.js';
+import { setLanguage } from '../../../js/i18n.js';
 
 const field='mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100';
 const button='rounded-xl px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50';
@@ -18,7 +19,7 @@ export default function AccountPage(){
  return()=>{active=false}},[navigate,initialUser]);
  function change(k,v){setProfile(s=>({...s,[k]:v}))}
  async function saveProfile(e){e.preventDefault();setSavingProfile(true);setError('');setNotice('');try{const r=await patch('/auth/profile',{name:profile.name,phone:profile.phone});const current=savedUser()||initialUser;const merged={...current,...r.user};setSession(token(),merged);setProfile(s=>({...s,name:r.user.name,phone:r.user.phone||''}));setNotice('Your account profile has been updated.')}catch(e){setError(e.message||'Could not update your profile.')}finally{setSavingProfile(false)}}
- async function saveLanguage(e){e.preventDefault();setSavingLanguage(true);setError('');setNotice('');try{await patch('/auth/language',{preferredLanguage:profile.preferredLanguage});const current=savedUser()||initialUser;setSession(token(),{...current,preferredLanguage:profile.preferredLanguage});setNotice('Language preference saved.')}catch(e){setError(e.message||'Could not save language preference.')}finally{setSavingLanguage(false)}}
+ async function saveLanguage(e){e.preventDefault();setSavingLanguage(true);setError('');setNotice('');try{await patch('/auth/language',{preferredLanguage:profile.preferredLanguage});const current=savedUser()||initialUser;setSession(token(),{...current,preferredLanguage:profile.preferredLanguage});setLanguage(profile.preferredLanguage);setNotice('Language preference saved.');window.location.reload()}catch(e){setError(e.message||'Could not save language preference.')}finally{setSavingLanguage(false)}}
  async function changePassword(e){e.preventDefault();setError('');setNotice('');if(password.newPassword!==password.confirmPassword){setError('The new password and confirmation do not match.');return}if(password.newPassword.length<8){setError('Use at least 8 characters for the new password.');return}setSavingPassword(true);try{await post('/auth/change-password',{currentPassword:password.currentPassword,newPassword:password.newPassword});setPassword({currentPassword:'',newPassword:'',confirmPassword:''});setNotice('Password changed successfully. Your current session remains active.')}catch(e){setError(e.message||'Could not change your password.')}finally{setSavingPassword(false)}}
  async function signOut(){try{await post('/auth/logout')}catch{}clearSession();navigate(initialUser?.isPlatformAdmin?'/platform/login':'/login',{replace:true})}
  if(!token()||!initialUser)return null;
