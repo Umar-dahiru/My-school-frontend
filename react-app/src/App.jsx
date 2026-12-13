@@ -12,6 +12,7 @@ import GradingSettingsPage from './pages/GradingSettingsPage.jsx';
 import ResultsReviewPage from './pages/ResultsReviewPage.jsx';
 import ReportsPage from './pages/ReportsPage.jsx';
 import PromotionsPage from './pages/PromotionsPage.jsx';
+import AnnouncementsPage from './pages/AnnouncementsPage.jsx';
 import PlatformLogin from './pages/PlatformLogin.jsx';
 import PlatformDashboard from './pages/PlatformDashboard.jsx';
 
@@ -31,6 +32,7 @@ export default function App() {
       <Route path="/results-review" element={<ResultsReviewPage />} />
       <Route path="/reports" element={<ReportsPage />} />
       <Route path="/promotions" element={<PromotionsPage />} />
+      <Route path="/announcements" element={<AnnouncementsPage />} />
       <Route path="/platform/login" element={<PlatformLogin />} />
       <Route path="/platform" element={<PlatformDashboard />} />
       <Route path="*" element={<Navigate to="/login" replace />} />
