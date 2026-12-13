@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { fetchSchoolBrand, signInToSchool } from '../services/schoolApi.js';
+import { fetchSchoolBrand, signInToSchool, requestSchoolPasswordReset } from '../services/schoolApi.js';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -10,6 +10,8 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [brandError, setBrandError] = useState('');
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetNotice, setResetNotice] = useState('');
 
   useEffect(() => {
     const code = form.schoolCode.trim();
@@ -29,6 +31,24 @@ export default function Login() {
 
   function update(event) {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
+  }
+
+  async function requestReset() {
+    setError('');
+    setResetNotice('');
+    if (!form.schoolCode.trim() || !form.email.trim()) {
+      setError('Enter your school code and registered email address first.');
+      return;
+    }
+    setResetBusy(true);
+    try {
+      const result = await requestSchoolPasswordReset(form.schoolCode, form.email);
+      setResetNotice(result.message || 'If an active school account matches those details, a reset link will be sent shortly.');
+    } catch (err) {
+      setError(err.message || 'Unable to request a password reset link.');
+    } finally {
+      setResetBusy(false);
+    }
   }
 
   async function submit(event) {
@@ -80,6 +100,12 @@ export default function Login() {
               </span>
             </label>
             {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-700">{error}</p>}
+            <div className="flex justify-end">
+              <button type="button" onClick={requestReset} disabled={resetBusy} className="text-sm font-semibold text-blue-700 hover:underline disabled:opacity-60">
+                {resetBusy ? 'Requesting reset link…' : 'Forgot your password?'}
+              </button>
+            </div>
+            {resetNotice && <p role="status" className="rounded-lg bg-blue-50 px-3 py-2.5 text-sm text-blue-800">{resetNotice}</p>}
             <button disabled={busy} className="w-full rounded-xl bg-nextech-600 px-4 py-3 font-semibold text-white shadow-sm transition hover:bg-nextech-700 disabled:cursor-wait disabled:opacity-60">
               {busy ? 'Signing in…' : 'Sign in securely'}
             </button>
