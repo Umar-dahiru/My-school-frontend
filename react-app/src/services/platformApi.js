@@ -56,3 +56,12 @@ export async function platformSignIn(email, password) {
   localStorage.setItem(USER_KEY, JSON.stringify(result.user));
   return result.user;
 }
+
+ 
+export async function requestPlatformPasswordReset(email) {
+  return platformRequest('/auth/forgot-platform-password', { method: 'POST', body: { email: email.trim() } });
+}
+
+export async function resetPlatformPassword(token, newPassword) {
+  return platformRequest('/auth/reset-platform-password', { method: 'POST', body: { token, newPassword } });
+}
