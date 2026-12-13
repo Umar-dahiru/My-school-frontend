@@ -50,7 +50,11 @@ export default function AnnouncementsPage() {
   useEffect(() => {
     if (!token() || !user) { navigate('/login', { replace: true }); return; }
     let active = true;
-    get('/classes').catch(() => ({ data: [] })).then((classResult) => {\n      if (!active) return;\n      setClasses(classResult.data || classResult.classes || []);\n    });\n    return () => { active = false; };
+    get('/classes').catch(() => ({ data: [] })).then((classResult) => {
+      if (!active) return;
+      setClasses(classResult.data || classResult.classes || []);
+    });
+    return () => { active = false; };
   }, [navigate, user, isAdmin]);
 
   useEffect(() => { load(); }, [load]);
@@ -72,7 +76,12 @@ export default function AnnouncementsPage() {
         channels: { email: form.email, sms: form.sms },
         smsText: form.sms ? form.smsText.trim() : '',
       });
-      if (attachments.length) {\n        for (const file of attachments) await apiUpload('/announcements/' + result.id + '/attachments', file, { name: file.name });\n        if (form.email) await post('/announcements/' + result.id + '/email', {});\n        if (form.sms) await post('/announcements/' + result.id + '/sms', {});\n      }\n      const counts = result.recipients || {};
+      if (attachments.length) {
+        for (const file of attachments) await apiUpload('/announcements/' + result.id + '/attachments', file, { name: file.name });
+        if (form.email) await post('/announcements/' + result.id + '/email', {});
+        if (form.sms) await post('/announcements/' + result.id + '/sms', {});
+      }
+      const counts = result.recipients || {};
       setNotice('Announcement posted. ' + (counts.parents != null ? counts.parents + ' parent recipients.' : counts.staff + ' staff recipients.'));
       setForm({ title: '', body: '', audience: 'staff', level: 'Primary', classId: '', pinned: false, expiresAt: '', email: false, sms: false, smsText: '' });
       setAttachments([]); setPage(1);
@@ -84,7 +93,9 @@ export default function AnnouncementsPage() {
   const markRead = useCallback(async (items) => {
     const ids = items.filter((item) => item.unread).map((item) => item.id);
     if (ids.length) { try { await post('/announcements/read', { ids }); } catch {} }
-  }
+  }, []);
+
+  useEffect(() => { if (rows.length) markRead(rows); }, [rows, markRead]);
 
   async function openDelivery(id) {
     setError('');
