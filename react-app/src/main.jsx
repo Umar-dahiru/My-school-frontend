@@ -7,7 +7,7 @@ import { savedUser } from '../../js/api.js';
 import { initializeLanguage, setLanguage, startDomTranslation } from '../../js/i18n.js';
 
 const currentUser = savedUser();
-if (currentUser?.preferredLanguage) setLanguage(currentUser.preferredLanguage);
+if (['en', 'ar'].includes(currentUser?.preferredLanguage)) setLanguage(currentUser.preferredLanguage);
 else initializeLanguage();
 if (typeof document !== 'undefined') document.documentElement.dataset.theme = localStorage.getItem('ss_theme') === 'dark' ? 'dark' : 'light';
 
