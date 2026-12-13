@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { fetchSchoolBrand, signInToSchool } from '../services/schoolApi.js';
+import NextechSymbol from '../nextech-symbol.svg';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -54,7 +55,7 @@ export default function Login() {
       <div className="mx-auto flex min-h-[calc(100vh-5rem)] w-full max-w-md flex-col justify-center">
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60 sm:p-8">
           <div className="mb-8 text-center">
-            {brand.logo ? <img src={brand.logo} alt="" className="mx-auto mb-4 h-16 w-16 rounded-xl object-contain" /> : <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-nextech-600 text-2xl font-bold text-white">N</div>}
+            {brand.logo ? <img src={brand.logo} alt="" className="mx-auto mb-4 h-16 w-16 rounded-xl object-contain" /> : <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-[#0B2D6B] p-3"><img src={NextechSymbol} alt="NEXTECH" className="h-full w-full object-contain" /></div>}
             <p className="text-sm font-semibold uppercase tracking-[0.18em] text-nextech-600">Nextech SMS</p>
             <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">{brand.schoolName || brand.shortName}</h1>
             <p className="mt-2 text-sm text-slate-500">Sign in to your school workspace</p>
@@ -80,10 +81,11 @@ export default function Login() {
             <div className="flex justify-end">
               <Link to="/forgot-password" className="text-sm font-semibold text-blue-700 hover:text-blue-900 hover:underline">Forgot your password?</Link>
             </div>
-            <button disabled={busy} className="w-full rounded-xl bg-nextech-600 px-4 py-3 font-semibold text-white shadow-sm transition hover:bg-nextech-700 disabled:cursor-wait disabled:opacity-60">{busy ? 'Signing in…' : 'Sign in securely'}</button>
+            <button disabled={busy} className="w-full rounded-xl bg-nextech-600 px-4 py-3 font-semibold text-white shadow-sm transition hover:bg-nextech-700 disabled:cursor-wait disabled:opacity-60">{busy ? <span className="inline-flex items-center justify-center gap-3"><span className="nextech-logo-orbit h-7 w-7"><img src={NextechSymbol} alt="" className="nextech-logo-pulse h-5 w-5 object-contain" /></span>Signing in securely…</span> : 'Sign in securely'}</button>
           </form>
           <p className="mt-6 text-center text-xs leading-5 text-slate-500">Use the school code and account details supplied by your school administrator.</p>
           <p className="mt-3 text-center text-sm text-slate-600">New school? <Link to="/register-school" className="font-semibold text-blue-700 hover:underline">Apply for registration</Link></p>
+          <div className="mt-5 border-t border-slate-100 pt-4 text-center"><p className="text-xs font-medium uppercase tracking-[.14em] text-slate-400">Are you a parent?</p><Link to="/parent/signup" className="mt-2 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-4 py-2 text-sm font-semibold text-[#0B2D6B] transition hover:border-blue-200 hover:bg-blue-100"><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M20 8v6m3-3h-6"/></svg>Open Parent Portal</Link></div>
         </section>
         <p className="mt-5 text-center text-xs text-slate-400">Nextech SMS · School management platform</p>
       </div>
