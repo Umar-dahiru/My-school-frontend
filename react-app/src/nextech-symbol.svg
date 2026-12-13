@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 96" role="img" aria-label="NEXTECH symbol">
+  <defs><linearGradient id="nextechBlue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38BDF8"/><stop offset=".48" stop-color="#2563EB"/><stop offset="1" stop-color="#0B2D6B"/></linearGradient></defs>
+  <path fill="url(#nextechBlue)" d="M8 82 25 25Q30 8 47 8h20q11 0 19 9l28 31 6-39 8-5v48q0 15-12 25-13 10-27-2L55 42 40 84q-5 12-17 12H8z"/>
+  <path fill="#0B2D6B" d="m25 25 30 17-15 42q-5 12-17 12H8z" opacity=".22"/>
+  <path fill="#fff" d="m55 42 22 25-16 17q-7 7-14 0L37 74z" opacity=".96"/>
+</svg>
