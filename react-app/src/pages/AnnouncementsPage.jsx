@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { clearSession, savedUser, token, get, post, del } from '../../../js/api.js';
+import { clearSession, savedUser, token, get, post, del, apiUpload, apiBlob } from '../../../js/api.js';
 
 const AUDIENCES = [
   ['staff', 'All staff'], ['teachers', 'Teachers only'], ['admins', 'Admins only'],
@@ -27,7 +27,7 @@ export default function AnnouncementsPage() {
   const isAdmin = user?.role === 'admin';
   const [rows, setRows] = useState([]);
   const [classes, setClasses] = useState([]);
-  const [channels, setChannels] = useState(null);
+  const [attachments, setAttachments] = useState([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -36,7 +36,7 @@ export default function AnnouncementsPage() {
   const [notice, setNotice] = useState('');
   const [delivery, setDelivery] = useState(null);
   const [form, setForm] = useState({ title: '', body: '', audience: 'staff', level: 'Primary', classId: '', pinned: false, expiresAt: '', email: false, sms: false, smsText: '' });
-  const [preview, setPreview] = useState(null);
+
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
@@ -50,15 +50,7 @@ export default function AnnouncementsPage() {
   useEffect(() => {
     if (!token() || !user) { navigate('/login', { replace: true }); return; }
     let active = true;
-    Promise.all([
-      get('/classes').catch(() => ({ data: [] })),
-      isAdmin ? get('/announcements/channels').catch(() => null) : Promise.resolve(null),
-    ]).then(([classResult, channelResult]) => {
-      if (!active) return;
-      setClasses(classResult.data || classResult.classes || []);
-      setChannels(channelResult);
-    });
-    return () => { active = false; };
+    get('/classes').catch(() => ({ data: [] })).then((classResult) => {\n      if (!active) return;\n      setClasses(classResult.data || classResult.classes || []);\n    });\n    return () => { active = false; };
   }, [navigate, user, isAdmin]);
 
   useEffect(() => { load(); }, [load]);
@@ -66,19 +58,6 @@ export default function AnnouncementsPage() {
   async function signOut() {
     try { await post('/auth/logout'); } catch {}
     clearSession(); navigate('/login', { replace: true });
-  }
-
-  async function updatePreview(next = form) {
-    setPreview(null);
-    if (!isAdmin || !['parents_level', 'parents_class'].includes(next.audience) && !next.audience) return;
-    try {
-      const result = await get('/announcements/preview', {
-        audience: next.audience,
-        ...(next.audience === 'parents_level' ? { level: next.level } : {}),
-        ...(next.audience === 'parents_class' ? { classId: next.classId } : {}),
-      });
-      setPreview(result);
-    } catch (err) { setError(err.message); }
   }
 
   async function submit(event) {
@@ -93,16 +72,16 @@ export default function AnnouncementsPage() {
         channels: { email: form.email, sms: form.sms },
         smsText: form.sms ? form.smsText.trim() : '',
       });
-      const counts = result.recipients || {};
+      if (attachments.length) {\n        for (const file of attachments) await apiUpload('/announcements/' + result.id + '/attachments', file, { name: file.name });\n        if (form.email) await post('/announcements/' + result.id + '/email', {});\n        if (form.sms) await post('/announcements/' + result.id + '/sms', {});\n      }\n      const counts = result.recipients || {};
       setNotice('Announcement posted. ' + (counts.parents != null ? counts.parents + ' parent recipients.' : counts.staff + ' staff recipients.'));
       setForm({ title: '', body: '', audience: 'staff', level: 'Primary', classId: '', pinned: false, expiresAt: '', email: false, sms: false, smsText: '' });
-      setPreview(null); setPage(1);
+      setAttachments([]); setPage(1);
       if (page !== 1) setPage(1); else await load();
     } catch (err) { setError(err.message || 'Could not post announcement.'); }
     finally { setSaving(false); }
   }
 
-  async function markRead(items) {
+  const markRead = useCallback(async (items) => {
     const ids = items.filter((item) => item.unread).map((item) => item.id);
     if (ids.length) { try { await post('/announcements/read', { ids }); } catch {} }
   }
@@ -117,14 +96,6 @@ export default function AnnouncementsPage() {
     try {
       const result = await post('/announcements/' + id + '/' + channel, {});
       setNotice((result.queued ?? 0) + ' ' + channel + ' messages queued. Refresh delivery status shortly.');
-      await openDelivery(id);
-    } catch (err) { setError(err.message); }
-  }
-
-  async function sendSelected(id) {
-    try {
-      const result = await post('/announcements/' + id + '/send', {});
-      setNotice('Delivery started: ' + Object.entries(result).map(([key, value]) => key + ' ' + value).join(', '));
       await openDelivery(id);
     } catch (err) { setError(err.message); }
   }
@@ -169,9 +140,9 @@ export default function AnnouncementsPage() {
           <p className="mt-1 text-sm text-slate-500">Select the audience and channels, then publish the message.</p>
           <form onSubmit={submit} className="mt-5 space-y-4">
             <label className="block text-sm font-medium">Title<input className={input} maxLength={150} required value={form.title} onChange={(e) => setForm((v) => ({ ...v, title: e.target.value }))} /></label>
-            <label className="block text-sm font-medium">Audience<select className={input} value={form.audience} onChange={(e) => { const next = { ...form, audience: e.target.value }; setForm(next); updatePreview(next); }} >{AUDIENCES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-            {form.audience === 'parents_level' && <label className="block text-sm font-medium">Education level<select className={input} value={form.level} onChange={(e) => { const next = { ...form, level: e.target.value }; setForm(next); updatePreview(next); }}>{LEVELS.map((level) => <option key={level}>{level}</option>)}</select></label>}
-            {form.audience === 'parents_class' && <label className="block text-sm font-medium">Class<select className={input} required value={form.classId} onChange={(e) => { const next = { ...form, classId: e.target.value }; setForm(next); updatePreview(next); }}><option value="">Choose class</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
+            <label className="block text-sm font-medium">Audience<select className={input} value={form.audience} onChange={(e) => setForm((v) => ({ ...v, audience: e.target.value, sms: e.target.value.startsWith('parents_') ? v.sms : false }))} >{AUDIENCES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+            {form.audience === 'parents_level' && <label className="block text-sm font-medium">Education level<select className={input} value={form.level} onChange={(e) => setForm((v) => ({ ...v, level: e.target.value }))}>{LEVELS.map((level) => <option key={level}>{level}</option>)}</select></label>}
+            {form.audience === 'parents_class' && <label className="block text-sm font-medium">Class<select className={input} required value={form.classId} onChange={(e) => setForm((v) => ({ ...v, classId: e.target.value }))}><option value="">Choose class</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
             {preview && <p className="rounded-xl bg-blue-50 px-3 py-2 text-sm text-blue-800">Audience preview: {preview.people} people · {preview.withEmail} email addresses{preview.withPhone != null ? ' · ' + preview.withPhone + ' mobile numbers' : ''}</p>}
             <label className="block text-sm font-medium">Message<textarea className={input + ' min-h-36'} required maxLength={5000} value={form.body} onChange={(e) => setForm((v) => ({ ...v, body: e.target.value }))} /></label>
             <div className="grid gap-3 sm:grid-cols-2"><label className="block text-sm font-medium">Hide after (optional)<input type="date" className={input} value={form.expiresAt} onChange={(e) => setForm((v) => ({ ...v, expiresAt: e.target.value }))} /></label><label className="flex items-center gap-2 self-end pb-3 text-sm"><input type="checkbox" checked={form.pinned} onChange={(e) => setForm((v) => ({ ...v, pinned: e.target.checked }))} /> Pin announcement</label></div>
@@ -191,7 +162,7 @@ export default function AnnouncementsPage() {
       <div className="my-6 w-full max-w-4xl rounded-2xl bg-white p-5 shadow-xl sm:p-7">
         <div className="flex items-start justify-between gap-3"><div><h2 className="text-xl font-bold">{delivery.announcement.title}</h2><p className="mt-1 text-sm text-slate-500">{delivery.summary.parents} recipients · {delivery.kind}</p></div><button className={secondary} onClick={() => setDelivery(null)}>Close</button></div>
         <div className="mt-5 grid gap-3 sm:grid-cols-3"><Panel><p className="text-xs text-slate-500">Email sent</p><p className="text-2xl font-bold">{delivery.summary.sent}</p><p className="text-xs text-slate-500">{delivery.summary.failed} failed · {delivery.summary.pending} waiting</p></Panel><Panel><p className="text-xs text-slate-500">SMS sent</p><p className="text-2xl font-bold">{delivery.summary.sms.sent}</p><p className="text-xs text-slate-500">{delivery.summary.sms.failed} failed · {delivery.summary.sms.pending} waiting</p></Panel><Panel><p className="text-xs text-slate-500">No contact details</p><p className="text-2xl font-bold">{delivery.summary.withoutEmail + delivery.summary.withoutPhone}</p><p className="text-xs text-slate-500">Missing email and/or phone</p></Panel></div>
-        <div className="mt-4 flex flex-wrap gap-2"><button className={secondary} onClick={() => sendSelected(delivery.announcement.id)}>Start selected delivery</button>{delivery.emailConfigured && <button className={secondary} onClick={() => retryChannel(delivery.announcement.id, 'email')}>Retry email</button>}{delivery.smsConfigured && delivery.kind === 'parents' && <button className={secondary} onClick={() => retryChannel(delivery.announcement.id, 'sms')}>Retry SMS</button>}<button className={secondary} onClick={() => openDelivery(delivery.announcement.id)}>Refresh status</button></div>
+        <div className="mt-4 flex flex-wrap gap-2">{delivery.emailConfigured && <button className={secondary} onClick={() => retryChannel(delivery.announcement.id, 'email')}>Retry email</button>}{delivery.smsConfigured && delivery.kind === 'parents' && <button className={secondary} onClick={() => retryChannel(delivery.announcement.id, 'sms')}>Retry SMS</button>}<button className={secondary} onClick={() => openDelivery(delivery.announcement.id)}>Refresh status</button></div>
         <div className="mt-5 overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead><tr className="border-b text-xs text-slate-500"><th className="p-2">Recipient</th><th className="p-2">Email</th><th className="p-2">SMS</th></tr></thead><tbody>{delivery.parents.map((person, index) => <tr key={person.email || person.sms || index} className="border-b border-slate-100"><td className="p-2"><p className="font-medium">{person.guardianName || person.name || 'Recipient'}</p><p className="text-xs text-slate-500">{(person.students || []).join(', ')}</p></td><td className="p-2"><Status value={person.emailStatus} /></td><td className="p-2"><Status value={person.smsStatus} /></td></tr>)}</tbody></table></div>
       </div>
     </div>}
