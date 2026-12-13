@@ -124,6 +124,23 @@ export default function AnnouncementsPage() {
     } catch (err) { setError(err.message); }
   }
 
+  async function sendSelected(id) {
+    try { const result = await post('/announcements/' + id + '/send', {}); setNotice('Delivery queued: ' + Object.entries(result).map(([key,value]) => key + ' ' + value).join(', ')); await openDelivery(id); }
+    catch (err) { setError(err.message); }
+  }
+
+  async function loadSmsFallback(id) {
+    try { const result = await get('/announcements/' + id + '/sms-fallback'); setFallback({ id, ...result }); }
+    catch (err) { setError(err.message); }
+  }
+
+  async function sendSmsFallback() {
+    if (!fallback) return;
+    if (!window.confirm('Send SMS to ' + fallback.recipients + ' parent(s)? Estimated cost: ₦' + Number(fallback.estimate || 0).toLocaleString('en-NG') + '. This may charge the TextFlow wallet.')) return;
+    try { const result = await post('/announcements/' + fallback.id + '/sms-fallback', { text: fallback.text }); setNotice((result.queued || 0) + ' fallback SMS message(s) queued.'); setFallback(null); await openDelivery(fallback.id); }
+    catch (err) { setError(err.message); }
+  }
+
   async function remove(id) {
     if (!window.confirm('Delete this announcement?')) return;
     try { await del('/announcements/' + id); setNotice('Announcement deleted.'); await load(); }
@@ -186,11 +203,12 @@ export default function AnnouncementsPage() {
       </div>}
     </section>
 
+    {fallback && <div className="fixed inset-0 z-40 overflow-y-auto bg-slate-950/40 p-4" role="dialog" aria-modal="true" aria-label="SMS fallback preview"><section className="mx-auto mt-10 max-w-xl space-y-3 rounded-2xl bg-white p-5 shadow-xl"><div className="flex items-center justify-between"><h2 className="font-bold">SMS fallback preview</h2><button className={secondary} onClick={()=>setFallback(null)}>Close</button></div><p className="text-sm text-slate-600">Recipients without an email address or whose email delivery failed: <strong>{fallback.recipients}</strong></p><div className="grid grid-cols-2 gap-2 text-xs text-slate-500"><span>No email: {fallback.noEmail}</span><span>Failed email: {fallback.failedEmail}</span><span>No phone: {fallback.noPhone}</span><span>Already texted: {fallback.alreadyTexted}</span></div><div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">SMS text · {fallback.pages} page(s)</p><p className="mt-2 whitespace-pre-wrap text-sm">{fallback.text}</p></div><p className="text-sm">Estimated cost: <strong>₦{Number(fallback.estimate||0).toLocaleString('en-NG')}</strong></p>{fallback.walletShort===true&&<p className="text-sm text-red-700">The provider wallet appears to be below the estimated cost.</p>}{fallback.configured&&fallback.recipients>0&&<button className={primary} onClick={sendSmsFallback}>Send fallback SMS</button>}</section></div>}
     {delivery && <div className="fixed inset-0 z-30 flex items-start justify-center overflow-y-auto bg-slate-950/50 p-3 sm:p-8" role="dialog" aria-modal="true" aria-label="Announcement delivery details">
       <div className="my-6 w-full max-w-4xl rounded-2xl bg-white p-5 shadow-xl sm:p-7">
         <div className="flex items-start justify-between gap-3"><div><h2 className="text-xl font-bold">{delivery.announcement.title}</h2><p className="mt-1 text-sm text-slate-500">{delivery.summary.parents} recipients · {delivery.kind}</p></div><button className={secondary} onClick={() => setDelivery(null)}>Close</button></div>
         <div className="mt-5 grid gap-3 sm:grid-cols-3"><Panel><p className="text-xs text-slate-500">Email sent</p><p className="text-2xl font-bold">{delivery.summary.sent}</p><p className="text-xs text-slate-500">{delivery.summary.failed} failed · {delivery.summary.pending} waiting</p></Panel><Panel><p className="text-xs text-slate-500">SMS sent</p><p className="text-2xl font-bold">{delivery.summary.sms.sent}</p><p className="text-xs text-slate-500">{delivery.summary.sms.failed} failed · {delivery.summary.sms.pending} waiting</p></Panel><Panel><p className="text-xs text-slate-500">No contact details</p><p className="text-2xl font-bold">{delivery.summary.withoutEmail + delivery.summary.withoutPhone}</p><p className="text-xs text-slate-500">Missing email and/or phone</p></Panel></div>
-        <div className="mt-4 flex flex-wrap gap-2">{delivery.emailConfigured && <button className={secondary} onClick={() => retryChannel(delivery.announcement.id, 'email')}>Retry email</button>}{delivery.smsConfigured && delivery.kind === 'parents' && <button className={secondary} onClick={() => retryChannel(delivery.announcement.id, 'sms')}>Retry SMS</button>}<button className={secondary} onClick={() => openDelivery(delivery.announcement.id)}>Refresh status</button></div>
+        <div className="mt-4 flex flex-wrap gap-2"><button className={secondary} onClick={() => sendSelected(delivery.announcement.id)}>Start selected delivery</button>{delivery.emailConfigured && <button className={secondary} onClick={() => retryChannel(delivery.announcement.id, 'email')}>Retry email</button>}{delivery.smsConfigured && delivery.kind === 'parents' && <button className={secondary} onClick={() => retryChannel(delivery.announcement.id, 'sms')}>Retry SMS</button>}<button className={secondary} onClick={() => openDelivery(delivery.announcement.id)}>Refresh status</button>{delivery.kind === 'parents' && <button className={secondary} onClick={() => loadSmsFallback(delivery.announcement.id)}>Preview SMS fallback</button>}{delivery.kind === 'parents' && <button className={secondary} onClick={async()=>{try{const r=await get('/announcements/'+delivery.announcement.id+'/sms-status');setNotice(r.batches.map(x=>x.ref+': '+x.status).join(' · ')||'No provider batches available.')}catch(err){setError(err.message)}}}>Check SMS provider status</button>}</div>
         <div className="mt-5 overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead><tr className="border-b text-xs text-slate-500"><th className="p-2">Recipient</th><th className="p-2">Email</th><th className="p-2">SMS</th></tr></thead><tbody>{delivery.parents.map((person, index) => <tr key={person.email || person.sms || index} className="border-b border-slate-100"><td className="p-2"><p className="font-medium">{person.guardianName || person.name || 'Recipient'}</p><p className="text-xs text-slate-500">{(person.students || []).join(', ')}</p></td><td className="p-2"><Status value={person.emailStatus} /></td><td className="p-2"><div className="flex items-center gap-2"><Status value={person.smsStatus} />{delivery.kind === 'parents' && person.whatsapp && <a className="text-xs font-semibold text-emerald-700 underline" href={'https://wa.me/' + person.whatsapp + '?text=' + encodeURIComponent(delivery.announcement.title + '\n\n' + delivery.announcement.body)} target="_blank" rel="noreferrer">WhatsApp</a>}</div></td></tr>)}</tbody></table></div>
       </div>
     </div>}
