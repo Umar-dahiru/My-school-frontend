@@ -126,6 +126,30 @@ export default function AdminDashboard() {
             <button onClick={signOut} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Sign out</button>
           </div>
         </div>
+        <nav aria-label="Mobile school navigation" className="flex gap-1 overflow-x-auto border-t border-slate-100 px-3 py-2 md:hidden">
+          <Link to="/dashboard" className="shrink-0 rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800">Dashboard</Link>
+          <Link to="/students" className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600">Students</Link>
+          <Link to="/classes" className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600">Classes</Link>
+          <Link to="/subjects" className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600">Subjects</Link>
+          <Link to="/attendance" className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600">Attendance</Link>
+          <Link to="/exam-papers" className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600">Exam papers</Link>
+          <Link to="/assessments" className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600">Assessments</Link>
+          <Link to="/reports" className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600">Reports</Link>
+          <Link to="/announcements" className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600">Announcements</Link>
+          <Link to="/activity" className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600">Activity</Link>
+          {isAdmin && <>
+            <Link to="/overview" className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600">Overview</Link>
+            <Link to="/teachers" className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600">Teachers</Link>
+            <Link to="/grading-settings" className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600">Grading</Link>
+            <Link to="/results-review" className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600">Results</Link>
+            <Link to="/promotions" className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600">Promotions</Link>
+            <Link to="/settings" className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600">Settings</Link>
+            <Link to="/sms" className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600">SMS</Link>
+            <Link to="/administrators" className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600">Admins</Link>
+            <Link to="/subscriptions" className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600">Subscriptions</Link>
+          </>}
+          <Link to="/account" className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600">My account</Link>
+        </nav>
       </header>
 
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
