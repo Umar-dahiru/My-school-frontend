@@ -28,11 +28,25 @@ import FeatureSubscriptionsPage from './pages/FeatureSubscriptionsPage.jsx';
 import SchoolRegistrationPage from './pages/SchoolRegistrationPage.jsx';
 import OverviewPage from './pages/OverviewPage.jsx';
 import LandingPage from './pages/LandingPage.jsx';
+import ParentLayout from './components/parent/ParentLayout.jsx';
+import ParentSignup from './pages/parent/ParentSignup.jsx';
+import ParentVerify from './pages/parent/ParentVerify.jsx';
+import ParentLinkSchool from './pages/parent/ParentLinkSchool.jsx';
+import ParentDashboard from './pages/parent/ParentDashboard.jsx';
+import ParentChat from './pages/parent/ParentChat.jsx';
 
 export default function App() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
+      <Route path="/parent" element={<ParentLayout />}>
+        <Route path="signup" element={<ParentSignup />} />
+        <Route path="verify" element={<ParentVerify />} />
+        <Route path="link" element={<ParentLinkSchool />} />
+        <Route path="dashboard" element={<ParentDashboard />} />
+        <Route path="chat" element={<ParentChat />} />
+        <Route index element={<Navigate to="dashboard" replace />} />
+      </Route>
       <Route path="/login" element={<Login />} />
       <Route path="/forgot-password" element={<ForgotSchoolPassword />} />
       <Route path="/reset-password" element={<SchoolPasswordReset />} />
