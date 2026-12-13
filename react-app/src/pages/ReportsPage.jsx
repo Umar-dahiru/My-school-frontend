@@ -11,7 +11,7 @@ function saveBlob(blob, name) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url; link.download = name; document.body.append(link); link.click(); link.remove();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function csvCell(value) { return '"' + String(value ?? '').replace(/"/g, '""') + '"'; }
@@ -33,6 +33,7 @@ export default function ReportsPage() {
   const [development, setDevelopment] = useState(null);
   const [developmentRecords, setDevelopmentRecords] = useState({});
   const [cumulative, setCumulative] = useState(null);
+  const [missingRows, setMissingRows] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -120,6 +121,22 @@ export default function ReportsPage() {
     });
   }
 
+  async function loadMissingReview() {
+    await runTask('missing', async () => {
+      if (!classId) throw new Error('Select a class first.');
+      const params = { year, term, ...(studentId ? { classId } : {}) };
+      const report = studentId
+        ? await get(`/reports/student/${studentId}`, params)
+        : await get(`/reports/class/${classId}`, params);
+      const rows = (studentId ? [report] : report.students || [])
+        .filter(row => Array.isArray(row.missing) && row.missing.length > 0);
+      setMissingRows(rows);
+      setNotice(rows.length
+        ? `Found ${rows.length} student record(s) with missing subject results.`
+        : 'No missing subject results were found for this selection.');
+    });
+  }
+
   async function loadCumulative() {
     await runTask('cumulative', async () => {
       if (!classId) throw new Error('Select a class first.');
@@ -132,7 +149,7 @@ export default function ReportsPage() {
     if (!cumulative) return;
     const subjects = cumulative.subjects || [];
     const rows = [
-      ['Admission No.', 'Student', ...subjects.flatMap(s => [s.name + ' First Term', s.name + ' Second Term', s.name + ' Third Term', s.name + ' Average']), 'Annual Total', 'Annual Average', 'Grade', 'Position', 'Status'],
+      ['Admission No.', 'Student', ...subjects.flatMap(s => [s.subject + ' First Term', s.subject + ' Second Term', s.subject + ' Third Term', s.subject + ' Average']), 'Annual Total', 'Annual Average', 'Grade', 'Position', 'Status'],
       ...(cumulative.students || []).map(row => [
         row.student.admissionNo, row.student.name,
         ...row.subjects.flatMap(s => [s.terms['First Term'], s.terms['Second Term'], s.terms['Third Term'], s.average]),
@@ -189,8 +206,8 @@ export default function ReportsPage() {
     <section className={panel}><h2 className="font-bold">Report selection</h2><div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <label className="text-sm font-medium">Academic year<input className={field} value={year} onChange={e => setYear(e.target.value)} /></label>
       <label className="text-sm font-medium">Term<select className={field} value={term} onChange={e => setTerm(e.target.value)}>{TERMS.map(t => <option key={t}>{t}</option>)}</select></label>
-      <label className="text-sm font-medium">Class<select className={field} value={classId} onChange={e => { setClassId(e.target.value); setCumulative(null); setPreviewUrl(''); }}><option value="">Select class</option>{classes.map(c => <option key={c.id} value={c.id}>{c.name} · {c.level}</option>)}</select></label>
-      <label className="text-sm font-medium">Student (optional)<select className={field} value={studentId} onChange={e => { setStudentId(e.target.value); setPreviewUrl(''); }}><option value="">Whole class</option>{students.map(s => <option key={s.id} value={s.id}>{s.name} · {s.admissionNo}</option>)}</select></label>
+      <label className="text-sm font-medium">Class<select className={field} value={classId} onChange={e => { setClassId(e.target.value); setCumulative(null); setMissingRows(null); setPreviewUrl(''); }}><option value="">Select class</option>{classes.map(c => <option key={c.id} value={c.id}>{c.name} · {c.level}</option>)}</select></label>
+      <label className="text-sm font-medium">Student (optional)<select className={field} value={studentId} onChange={e => { setStudentId(e.target.value); setMissingRows(null); setPreviewUrl(''); }}><option value="">Whole class</option>{students.map(s => <option key={s.id} value={s.id}>{s.name} · {s.admissionNo}</option>)}</select></label>
     </div>
     <div className="mt-4 flex flex-wrap gap-2">
       <button disabled={!classId || !!busy} onClick={preview} className="rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy === 'preview' ? 'Preparing…' : 'Preview PDF'}</button>
@@ -198,11 +215,14 @@ export default function ReportsPage() {
       <button disabled={!classId || !!busy} onClick={() => downloadZip(false)} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold disabled:opacity-50">Download class ZIP</button>
       {isAdmin && <button disabled={!!busy} onClick={() => downloadZip(true)} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold disabled:opacity-50">ZIP all classes</button>}
       <button disabled={!classId || !!busy} onClick={loadCumulative} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold disabled:opacity-50">Cumulative broadsheet</button>
+      <button disabled={!classId || !!busy} onClick={loadMissingReview} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold disabled:opacity-50">Check missing scores</button>
     </div>
-    {previewUrl && <div className="mt-5 overflow-hidden rounded-xl border border-slate-200"><div className="flex justify-between bg-slate-50 px-4 py-2 text-sm"><strong>Report PDF preview</strong><a className="font-semibold text-blue-700" href={previewUrl} target="_blank" rel="noreferrer">Open separately</a></div><iframe title="Report card PDF preview" src={previewUrl} className="h-[720px] w-full bg-white" /> </div>}
+    {previewUrl && <div className="mt-5 overflow-hidden rounded-xl border border-slate-200"><div className="flex justify-between bg-slate-50 px-4 py-2 text-sm"><strong>Report PDF preview</strong><div className="flex gap-3"><a className="font-semibold text-blue-700" href={previewUrl} target="_blank" rel="noreferrer">Open separately</a><button type="button" className="font-semibold text-blue-700" onClick={() => { const win = window.open(previewUrl, '_blank'); if (win) win.addEventListener('load', () => win.print(), { once: true }); }}>Print</button></div></div><iframe title="Report card PDF preview" src={previewUrl} className="h-[720px] w-full bg-white" /> </div>}
     </section>
 
-    {cumulative && <section className={panel + ' mt-6'}><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-bold">Cumulative broadsheet · {cumulative.class.name}</h2><p className="mt-1 text-sm text-slate-500">{year} · {cumulative.summary.complete} complete of {cumulative.summary.students} students</p></div><button onClick={downloadCumulativeCsv} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">Download CSV</button></div><div className="mt-4 overflow-x-auto"><table className="min-w-full text-left text-xs"><thead className="bg-slate-50"><tr><th className="p-2">Student</th>{cumulative.subjects.map(s => <th key={s.id} className="p-2">{s.name}<span className="block font-normal text-slate-500">T1 · T2 · T3 · Avg</span></th>)}<th className="p-2">Annual avg.</th><th className="p-2">Position</th><th className="p-2">Status</th></tr></thead><tbody className="divide-y divide-slate-100">{cumulative.students.map(row => <tr key={row.student.id}><td className="whitespace-nowrap p-2 font-semibold">{row.student.name}<span className="block font-normal text-slate-500">{row.student.admissionNo}</span></td>{row.subjects.map(s => <td key={s.subjectId} className="whitespace-nowrap p-2">{['First Term','Second Term','Third Term'].map(t => s.terms[t] ?? '—').join(' / ')} / {s.average ?? '—'}</td>)}<td className="p-2">{row.annualAverage ?? '—'}</td><td className="p-2">{row.position ? `${row.position}/${row.of}` : '—'}</td><td className="p-2">{row.complete ? 'Complete' : `${row.missingCount} missing`}</td></tr>)}</tbody></table></div><p className="mt-3 text-xs text-slate-500">Unapproved or missing scores remain blank; they are not calculated as zero.</p></section>}
+    {cumulative && <section className={panel + ' mt-6'}><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-bold">Cumulative broadsheet · {cumulative.class.name}</h2><p className="mt-1 text-sm text-slate-500">{year} · {cumulative.summary.complete} complete of {cumulative.summary.students} students</p></div><button onClick={downloadCumulativeCsv} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">Download CSV</button></div><div className="mt-4 overflow-x-auto"><table className="min-w-full text-left text-xs"><thead className="bg-slate-50"><tr><th className="p-2">Student</th>{cumulative.subjects.map(s => <th key={s.id} className="p-2">{s.subject}<span className="block font-normal text-slate-500">T1 · T2 · T3 · Avg</span></th>)}<th className="p-2">Annual avg.</th><th className="p-2">Position</th><th className="p-2">Status</th></tr></thead><tbody className="divide-y divide-slate-100">{cumulative.students.map(row => <tr key={row.student.id}><td className="whitespace-nowrap p-2 font-semibold">{row.student.name}<span className="block font-normal text-slate-500">{row.student.admissionNo}</span></td>{row.subjects.map(s => <td key={s.subjectId} className="whitespace-nowrap p-2">{['First Term','Second Term','Third Term'].map(t => s.terms[t] ?? '—').join(' / ')} / {s.average ?? '—'}</td>)}<td className="p-2">{row.annualAverage ?? '—'}</td><td className="p-2">{row.position ? `${row.position}/${row.of}` : '—'}</td><td className="p-2">{row.complete ? 'Complete' : `${row.missingCount} missing`}</td></tr>)}</tbody></table></div><p className="mt-3 text-xs text-slate-500">Unapproved or missing scores remain blank; they are not calculated as zero.</p></section>}
+
+    {missingRows && <section className={panel + ' mt-6'}><div className="flex items-center justify-between gap-3"><h2 className="font-bold">Missing score review</h2><span className="text-sm text-slate-500">{missingRows.length} student(s)</span></div>{missingRows.length ? <div className="mt-3 overflow-x-auto"><table className="min-w-full text-left text-sm"><thead><tr className="border-b border-slate-200"><th className="p-2">Student</th><th className="p-2">Admission number</th><th className="p-2">Missing subjects</th></tr></thead><tbody>{missingRows.map(row => <tr key={row.student.id} className="border-b border-slate-100"><td className="p-2 font-medium">{row.student.name}</td><td className="p-2">{row.student.admissionNo || '—'}</td><td className="p-2">{row.missing.join(', ')}</td></tr>)}</tbody></table></div> : <p className="mt-3 text-sm text-slate-600">All available student records have complete subject results for this selection.</p>}<p className="mt-3 text-xs text-slate-500">Missing or unapproved scores are reported as missing, never treated as zero.</p></section>}
 
     {classId && development && <section className={panel + ' mt-6'}><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-bold">Development assessment</h2><p className="mt-1 text-sm text-slate-500">{classes.find(c => c.id === classId)?.name} · {activeLevel} · {term} {year}</p></div><button disabled={!!busy} onClick={saveDevelopment} className="rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy === 'development' ? 'Saving…' : 'Save development assessments'}</button></div>
       <p className="mt-3 text-xs text-slate-500">Use the school's configured rating scale. Leave a rating blank when the student was not assessed.</p>
