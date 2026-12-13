@@ -1,0 +1,39 @@
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { linkedSchools, notificationTone, parentChildren, parentNotifications, parentProfile } from '../../data/parentMockData.js';
+import { ParentModal, ParentPageHeading, ParentPrimaryButton, ParentSecondaryButton } from '../../components/parent/ParentUi.jsx';
+
+function formatDate(value) { return new Intl.DateTimeFormat('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(value)); }
+
+export default function ParentDashboard() {
+  const navigate = useNavigate();
+  const [selectedSchool, setSelectedSchool] = useState('all');
+  const [showSchoolModal, setShowSchoolModal] = useState(false);
+  const [showChildren, setShowChildren] = useState(false);
+  const school = linkedSchools.find((item) => item.id === selectedSchool);
+  const notifications = useMemo(() => parentNotifications.filter((item) => selectedSchool === 'all' || item.schoolId === selectedSchool).sort((a,b) => new Date(b.date) - new Date(a.date)), [selectedSchool]);
+  const unreadCount = notifications.filter((item) => item.unread).length;
+  function openChat() {
+    if (selectedSchool === 'all') { setShowSchoolModal(true); return; }
+    navigate('/parent/chat', { state: { schoolId: selectedSchool } });
+  }
+  function selectSchoolForChat(id) { setShowSchoolModal(false); navigate('/parent/chat', { state: { schoolId: id } }); }
+  return <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><ParentPageHeading eyebrow="Your family, connected" title={'Welcome, ' + parentProfile.name.split(' ')[0]} description="Stay up to date with the schools your children attend." /><div className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-600 shadow-sm"><span className="font-bold text-slate-900">{unreadCount}</span> unread updates</div></div>
+    <section className="mb-7 rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-700 to-blue-600 p-5 text-white shadow-sm sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-sm font-medium text-blue-100">Your school view</p><h2 className="mt-1 text-xl font-bold">School switcher</h2><p className="mt-1 text-sm text-blue-100">Choose one school or see updates from all schools.</p></div><label className="w-full max-w-sm"><span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-blue-100">Viewing notifications from</span><select value={selectedSchool} onChange={(event) => setSelectedSchool(event.target.value)} className="w-full rounded-xl border border-white/30 bg-white px-3.5 py-3 text-sm font-semibold text-slate-900 outline-none focus:ring-4 focus:ring-blue-200"><option value="all">All Schools</option>{linkedSchools.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label></div>
+    </section>
+    <section>
+      <div className="mb-4 flex items-end justify-between gap-3"><div><h2 className="text-xl font-bold text-slate-950">Notifications</h2><p className="mt-1 text-sm text-slate-500">{selectedSchool === 'all' ? 'Updates from every linked school.' : 'Updates from ' + school?.name + '.'}</p></div><span className="text-xs font-medium text-slate-400">{notifications.length} updates</span></div>
+      {notifications.length ? <div className="space-y-3">{notifications.map((item) => { const tone = notificationTone[item.type]; const itemSchool = linkedSchools.find((entry) => entry.id === item.schoolId); return <article key={item.id} className={'rounded-2xl border border-slate-200 border-l-4 bg-white p-4 shadow-sm transition hover:shadow-md sm:p-5 ' + tone.border}>
+        <div className="flex items-start gap-3"><div className={'grid h-10 w-10 shrink-0 place-items-center rounded-xl text-sm font-bold ' + tone.icon}>{item.type === 'urgent' ? '!' : item.type === 'event' ? '★' : 'i'}</div><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="text-xs font-bold uppercase tracking-wide text-slate-500">{item.category}</span>{selectedSchool === 'all' && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">{itemSchool?.shortName}</span>}{item.unread && <span className="h-2 w-2 rounded-full bg-blue-600" title="Unread" />}</div><h3 className="mt-1 text-base font-bold text-slate-900">{item.title}</h3><p className="mt-1 text-sm leading-6 text-slate-600">{item.message}</p><p className="mt-3 text-xs text-slate-400">{formatDate(item.date)}</p></div></div>
+      </article>; })}</div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center"><div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-slate-100 text-slate-500">✓</div><h3 className="mt-3 font-bold text-slate-900">You’re all caught up</h3><p className="mt-1 text-sm text-slate-500">There are no notifications for this school yet.</p></div>}
+    </section>
+    <section className="mt-8 grid gap-3 sm:grid-cols-2">
+      <ParentSecondaryButton type="button" onClick={() => setShowChildren(true)} className="min-h-14 justify-start px-5"><span className="grid h-9 w-9 place-items-center rounded-lg bg-blue-50 text-blue-700">♧</span><span className="text-left"><span className="block">My Children</span><span className="mt-0.5 block text-xs font-normal text-slate-500">View linked student profiles</span></span></ParentSecondaryButton>
+      <ParentPrimaryButton type="button" onClick={openChat} className="min-h-14 justify-start px-5"><span className="grid h-9 w-9 place-items-center rounded-lg bg-white/15">✉</span><span className="text-left"><span className="block">Chat with Admin</span><span className="mt-0.5 block text-xs font-normal text-blue-100">Message a specific school</span></span></ParentPrimaryButton>
+    </section>
+    {showSchoolModal && <ParentModal title="Choose a school first" description="Your message will go directly to the administrator of the school you select." onClose={() => setShowSchoolModal(false)}><div className="space-y-2">{linkedSchools.map((item) => <button key={item.id} onClick={() => selectSchoolForChat(item.id)} className="flex w-full items-center justify-between rounded-xl border border-slate-200 px-4 py-3 text-left transition hover:border-blue-300 hover:bg-blue-50"><span><span className="block text-sm font-semibold text-slate-900">{item.name}</span><span className="mt-0.5 block text-xs text-slate-500">{item.adminName}</span></span><span className="text-blue-700">→</span></button>)}</div></ParentModal>}
+    {showChildren && <ParentModal title="My Children" description="Student profiles linked to your parent account." onClose={() => setShowChildren(false)}><div className="space-y-3">{parentChildren.map((child) => <div key={child.id} className="rounded-xl border border-slate-200 p-4"><p className="font-semibold text-slate-900">{child.name}</p><p className="mt-1 text-sm text-slate-600">{child.className} · {child.admissionNumber}</p><p className="mt-1 text-xs text-slate-500">{child.schoolName}</p></div>)}</div><ParentPrimaryButton className="mt-5 w-full" onClick={() => { setShowChildren(false); navigate('/parent/link'); }}>Link another school</ParentPrimaryButton></ParentModal>}
+  </main>;
+}
