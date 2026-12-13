@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import NextechSymbol from '../../nextech-symbol.svg';
 
 const navClass = ({ isActive }) => 'rounded-lg px-3 py-2 text-sm font-semibold transition ' + (isActive ? 'bg-blue-50 text-blue-800' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900');
 
@@ -10,8 +11,8 @@ export default function ParentLayout() {
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <Link to="/parent/dashboard" className="flex min-w-0 items-center gap-3" aria-label="Nextech SMS Parent Portal home">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-700 text-lg font-extrabold text-white shadow-sm">N</span>
-            <span className="min-w-0"><span className="block truncate text-sm font-extrabold tracking-tight text-slate-900">Nextech SMS</span><span className="block text-xs font-medium text-slate-500">Parent Portal</span></span>
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#0B2D6B] p-2 shadow-sm"><img src={NextechSymbol} alt="" className="h-full w-full object-contain"/></span>
+            <span className="min-w-0"><span className="nextech-heading block truncate text-sm font-extrabold tracking-tight text-[#0B2D6B]">NEXTECH SMS</span><span className="block text-xs font-medium text-slate-500">Parent Portal</span></span>
           </Link>
           {!onboarding && <nav aria-label="Parent navigation" className="flex items-center gap-1">
             <NavLink to="/parent/dashboard" className={navClass}>Home</NavLink>
