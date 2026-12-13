@@ -3,8 +3,8 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import './index.css';
-import { savedUser } from '../../../js/api.js';
-import { initializeLanguage, setLanguage, startDomTranslation } from '../../../js/i18n.js';
+import { savedUser } from '../../js/api.js';
+import { initializeLanguage, setLanguage, startDomTranslation } from '../../js/i18n.js';
 
 const currentUser = savedUser();
 if (currentUser?.preferredLanguage) setLanguage(currentUser.preferredLanguage);
