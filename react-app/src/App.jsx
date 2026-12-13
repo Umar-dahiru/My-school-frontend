@@ -13,6 +13,7 @@ import ResultsReviewPage from './pages/ResultsReviewPage.jsx';
 import ReportsPage from './pages/ReportsPage.jsx';
 import PromotionsPage from './pages/PromotionsPage.jsx';
 import AnnouncementsPage from './pages/AnnouncementsPage.jsx';
+import SchoolSettingsPage from './pages/SchoolSettingsPage.jsx';
 import PlatformLogin from './pages/PlatformLogin.jsx';
 import PlatformDashboard from './pages/PlatformDashboard.jsx';
 
@@ -33,6 +34,7 @@ export default function App() {
       <Route path="/reports" element={<ReportsPage />} />
       <Route path="/promotions" element={<PromotionsPage />} />
       <Route path="/announcements" element={<AnnouncementsPage />} />
+      <Route path="/settings" element={<SchoolSettingsPage />} />
       <Route path="/platform/login" element={<PlatformLogin />} />
       <Route path="/platform" element={<PlatformDashboard />} />
       <Route path="*" element={<Navigate to="/login" replace />} />
