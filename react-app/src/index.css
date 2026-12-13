@@ -18,3 +18,39 @@ button:focus-visible, input:focus-visible, a:focus-visible {
   outline: 3px solid #93c5fd;
   outline-offset: 2px;
 }
+
+
+/* Shared light/dark theme support for the React workspace. */
+html[data-theme="dark"] { color-scheme: dark; }
+html[data-theme="dark"] body { background: #0e1614; color: #e8efec; }
+html[data-theme="dark"] .bg-white { background-color: #16211e !important; }
+html[data-theme="dark"] .bg-slate-50 { background-color: #0e1614 !important; }
+html[data-theme="dark"] .bg-slate-100 { background-color: #1a2925 !important; }
+html[data-theme="dark"] .bg-slate-200 { background-color: #273733 !important; }
+html[data-theme="dark"] .text-slate-900,
+html[data-theme="dark"] .text-slate-800,
+html[data-theme="dark"] .text-slate-700 { color: #e8efec !important; }
+html[data-theme="dark"] .text-slate-600,
+html[data-theme="dark"] .text-slate-500 { color: #a9bab3 !important; }
+html[data-theme="dark"] .text-slate-400 { color: #879b93 !important; }
+html[data-theme="dark"] .border-slate-100,
+html[data-theme="dark"] .border-slate-200,
+html[data-theme="dark"] .border-slate-300 { border-color: #30433d !important; }
+html[data-theme="dark"] .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #30433d !important; }
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea { background-color: #101b17; color: #e8efec; border-color: #40534b; }
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder { color: #879b93; }
+html[data-theme="dark"] .bg-blue-50 { background-color: #172f45 !important; }
+html[data-theme="dark"] .text-blue-700,
+html[data-theme="dark"] .text-blue-800 { color: #93c5fd !important; }
+html[data-theme="dark"] .bg-emerald-50 { background-color: #123126 !important; }
+html[data-theme="dark"] .text-emerald-700,
+html[data-theme="dark"] .text-emerald-800 { color: #86efac !important; }
+html[data-theme="dark"] .bg-red-50 { background-color: #3a1c20 !important; }
+html[data-theme="dark"] .text-red-700 { color: #fca5a5 !important; }
+html[data-theme="dark"] .bg-amber-50 { background-color: #382d17 !important; }
+html[data-theme="dark"] .text-amber-800,
+html[data-theme="dark"] .text-amber-900 { color: #fcd34d !important; }
+html[data-theme="dark"] .shadow-sm { box-shadow: 0 1px 2px rgb(0 0 0 / 0.25); }
