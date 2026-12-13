@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiBlob, get, put, savedUser, token } from '../../../js/api.js';
+import ReportCardSettings from '../components/ReportCardSettings.jsx';
 
 const TERMS = ['First Term', 'Second Term', 'Third Term'];
 const LEVELS = ['Nursery', 'Primary', 'JSS', 'SSS'];
@@ -230,7 +231,7 @@ export default function ReportsPage() {
       {!students.length && <p className="mt-3 text-sm text-slate-500">No students are available for this class and period.</p>}
     </section>}
 
-    {isAdmin && reportSettings && <section className={panel + ' mt-6'}><details><summary className="cursor-pointer font-bold">Report-card header and term settings</summary><p className="mt-2 text-sm text-slate-500">These settings are saved through the existing report-settings API. Per-level fees, signatures and layout controls are being migrated separately.</p><div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="text-sm font-medium">Report title<input className={field} value={header.title || ''} onChange={e => setHeader(h => ({ ...h, title: e.target.value }))} /></label><label className="text-sm font-medium">School motto<input className={field} value={header.motto || ''} onChange={e => setHeader(h => ({ ...h, motto: e.target.value }))} /></label><label className="text-sm font-medium">Phone<input className={field} value={header.phone || ''} onChange={e => setHeader(h => ({ ...h, phone: e.target.value }))} /></label><label className="text-sm font-medium">Email<input className={field} value={header.email || ''} onChange={e => setHeader(h => ({ ...h, email: e.target.value }))} /></label><label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={!!header.showLogo} onChange={e => setHeader(h => ({ ...h, showLogo: e.target.checked }))} /> Show school logo</label></div><div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{[['termBegins','First day of term'],['schoolCloses','Closing date'],['nextTermBegins','Next term begins']].map(([key,label]) => <label key={key} className="text-sm font-medium">{label}<input type="date" className={field} value={period[key] || ''} onChange={e => setPeriod(p => ({ ...p, [key]: e.target.value }))} /></label>)}</div><label className="mt-3 block text-sm font-medium">Notice to parents<textarea className={field} rows="3" maxLength="600" value={period.notice || ''} onChange={e => setPeriod(p => ({ ...p, notice: e.target.value }))} /></label><button disabled={!!busy} onClick={saveGeneralSettings} className="mt-4 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy === 'report-settings' ? 'Saving…' : 'Save report settings'}</button></details></section>}
+    {isAdmin && <ReportCardSettings year={year} term={term} />}
 
     {loading && <p className="mt-5 text-sm text-slate-500">Loading reports…</p>}
     <p className="mt-8 text-center text-xs text-slate-400">Nextech SMS · Report cards use the backend's approval and historical-session rules.</p>
