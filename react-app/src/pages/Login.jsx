@@ -84,7 +84,7 @@ export default function Login() {
               {busy ? 'Signing in…' : 'Sign in securely'}
             </button>
           </form>
-          <p className="mt-6 text-center text-xs leading-5 text-slate-500">Use the school code and account details supplied by your school administrator.</p>
+          <p className="mt-6 text-center text-xs leading-5 text-slate-500">Use the school code and account details supplied by your school administrator.</p><p className="mt-3 text-center text-sm text-slate-600">New school? <Link to="/register-school" className="font-semibold text-blue-700 hover:underline">Apply for registration</Link></p>
         </section>
         <p className="mt-5 text-center text-xs text-slate-400">Nextech SMS · School management platform</p>
       </div>
