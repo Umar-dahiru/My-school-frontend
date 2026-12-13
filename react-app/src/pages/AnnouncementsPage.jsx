@@ -28,6 +28,9 @@ export default function AnnouncementsPage() {
   const [rows, setRows] = useState([]);
   const [classes, setClasses] = useState([]);
   const [attachments, setAttachments] = useState([]);
+  const [channels, setChannels] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const [fallback, setFallback] = useState(null);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -50,9 +53,10 @@ export default function AnnouncementsPage() {
   useEffect(() => {
     if (!token() || !user) { navigate('/login', { replace: true }); return; }
     let active = true;
-    get('/classes').catch(() => ({ data: [] })).then((classResult) => {
+    Promise.all([get('/classes').catch(() => ({ data: [] })), isAdmin ? get('/announcements/channels').catch(() => null) : Promise.resolve(null)]).then(([classResult, channelResult]) => {
       if (!active) return;
       setClasses(classResult.data || classResult.classes || []);
+      setChannels(channelResult);
     });
     return () => { active = false; };
   }, [navigate, user, isAdmin]);
@@ -62,6 +66,15 @@ export default function AnnouncementsPage() {
   async function signOut() {
     try { await post('/auth/logout'); } catch {}
     clearSession(); navigate('/login', { replace: true });
+  }
+
+  async function updatePreview(next = form) {
+    setPreview(null);
+    if (!isAdmin) return;
+    try {
+      const result = await get('/announcements/preview', { audience: next.audience, ...(next.audience === 'parents_level' ? { level: next.level } : {}), ...(next.audience === 'parents_class' ? { classId: next.classId } : {}) });
+      setPreview(result);
+    } catch (err) { setError(err.message); }
   }
 
   async function submit(event) {
@@ -79,8 +92,7 @@ export default function AnnouncementsPage() {
       });
       if (attachments.length) {
         for (const file of attachments) await apiUpload('/announcements/' + result.id + '/attachments', file, { name: file.name });
-        if (form.email) await post('/announcements/' + result.id + '/email', {});
-        if (form.sms) await post('/announcements/' + result.id + '/sms', {});
+        if (form.email || form.sms) await post('/announcements/' + result.id + '/send', {});
       }
       const counts = result.recipients || {};
       setNotice('Announcement posted. ' + (counts.parents != null ? counts.parents + ' parent recipients.' : counts.staff + ' staff recipients.'));
@@ -142,7 +154,6 @@ export default function AnnouncementsPage() {
             {isAdmin && <div className="mt-4 flex flex-wrap gap-2"><button className={secondary} onClick={() => openDelivery(item.id)}>Delivery details</button><button className={secondary} onClick={() => remove(item.id)}>Delete</button></div>}
           </Panel>)}
           <div className="flex items-center justify-between text-sm"><span className="text-slate-500">{total} announcements · Page {page} of {maxPages}</span><div className="flex gap-2"><button className={secondary} disabled={page <= 1} onClick={() => setPage((v) => v - 1)}>Previous</button><button className={secondary} disabled={page >= maxPages} onClick={() => setPage((v) => v + 1)}>Next</button></div></div>
-          {markRead(rows) && null}
         </div> : <Panel><p className="text-sm text-slate-500">No announcements yet.</p></Panel>}
       </div>
 
@@ -152,16 +163,17 @@ export default function AnnouncementsPage() {
           <p className="mt-1 text-sm text-slate-500">Select the audience and channels, then publish the message.</p>
           <form onSubmit={submit} className="mt-5 space-y-4">
             <label className="block text-sm font-medium">Title<input className={input} maxLength={150} required value={form.title} onChange={(e) => setForm((v) => ({ ...v, title: e.target.value }))} /></label>
-            <label className="block text-sm font-medium">Audience<select className={input} value={form.audience} onChange={(e) => setForm((v) => ({ ...v, audience: e.target.value, sms: e.target.value.startsWith('parents_') ? v.sms : false }))} >{AUDIENCES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-            {form.audience === 'parents_level' && <label className="block text-sm font-medium">Education level<select className={input} value={form.level} onChange={(e) => setForm((v) => ({ ...v, level: e.target.value }))}>{LEVELS.map((level) => <option key={level}>{level}</option>)}</select></label>}
-            {form.audience === 'parents_class' && <label className="block text-sm font-medium">Class<select className={input} required value={form.classId} onChange={(e) => setForm((v) => ({ ...v, classId: e.target.value }))}><option value="">Choose class</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
+            <label className="block text-sm font-medium">Audience<select className={input} value={form.audience} onChange={(e) => { const next = { ...form, audience: e.target.value, sms: e.target.value.startsWith('parents_') ? form.sms : false }; setForm(next); updatePreview(next); }} >{AUDIENCES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+            {form.audience === 'parents_level' && <label className="block text-sm font-medium">Education level<select className={input} value={form.level} onChange={(e) => { const next = { ...form, level: e.target.value }; setForm(next); updatePreview(next); }}>{LEVELS.map((level) => <option key={level}>{level}</option>)}</select></label>}
+            {form.audience === 'parents_class' && <label className="block text-sm font-medium">Class<select className={input} required value={form.classId} onChange={(e) => { const next = { ...form, classId: e.target.value }; setForm(next); updatePreview(next); }}><option value="">Choose class</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
+            {preview && <p className="rounded-xl bg-blue-50 px-3 py-2 text-sm text-blue-800">Audience preview: {preview.people} people · {preview.withEmail} email addresses{preview.withPhone != null ? ' · ' + preview.withPhone + ' mobile numbers' : ''}</p>}
             <label className="block text-sm font-medium">Message<textarea className={input + ' min-h-36'} required maxLength={5000} value={form.body} onChange={(e) => setForm((v) => ({ ...v, body: e.target.value }))} /></label>
             <div className="grid gap-3 sm:grid-cols-2"><label className="block text-sm font-medium">Hide after (optional)<input type="date" className={input} value={form.expiresAt} onChange={(e) => setForm((v) => ({ ...v, expiresAt: e.target.value }))} /></label><label className="flex items-center gap-2 self-end pb-3 text-sm"><input type="checkbox" checked={form.pinned} onChange={(e) => setForm((v) => ({ ...v, pinned: e.target.checked }))} /> Pin announcement</label></div>
             <div className="rounded-xl border border-slate-200 p-3">
               <p className="text-sm font-semibold">Additional delivery channels</p>
-              <button type="button" className={secondary} onClick={async()=>{setError("");try{const result=await post("/announcements/email-test",{});setNotice("Test email sent to "+result.sentTo+".")}catch(err){setError(err.message)}}}>Send test email to my account</button>
-              <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={form.email} onChange={(e) => setForm((v) => ({ ...v, email: e.target.checked }))} /> Send by email</label>
-              {selectedParentAudience && <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={form.sms} onChange={(e) => setForm((v) => ({ ...v, sms: e.target.checked }))} /> Send by SMS</label>}
+              <button type="button" className={secondary} onClick={async()=>{setError('');try{const result=await post('/announcements/email-test',{});setNotice('Test email sent to '+result.sentTo+'.')}catch(err){setError(err.message)}}}>Send test email to my account {channels?.email?.configured ? '(provider ready)' : '(not configured)'}</button>
+              <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={form.email} onChange={(e) => setForm((v) => ({ ...v, email: e.target.checked }))} /> Send by email {channels?.email?.configured ? <span className="text-emerald-700">(provider ready)</span> : <span className="text-slate-400">(not configured)</span>}</label>
+              {selectedParentAudience && <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={form.sms} onChange={(e) => setForm((v) => ({ ...v, sms: e.target.checked }))} /> Send by SMS {channels?.sms?.configured ? <span className="text-emerald-700">(TextFlow ready)</span> : <span className="text-slate-400">(not configured)</span>}</label>}
               {form.sms && <label className="mt-3 block text-sm font-medium">SMS text<textarea className={input} required maxLength={480} rows={3} value={form.smsText} onChange={(e) => setForm((v) => ({ ...v, smsText: e.target.value }))} /><span className="mt-1 block text-xs text-slate-500">{form.smsText.length}/480 characters. The backend checks your SMS subscription and provider wallet.</span></label>}
             </div>
             <label className="block text-sm font-medium">Attachments (up to 3 PDFs or images, 4 MB each)
