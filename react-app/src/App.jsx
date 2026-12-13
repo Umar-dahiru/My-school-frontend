@@ -23,6 +23,7 @@ import PlatformDashboard from './pages/PlatformDashboard.jsx';
 import PlatformOperationsPage from './pages/PlatformOperationsPage.jsx';
 import FeatureSubscriptionsPage from './pages/FeatureSubscriptionsPage.jsx';
 import SchoolRegistrationPage from './pages/SchoolRegistrationPage.jsx';
+import OverviewPage from './pages/OverviewPage.jsx';
 
 export default function App() {
   return (
@@ -31,6 +32,7 @@ export default function App() {
       <Route path="/register-school" element={<SchoolRegistrationPage />} />
       <Route path="/subscriptions" element={<FeatureSubscriptionsPage />} />
       <Route path="/dashboard" element={<AdminDashboard />} />
+      <Route path="/overview" element={<OverviewPage />} />
       <Route path="/students" element={<StudentsPage />} />
       <Route path="/classes" element={<ClassesPage />} />
       <Route path="/subjects" element={<SubjectsPage />} />
