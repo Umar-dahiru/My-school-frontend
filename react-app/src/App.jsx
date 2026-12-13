@@ -20,6 +20,7 @@ import AdministratorsPage from './pages/AdministratorsPage.jsx';
 import AccountPage from './pages/AccountPage.jsx';
 import PlatformLogin from './pages/PlatformLogin.jsx';
 import PlatformDashboard from './pages/PlatformDashboard.jsx';
+import PlatformOperationsPage from './pages/PlatformOperationsPage.jsx';
 
 export default function App() {
   return (
@@ -45,6 +46,7 @@ export default function App() {
       <Route path="/account" element={<AccountPage />} />
       <Route path="/platform/login" element={<PlatformLogin />} />
       <Route path="/platform" element={<PlatformDashboard />} />
+      <Route path="/platform/operations" element={<PlatformOperationsPage />} />
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   );
