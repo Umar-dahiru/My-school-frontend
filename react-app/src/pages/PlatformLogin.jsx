@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { platformSignIn } from '../services/platformApi.js';
+import { platformSignIn, requestPlatformPasswordReset } from '../services/platformApi.js';
 
 export default function PlatformLogin() {
   const navigate = useNavigate();
@@ -8,6 +8,14 @@ export default function PlatformLogin() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [resetBusy, setResetBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  async function requestReset() {
+    setResetBusy(true); setError(''); setNotice('');
+    try { const result = await requestPlatformPasswordReset(email); setNotice(result.message); }
+    catch (err) { setError(err.message || 'Unable to request a reset link.'); }
+    finally { setResetBusy(false); }
+  }
   async function submit(event) {
     event.preventDefault();
     setBusy(true); setError('');
