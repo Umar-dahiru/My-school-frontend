@@ -1,43 +1,187 @@
-import { useCallback,useEffect,useMemo,useState } from 'react';
-import { Link,useNavigate } from 'react-router-dom';
-import { get,put,post,token,savedUser } from '../../../js/api.js';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { get, post, token, savedUser } from '../../../js/api.js';
 
-const field='w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100';
-const primary='rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50';
-const secondary='rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50';
-const cash=(amount,currency='NGN')=>new Intl.NumberFormat('en-NG',{style:'currency',currency,maximumFractionDigits:2}).format(Number(amount||0));
-const today=()=>new Date().toISOString().slice(0,10);
-export default function FeatureSubscriptionsPage(){
- const navigate=useNavigate(),user=useMemo(()=>savedUser(),[]);
- const [settings,setSettings]=useState({academicYear:'',currentTerm:'First Term'}),[catalog,setCatalog]=useState([]),[subscriptions,setSubscriptions]=useState([]),[orders,setOrders]=useState([]),[currentOrder,setCurrentOrder]=useState(null),[events,setEvents]=useState([]);
- const [selected,setSelected]=useState([]),[payment,setPayment]=useState({paymentReference:'',amountPaid:'',paymentEvidenceUrl:''}),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
- const [year,setYear]=useState(''),[term,setTerm]=useState('First Term');
- const params=useMemo(()=>({academicYear:year,term}),[year,term]);
- const load=useCallback(async()=>{setLoading(true);setError('');try{const [s,c,sub,o,current]=await Promise.all([get('/settings'),get('/school-features/catalog',params),get('/school-features/subscriptions',params),get('/school-features/orders'),get('/school-features/orders/current',params)]);setSettings(s);setCatalog(c.data||[]);setSubscriptions(sub.data||[]);setOrders(o.data||[]);setCurrentOrder(current.order||null);setSelected(current.order&&['draft','rejected'].includes(current.order.status)?(current.order.items||[]).map(i=>i.featureId).filter(Boolean):[]);if(current.order?.status==='draft'||current.order?.status==='rejected'){setPayment({paymentReference:current.order.paymentReference||'',amountPaid:String(current.order.total||0),paymentEvidenceUrl:current.order.paymentEvidenceUrl||''})}else setPayment({paymentReference:'',amountPaid:'',paymentEvidenceUrl:''});if(!year){setYear(s.academicYear||'');setTerm(s.currentTerm||'First Term')}}catch(e){setError(e.message||'Unable to load feature subscriptions.')}finally{setLoading(false)}},[params,year]);
- useEffect(()=>{if(!token()||!user){navigate('/login',{replace:true});return}if(user.role!=='admin'){navigate('/dashboard',{replace:true});return}load()},[navigate,load,user]);
- const activeIds=new Set(subscriptions.filter(s=>s.status==='active'&&(!s.expiresAt||new Date(s.expiresAt)>new Date())).map(s=>catalog.find(c=>c.featureKey===s.featureKey)?.id).filter(Boolean));
- const selectable=catalog.filter(f=>!activeIds.has(f.id));
- const selectedFeatures=selectable.filter(f=>selected.includes(f.id));
- const currency=selectedFeatures[0]?.currency||currentOrder?.currency||'NGN';
- const mixedCurrency=selectedFeatures.some(f=>f.currency!==currency);
- const total=selectedFeatures.reduce((sum,f)=>sum+Number(f.pricePerTerm||0),0);
- const canEdit=!currentOrder||['draft','rejected','approved','cancelled'].includes(currentOrder.status);
- async function action(fn,message){setSaving(true);setError('');setNotice('');try{await fn();setNotice(message);await load()}catch(e){setError(e.message||'Operation failed.')}finally{setSaving(false)}}
- function toggle(id){setSelected(s=>s.includes(id)?s.filter(x=>x!==id):[...s,id])}
- async function saveSelection(){if(!selected.length){setError('Select at least one optional feature.');return}if(mixedCurrency){setError('Selected modules use different currencies. Select features with the same currency.');return}await action(async()=>{const order=await put('/school-features/orders/current',{...params,featureIds:selected});setCurrentOrder(order);setPayment({paymentReference:'',amountPaid:String(order.total||0),paymentEvidenceUrl:''})},'Feature order saved. Review the amount and submit your payment details.')}
- async function submitPayment(e){e.preventDefault();if(!currentOrder?.id){setError('Save your feature selection before submitting payment.');return}const amount=Number(payment.amountPaid);if(!Number.isFinite(amount)||amount<0){setError('Enter a valid amount paid.');return}await action(()=>post('/school-features/orders/'+currentOrder.id+'/submit-payment',{paymentReference:payment.paymentReference,amountPaid:amount,paymentEvidenceUrl:payment.paymentEvidenceUrl}), 'Payment submitted for Nextech platform review. Features activate after approval.')}
- const activeSubs=subscriptions.filter(s=>s.status==='active'&&(!s.expiresAt||new Date(s.expiresAt)>new Date()));
- return <main className="min-h-screen bg-slate-50 text-slate-900"><header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4"><div><p className="text-xs font-bold uppercase tracking-widest text-blue-700">Nextech SMS</p><h1 className="text-lg font-bold">Feature subscriptions</h1></div><Link to="/dashboard" className="text-sm font-semibold text-slate-600">Back to dashboard</Link></div></header>
- <section className="mx-auto max-w-6xl space-y-6 px-4 py-8"><div><h2 className="text-2xl font-bold">Choose the modules your school needs</h2><p className="mt-1 text-sm text-slate-500">Select optional modules, review the term total, submit payment evidence and track platform approval.</p></div>
- {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}{notice&&<p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
- <section className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-5 sm:grid-cols-2"><label className="text-sm font-medium">Academic year<input className={field+' mt-1'} value={year} onChange={e=>setYear(e.target.value)} placeholder="2026/2027"/></label><label className="text-sm font-medium">Term<select className={field+' mt-1'} value={term} onChange={e=>setTerm(e.target.value)}><option>First Term</option><option>Second Term</option><option>Third Term</option></select></label><div className="sm:col-span-2"><button className={secondary} onClick={load} disabled={loading}>Load selected period</button></div></section>
- {loading?<p className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-500">Loading catalogue and subscription information…</p>:<>
- <section className="space-y-3"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-lg font-bold">Available optional modules</h3><span className="text-xs text-slate-500">Prices are per term</span></div>{catalog.map(feature=>{const active=activeIds.has(feature.id);const checked=selected.includes(feature.id);return <label key={feature.id} className={'flex cursor-pointer items-start gap-3 rounded-2xl border p-4 '+(active?'border-emerald-200 bg-emerald-50':checked?'border-blue-300 bg-blue-50':'border-slate-200 bg-white')}><input type="checkbox" className="mt-1 h-4 w-4" checked={active||checked} disabled={active||!canEdit||currentOrder?.status==='pending_review'} onChange={()=>toggle(feature.id)}/><span className="min-w-0 flex-1"><span className="flex flex-wrap justify-between gap-2"><strong className="text-sm">{feature.name}</strong><strong className="text-sm">{cash(feature.pricePerTerm,feature.currency)}</strong></span><span className="mt-1 block text-sm text-slate-500">{feature.description||'Optional school module.'}</span>{active&&<span className="mt-2 inline-block text-xs font-semibold text-emerald-700">Active for this term</span>}</span></label>})}{!catalog.length&&<p className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-500">No optional modules are currently available. Contact Nextech support if you expected to see features here.</p>}</section>
- <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-bold">Order summary</h3><p className="text-xs text-slate-500">{year} · {term} · {selectedFeatures.length} selected module(s)</p></div><strong className="text-xl">{cash(total,currency)}</strong></div>{mixedCurrency&&<p className="text-sm text-red-700">Selected features have mixed currencies and cannot be combined into one order.</p>}<ul className="space-y-1 text-sm text-slate-600">{selectedFeatures.map(f=><li key={f.id} className="flex justify-between gap-3"><span>{f.name}</span><span>{cash(f.pricePerTerm,f.currency)}</span></li>)}</ul><button className={primary} disabled={saving||!selected.length||mixedCurrency||!canEdit||currentOrder?.status==='pending_review'} onClick={saveSelection}>{saving?'Saving…':'Save feature selection'}</button>{currentOrder&&<p className="text-xs text-slate-500">Current order status: <strong className="capitalize">{currentOrder.status.replaceAll('_',' ')}</strong> · Revision {currentOrder.revision}</p>}</section>
- {currentOrder&&['draft','rejected'].includes(currentOrder.status)&&<form onSubmit={submitPayment} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5"><div><h3 className="font-bold">Submit payment information</h3><p className="mt-1 text-sm text-slate-500">Enter the payment reference and amount. If you have a receipt hosted online, add its secure HTTPS link.</p></div><label className="block text-sm font-medium">Payment reference<input required={Number(currentOrder.total)>0} className={field+' mt-1'} value={payment.paymentReference} onChange={e=>setPayment(s=>({...s,paymentReference:e.target.value}))} placeholder="Bank transfer / transaction reference"/></label><label className="block text-sm font-medium">Amount paid<input required type="number" min="0" step="0.01" className={field+' mt-1'} value={payment.amountPaid} onChange={e=>setPayment(s=>({...s,amountPaid:e.target.value}))}/><span className="mt-1 block text-xs text-slate-500">Expected total: {cash(currentOrder.total,currentOrder.currency)}</span></label><label className="block text-sm font-medium">Payment evidence URL (optional)<input type="url" pattern="https://.*" className={field+' mt-1'} value={payment.paymentEvidenceUrl} onChange={e=>setPayment(s=>({...s,paymentEvidenceUrl:e.target.value}))} placeholder="https://…"/></label><button disabled={saving} className={primary}>{saving?'Submitting…':'Submit payment for review'}</button></form>}
- {currentOrder?.status==='pending_review'&&<section className="rounded-2xl border border-amber-200 bg-amber-50 p-5"><h3 className="font-bold text-amber-900">Payment awaiting review</h3><p className="mt-1 text-sm text-amber-800">Your order has been submitted to Nextech. The selected modules will not activate until a platform administrator approves the payment.</p><p className="mt-2 text-sm text-amber-900">Submitted amount: {cash(currentOrder.amountPaid,currentOrder.currency)} · Reference: {currentOrder.paymentReference||'—'}</p></section>}
- {currentOrder?.status==='rejected'&&currentOrder.reviewNote&&<p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Platform review note: {currentOrder.reviewNote}</p>}
- <section className="space-y-3"><h3 className="text-lg font-bold">Active modules</h3>{activeSubs.length?<div className="grid gap-3 sm:grid-cols-2">{activeSubs.map(s=><article key={s.id} className="rounded-2xl border border-emerald-200 bg-white p-4"><strong>{s.featureName}</strong><p className="mt-1 text-xs text-slate-500">{s.academicYear} · {s.term}</p><p className="mt-2 text-sm font-semibold text-emerald-700">Active</p><p className="text-xs text-slate-500">Expires: {s.expiresAt?new Date(s.expiresAt).toLocaleDateString():'No expiry set'}</p></article>)}</div>:<p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">No active optional modules for this term.</p>}</section>
- <section className="space-y-3"><h3 className="text-lg font-bold">Order history</h3>{orders.length?<div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white"><table className="w-full min-w-[650px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Period</th><th className="p-3">Revision</th><th className="p-3">Total</th><th className="p-3">Status</th><th className="p-3">Submitted</th><th className="p-3">Review note</th></tr></thead><tbody>{orders.map(o=><tr key={o.id} className="border-t border-slate-100"><td className="p-3">{o.academicYear} · {o.term}</td><td className="p-3">{o.revision}</td><td className="p-3">{cash(o.total,o.currency)}</td><td className="p-3 capitalize">{o.status.replaceAll('_',' ')}</td><td className="p-3">{o.submittedAt?new Date(o.submittedAt).toLocaleDateString():'—'}</td><td className="p-3">{o.reviewNote||'—'}</td></tr>)}</tbody></table></div>:<p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">No feature orders have been created.</p>}</section>
- </>}</section></main>;
+const field = 'mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100';
+const primary = 'rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50';
+const secondary = 'rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50';
+const money = (kobo) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(Number(kobo || 0) / 100);
+const date = (value) => value ? new Date(value).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+
+function Status({ value }) {
+  const tone = value === 'active' || value === 'trial'
+    ? 'bg-emerald-50 text-emerald-800'
+    : value === 'grace' ? 'bg-amber-50 text-amber-800'
+      : 'bg-slate-100 text-slate-700';
+  return <span className={'inline-flex rounded-full px-3 py-1 text-xs font-semibold capitalize ' + tone}>{String(value || 'not subscribed').replaceAll('_', ' ')}</span>;
+}
+
+export default function FeatureSubscriptionsPage() {
+  const navigate = useNavigate();
+  const user = useMemo(() => savedUser(), []);
+  const [settings, setSettings] = useState({ academicYear: '', currentTerm: 'First Term' });
+  const [tiers, setTiers] = useState([]);
+  const [subscription, setSubscription] = useState(null);
+  const [history, setHistory] = useState([]);
+  const [quote, setQuote] = useState(null);
+  const [selectedTier, setSelectedTier] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const [schoolSettings, catalogue, current, past] = await Promise.all([
+        get('/settings'),
+        get('/billing/tiers'),
+        get('/billing/subscription'),
+        get('/billing/history'),
+      ]);
+      setSettings(schoolSettings);
+      setTiers(catalogue.data || []);
+      setSubscription(current.subscription || null);
+      setHistory(past.data || []);
+    } catch (err) {
+      setError(err.message || 'Unable to load subscription information.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!token() || !user) { navigate('/login', { replace: true }); return; }
+    if (user.role !== 'admin') { navigate('/dashboard', { replace: true }); return; }
+    load();
+  }, [navigate, user, load]);
+
+  async function requestQuote(tier) {
+    setSelectedTier(tier.id);
+    setSaving(true);
+    setError('');
+    setNotice('');
+    setQuote(null);
+    try {
+      const result = await post('/billing/quote', { tierId: tier.id });
+      setQuote({ ...result, tier });
+      setNotice('Your term subscription quote has been calculated from your school records.');
+    } catch (err) {
+      setError(err.message || 'Could not calculate a subscription quote.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!token() || !user || user.role !== 'admin') return null;
+
+  const isReadOnly = subscription?.status === 'grace';
+  const tierLabel = subscription?.tierName || (subscription?.tierCode ? subscription.tierCode.replaceAll('_', ' ') : 'No subscription');
+
+  return (
+    <main className="min-h-screen bg-slate-50 text-slate-900">
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-blue-700">Nextech SMS</p>
+            <h1 className="text-lg font-bold">School subscription</h1>
+          </div>
+          <Link to="/dashboard" className="text-sm font-semibold text-slate-600 hover:text-blue-700">Back to dashboard</Link>
+        </div>
+      </header>
+
+      <section className="mx-auto max-w-6xl space-y-6 px-4 py-8">
+        <div>
+          <p className="text-sm font-semibold text-blue-700">Billing and access</p>
+          <h2 className="mt-1 text-2xl font-bold">Choose the right plan for your school</h2>
+          <p className="mt-2 max-w-3xl text-sm text-slate-500">Nextech subscriptions are priced per enrolled student, per term. Your quote uses the term start date and the student records held by your school.</p>
+        </div>
+
+        {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+        {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
+
+        {loading ? <p className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Loading your subscription…</p> : <>
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <p className="text-sm text-slate-500">Current subscription</p>
+                <h3 className="mt-1 text-xl font-bold">{tierLabel}</h3>
+                <div className="mt-2"><Status value={subscription?.status} /></div>
+              </div>
+              <div className="text-sm text-slate-600">
+                <p><strong>Academic period:</strong> {subscription?.academicYear || settings.academicYear || 'Not set'} · {subscription?.term || settings.currentTerm || 'Term not set'}</p>
+                <p className="mt-1"><strong>Trial ends:</strong> {date(subscription?.trialEndsAt)}</p>
+                <p className="mt-1"><strong>Subscription ends:</strong> {date(subscription?.endsAt)}</p>
+                {isReadOnly && <p className="mt-2 font-semibold text-amber-700">Your subscription is in its grace period. School data is read-only until renewal.</p>}
+              </div>
+            </div>
+            {!subscription && <p className="mt-3 text-sm text-slate-500">No subscription record was found for this school. Select Tier 1 or Tier 2 to request a quote.</p>}
+          </section>
+
+          <section className="grid gap-4 lg:grid-cols-3">
+            {tiers.map((tier) => {
+              const available = tier.isAvailable && tier.code !== 'tier_3';
+              const isSelected = selectedTier === tier.id;
+              const tierPrice = money(tier.pricePerStudentKobo);
+              const minimum = money(tier.minimumInvoiceKobo);
+              const benefits = tier.code === 'tier_1'
+                ? ['Student records and admissions', 'Teacher and staff management', 'Classes, subjects and attendance', 'Assessments and standard results']
+                : tier.code === 'tier_2'
+                  ? ['Everything in Tier 1', 'Examination paper workflows', 'School email communications', 'Parent Portal and teacher tools']
+                  : ['Advanced automation', 'Customisation and analytics', 'Additional premium capabilities'];
+              return (
+                <article key={tier.id} className={'flex flex-col rounded-2xl border bg-white p-5 shadow-sm ' + (isSelected ? 'border-blue-500 ring-2 ring-blue-100' : 'border-slate-200')}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-wider text-blue-700">{tier.code.replaceAll('_', ' ')}</p>
+                      <h3 className="mt-1 text-lg font-bold">{tier.name}</h3>
+                    </div>
+                    {!available && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">Coming soon</span>}
+                  </div>
+                  <p className="mt-4 text-3xl font-bold">{tierPrice}<span className="ml-1 text-xs font-medium text-slate-500">/ student / term</span></p>
+                  <p className="mt-1 text-xs text-slate-500">Minimum invoice: {minimum} per term</p>
+                  <ul className="mt-5 flex-1 space-y-2 text-sm text-slate-600">
+                    {benefits.map(item => <li key={item} className="flex gap-2"><span className="text-emerald-600">✓</span><span>{item}</span></li>)}
+                  </ul>
+                  <button type="button" className={available ? primary + ' mt-6' : secondary + ' mt-6'} disabled={!available || saving} onClick={() => requestQuote(tier)}>
+                    {saving && isSelected ? 'Calculating…' : available ? 'Calculate term quote' : 'Coming soon'}
+                  </button>
+                </article>
+              );
+            })}
+          </section>
+
+          {quote && <section className="rounded-2xl border border-blue-200 bg-blue-50 p-5">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-blue-800">Subscription quote</p>
+                <h3 className="mt-1 text-xl font-bold text-slate-900">{quote.tier?.name}</h3>
+                <p className="mt-1 text-sm text-slate-600">{quote.academicYear} · {quote.term} · Term began {date(quote.termStartDate)}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-xs text-slate-500">Total for this term</p>
+                <p className="text-3xl font-bold text-slate-900">{money(quote.totalKobo)}</p>
+              </div>
+            </div>
+            <div className="mt-4 grid gap-3 rounded-xl bg-white p-4 text-sm sm:grid-cols-3">
+              <div><p className="text-slate-500">Students counted</p><p className="mt-1 font-bold">{Number(quote.studentCount || 0).toLocaleString('en-NG')}</p></div>
+              <div><p className="text-slate-500">Per-student rate</p><p className="mt-1 font-bold">{money(quote.pricePerStudentKobo)}</p></div>
+              <div><p className="text-slate-500">Minimum invoice</p><p className="mt-1 font-bold">{money(quote.minimumInvoiceKobo)}</p></div>
+            </div>
+            {quote.minimumApplied && <p className="mt-3 text-xs text-blue-800">The minimum term invoice applies because the per-student total is below the minimum.</p>}
+            <p className="mt-3 text-sm text-slate-700">This quote expires at {date(quote.expiresAt)}. Payment submission is not yet available in this screen; do not treat this quote as a payment confirmation.</p>
+          </section>}
+
+          <section className="rounded-2xl border border-slate-200 bg-white p-5">
+            <h3 className="font-bold">Subscription history</h3>
+            {history.length ? <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm">
+              <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Plan</th><th className="p-3">Period</th><th className="p-3">Student count</th><th className="p-3">Amount</th><th className="p-3">Status</th><th className="p-3">Created</th></tr></thead>
+              <tbody>{history.map(item => <tr key={item.id} className="border-t border-slate-100"><td className="p-3 font-semibold">{item.tierName}</td><td className="p-3">{item.academicYear || '—'} · {item.term || '—'}</td><td className="p-3">{Number(item.studentCountAtBilling || 0).toLocaleString('en-NG')}</td><td className="p-3">{money(item.amountDueKobo)}</td><td className="p-3"><Status value={item.status} /></td><td className="p-3">{date(item.createdAt)}</td></tr>)}</tbody>
+            </table></div> : <p className="mt-3 text-sm text-slate-500">No previous subscriptions found.</p>}
+          </section>
+        </>}
+      </section>
+    </main>
+  );
 }
