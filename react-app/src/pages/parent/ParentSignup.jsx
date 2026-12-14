@@ -30,6 +30,7 @@ export default function ParentSignup() {
         <ParentField label="Password" name="password" type="password" value={form.password} onChange={update} placeholder="At least 8 characters" autoComplete="new-password" />
         <ParentPrimaryButton type="submit" disabled={busy} className="w-full">{busy ? 'Creating account…' : 'Create Account'}</ParentPrimaryButton>
       </form>
+      <p className="mt-4 text-center text-sm"><Link to="/parent/forgot-password" className="font-semibold text-blue-700 hover:underline">Forgot your password?</Link></p>
       <p className="mt-6 text-center text-sm text-slate-600">Already have an account? <Link to="/login" className="font-semibold text-blue-700 hover:underline">Sign in</Link></p>
       <p className="mt-5 text-center text-xs leading-5 text-slate-400">By continuing, you agree to use this portal for school-related communication.</p>
     </section>
