@@ -1,13 +1,14 @@
 import { post } from '../../../js/api.js';
 
-// Parent recovery is connected to the API. Signup, OTP verification, linking,
-// messaging and dashboard data remain demo-only pending the parent identity rollout.
 export const parentApi = {
   async createAccount(payload) {
-    return { ok: true, ...payload, demo: true };
+    return post('/auth/parent-register', payload);
   },
-  async verifyAccount(code) {
-    return { ok: /^\\d{6}$/.test(code), demo: true };
+  async verifyAccount(email, code) {
+    return post('/auth/parent-verify-email', { email, code });
+  },
+  async login(email, password) {
+    return post('/auth/parent-login', { email, password });
   },
   async requestSchoolLink(payload) {
     return { ok: true, status: 'pending', ...payload, demo: true };
