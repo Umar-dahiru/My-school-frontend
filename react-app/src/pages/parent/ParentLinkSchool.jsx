@@ -1,43 +1,56 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { linkedSchools } from '../../data/parentMockData.js';
 import { parentApi } from '../../services/parentApi.js';
 import { ParentAlert, ParentField, ParentPrimaryButton } from '../../components/parent/ParentUi.jsx';
 
 export default function ParentLinkSchool() {
-  const [query, setQuery] = useState(''); const [school, setSchool] = useState(null); const [admissionNumber, setAdmissionNumber] = useState('');
-  const [open, setOpen] = useState(false); const [error, setError] = useState(''); const [pending, setPending] = useState(false); const [busy, setBusy] = useState(false);
-  const matches = useMemo(() => linkedSchools.filter((item) => item.name.toLowerCase().includes(query.toLowerCase())), [query]);
+  const [form, setForm] = useState({ schoolCode: '', admissionNumber: '', relationship: 'Parent' });
+  const [links, setLinks] = useState([]);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const update = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
+  async function refreshLinks() {
+    try { const result = await parentApi.getSchoolLinks(); setLinks(result.data || []); }
+    catch (err) { setError(err.message || 'Unable to load your school link requests.'); }
+  }
+  useEffect(() => { refreshLinks(); }, []);
   async function submit(event) {
-    event.preventDefault(); setError('');
-    if (!school) return setError('Choose a school from the search results.');
-    if (!admissionNumber.trim()) return setError('Enter your child’s admission number.');
+    event.preventDefault(); setError(''); setNotice('');
+    if (!form.schoolCode.trim() || !form.admissionNumber.trim()) return setError('Enter the school code and admission number.');
     setBusy(true);
-    try { await parentApi.requestSchoolLink({ schoolId: school.id, admissionNumber: admissionNumber.trim() }); setPending(true); }
-    catch (err) { setError(err.message || 'Unable to send the link request.'); }
+    try {
+      const result = await parentApi.requestSchoolLink(form);
+      setNotice('Your request was sent to ' + result.school.name + '. It is pending school approval.');
+      setForm((current) => ({ ...current, admissionNumber: '' }));
+      await refreshLinks();
+    } catch (err) { setError(err.message || 'Unable to send the link request.'); }
     finally { setBusy(false); }
   }
-  return <main className="mx-auto flex min-h-[calc(100vh-130px)] max-w-6xl items-center justify-center px-4 py-10 sm:px-6">
-    <section className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60 sm:p-9">
-      {!pending ? <>
-        <div className="mb-6"><div className="mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-blue-50 text-blue-700"><svg viewBox="0 0 24 24" fill="none" className="h-6 w-6" stroke="currentColor" strokeWidth="1.8"><path d="M4 20V7l8-4 8 4v13H4Z"/><path d="M9 20v-6h6v6M8 9h.01M12 9h.01M16 9h.01"/></svg></div><p className="text-sm font-semibold text-blue-700">Connect your family</p><h1 className="mt-1 text-2xl font-bold text-slate-950">Link your child's school.</h1><p className="mt-2 text-sm leading-6 text-slate-500">Find the school and enter the admission number shown on your child’s school records.</p></div>
-        {error && <div className="mb-5"><ParentAlert>{error}</ParentAlert></div>}
-        <form onSubmit={submit} noValidate className="space-y-5">
-          <div className="relative"><label className="mb-1.5 block text-sm font-semibold text-slate-700">School name</label><input value={query} onChange={(event) => { setQuery(event.target.value); setSchool(null); setOpen(true); }} onFocus={() => setOpen(true)} placeholder="Search for your child's school" className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100" aria-expanded={open} aria-autocomplete="list" role="combobox" />{school && <p className="mt-1.5 text-xs font-medium text-emerald-700">Selected: {school.name}</p>}
-            {open && query && <div role="listbox" className="absolute z-20 mt-1 max-h-52 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl">{matches.length ? matches.map((item) => <button key={item.id} type="button" role="option" aria-selected={school?.id === item.id} onClick={() => { setSchool(item); setQuery(item.name); setOpen(false); }} className="block w-full rounded-lg px-3 py-2.5 text-left text-sm text-slate-700 hover:bg-blue-50">{item.name}</button>) : <p className="px-3 py-3 text-sm text-slate-500">No matching school in this demo list.</p>}</div>}
-          </div>
-          <ParentField label="Admission number" value={admissionNumber} onChange={(event) => setAdmissionNumber(event.target.value)} placeholder="Enter your child's admission number" />
-          <ParentPrimaryButton type="submit" disabled={busy} className="w-full">{busy ? 'Sending request…' : 'Request to Link'}</ParentPrimaryButton>
-        </form>
-        <p className="mt-5 text-center text-sm text-slate-500">Already linked your schools? <Link to="/parent/dashboard" className="font-semibold text-blue-700 hover:underline">Go to dashboard</Link></p>
-      </> : <div className="py-5 text-center">
-        <div className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-full bg-amber-50 text-amber-600"><svg viewBox="0 0 24 24" fill="none" className="h-8 w-8" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
-        <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold uppercase tracking-wide text-amber-800">Pending approval</span>
-        <h1 className="mt-4 text-2xl font-bold text-slate-950">Link Request Sent</h1>
-        <p className="mt-2 text-sm leading-6 text-slate-500">Waiting for the school admin.</p>
-        <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4 text-left"><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Request details</p><p className="mt-2 text-sm font-semibold text-slate-900">{school?.name}</p><p className="mt-1 text-sm text-slate-600">Admission number: {admissionNumber}</p></div>
-        <Link to="/parent/dashboard" className="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-800">Continue to Parent Portal</Link>
-      </div>}
+  const statusStyle = (status) => status === 'approved' ? 'bg-emerald-50 text-emerald-700' : status === 'rejected' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800';
+  return <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+    <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60 sm:p-9">
+      <p className="text-sm font-semibold text-blue-700">Connect your family</p>
+      <h1 className="mt-1 text-2xl font-bold text-slate-950">Link your child to a school</h1>
+      <p className="mt-2 text-sm leading-6 text-slate-500">Enter the school code and admission number. Your email or phone must match the guardian contact held by the school.</p>
+      {error && <div className="mt-5"><ParentAlert>{error}</ParentAlert></div>}
+      {notice && <div className="mt-5"><ParentAlert tone="success">{notice}</ParentAlert></div>}
+      <form onSubmit={submit} noValidate className="mt-6 space-y-4">
+        <ParentField label="School code" name="schoolCode" value={form.schoolCode} onChange={update} placeholder="Enter the school code" autoComplete="off" />
+        <ParentField label="Student admission number" name="admissionNumber" value={form.admissionNumber} onChange={update} placeholder="Enter the full admission number" autoComplete="off" />
+        <label className="block"><span className="mb-1.5 block text-sm font-semibold text-slate-700">Relationship to student</span><select name="relationship" value={form.relationship} onChange={update} className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm"><option>Parent</option><option>Mother</option><option>Father</option><option>Guardian</option></select></label>
+        <ParentPrimaryButton type="submit" disabled={busy} className="w-full">{busy ? 'Sending request…' : 'Request to link student'}</ParentPrimaryButton>
+      </form>
     </section>
+    <section className="mt-7 rounded-3xl border border-slate-200 bg-white p-6 sm:p-8">
+      <h2 className="text-lg font-bold text-slate-950">Your link requests</h2>
+      <p className="mt-1 text-sm text-slate-500">Requests become active only after the school approves them.</p>
+      <div className="mt-4 space-y-3">{links.length ? links.map((item) => <article key={item.id} className="rounded-xl border border-slate-200 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold text-slate-900">{item.studentName}</h3><span className={'rounded-full px-2.5 py-1 text-xs font-semibold capitalize ' + statusStyle(item.status)}>{item.status}</span></div>
+        <p className="mt-1 text-sm text-slate-600">{item.schoolName} · {item.className}</p><p className="mt-1 text-xs text-slate-500">Admission: {item.admissionNumber} · {item.relationship}</p>
+        {item.reviewNote && <p className="mt-2 text-sm text-slate-600">School note: {item.reviewNote}</p>}
+      </article>) : <p className="rounded-xl border border-dashed border-slate-300 px-4 py-6 text-center text-sm text-slate-500">No student link requests yet.</p>}</div>
+    </section>
+    <p className="mt-5 text-center text-sm text-slate-500"><Link to="/parent/dashboard" className="font-semibold text-blue-700 hover:underline">Return to Parent Portal</Link></p>
   </main>;
 }
