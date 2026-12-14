@@ -5,7 +5,7 @@ import { clearPlatformSession, platformRequest, platformToken, platformUser } fr
 export default function PlatformDashboard() {
   const navigate = useNavigate();
   const [user] = useState(() => platformUser());
-  const [data, setData] = useState({ schools: [], features: [], audit: [] });
+  const [data, setData] = useState({ schools: [], tiers: [], audit: [] });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   useEffect(() => {
@@ -14,11 +14,11 @@ export default function PlatformDashboard() {
     Promise.all([
       platformRequest('/auth/me'),
       platformRequest('/platform/schools?limit=100'),
-      platformRequest('/platform/features'),
+      platformRequest('/platform/tiers'),
       platformRequest('/platform/audit-logs?limit=10'),
-    ]).then(([identity, schools, features, audit]) => {
+     ]).then(([identity, schools, tiers, audit]) => {
       if (!identity.user?.isPlatformAdmin) throw new Error('This account is not authorised for platform administration.');
-      if (active) setData({ schools: schools.data || [], features: features.data || [], audit: audit.data || [] });
+      if (active) setData({ schools: schools.data || [], tiers: tiers.data || [], audit: audit.data || [] });
     }).catch(err => { if (active) setError(err.message || 'Unable to load platform data.'); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -26,7 +26,7 @@ export default function PlatformDashboard() {
   function signOut() { clearPlatformSession(); navigate('/platform/login', { replace: true }); }
   if (!platformToken() || !user?.isPlatformAdmin) return null;
   const activeSchools = data.schools.filter(s => s.status === 'active').length;
-  const cards = [['Schools', data.schools.length], ['Active schools', activeSchools], ['Feature catalogue', data.features.length], ['Recent audit events', data.audit.length]];
+  const cards = [['Schools', data.schools.length], ['Active schools', activeSchools], ['Subscription tiers', data.tiers.length], ['Recent audit events', data.audit.length]];
   return <main className="min-h-screen bg-slate-50">
     <header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
       <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-700">Nextech SMS</p><h1 className="text-lg font-bold">Platform administration</h1></div>
