@@ -66,11 +66,11 @@ export default function PlatformTiersPage() {
           isAvailable: tier.code === 'tier_3' ? false : Boolean(draft.isAvailable),
         },
       });
-      setTiers(rows => rows.map(row => row.id === tier.id ? result.tier : row));
+      setTiers(rows => rows.map(row => row.id === tier.id ? result : row));
       setDrafts(current => ({ ...current, [tier.id]: {
-        pricePerStudent: fromKobo(result.tier.pricePerStudentKobo),
-        minimumInvoice: fromKobo(result.tier.minimumInvoiceKobo),
-        isAvailable: Boolean(result.tier.isAvailable),
+        pricePerStudent: fromKobo(result.pricePerStudentKobo),
+        minimumInvoice: fromKobo(result.minimumInvoiceKobo),
+        isAvailable: Boolean(result.isAvailable),
       } }));
       setNotice(tier.name + ' pricing saved.');
     } catch (err) {
