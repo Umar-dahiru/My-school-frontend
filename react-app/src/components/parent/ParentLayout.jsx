@@ -5,7 +5,7 @@ const navClass = ({ isActive }) => 'rounded-lg px-3 py-2 text-sm font-semibold t
 
 export default function ParentLayout() {
   const location = useLocation();
-  const onboarding = ['/parent/signup', '/parent/verify', '/parent/link', '/parent/forgot-password', '/parent/reset-password'].includes(location.pathname);
+  const onboarding = ['/parent/signup', '/parent/login', '/parent/verify', '/parent/link', '/parent/forgot-password', '/parent/reset-password'].includes(location.pathname);
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
