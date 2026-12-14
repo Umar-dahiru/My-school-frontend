@@ -115,7 +115,6 @@ export default function AdminDashboard() {
               <Link to="/announcements" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">Announcements</Link>
               <Link to="/activity" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">Activity log</Link>
               {isAdmin && <>
-                <Link to="/overview" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">Needs attention</Link>
                 <Link to="/teachers" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">Teachers</Link>
                 <Link to="/grading-settings" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">Grading</Link>
                 <Link to="/results-review" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">Results review</Link>
@@ -146,7 +145,6 @@ export default function AdminDashboard() {
           <Link to="/announcements" className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600">Announcements</Link>
           <Link to="/activity" className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600">Activity</Link>
           {isAdmin && <>
-            <Link to="/overview" className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600">Overview</Link>
             <Link to="/teachers" className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600">Teachers</Link>
             <Link to="/grading-settings" className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600">Grading</Link>
             <Link to="/results-review" className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600">Results</Link>
