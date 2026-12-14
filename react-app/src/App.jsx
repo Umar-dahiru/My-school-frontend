@@ -30,6 +30,7 @@ import OverviewPage from './pages/OverviewPage.jsx';
 import LandingPage from './pages/LandingPage.jsx';
 import ParentLayout from './components/parent/ParentLayout.jsx';
 import ParentSignup from './pages/parent/ParentSignup.jsx';
+import ParentLogin from './pages/parent/ParentLogin.jsx';
 import ParentVerify from './pages/parent/ParentVerify.jsx';
 import ParentLinkSchool from './pages/parent/ParentLinkSchool.jsx';
 import ParentDashboard from './pages/parent/ParentDashboard.jsx';
@@ -43,6 +44,7 @@ export default function App() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/parent" element={<ParentLayout />}>
         <Route path="signup" element={<ParentSignup />} />
+        <Route path="login" element={<ParentLogin />} />
         <Route path="forgot-password" element={<ParentForgotPassword />} />
         <Route path="reset-password" element={<ParentPasswordReset />} />
         <Route path="verify" element={<ParentVerify />} />
