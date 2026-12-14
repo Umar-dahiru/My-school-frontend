@@ -1,4 +1,5 @@
 import { API_URL } from '../../../js/config.js';
+import { get, patch } from '../../../js/api.js';
 
 async function parentRequest(path, { method = 'GET', body } = {}) {
   let session;
@@ -20,6 +21,6 @@ export const parentApi = {
   async getSchoolLinks() { return parentRequest('/auth/parent-school-links'); },
   async requestPasswordReset(email) { return parentRequest('/auth/forgot-parent-password', { method: 'POST', body: { email: email.trim() } }); },
   async resetPassword(token, newPassword) { return parentRequest('/auth/reset-parent-password', { method: 'POST', body: { token, newPassword } }); },
-  async getLinkRequests() { const { get } = await import('../../../js/api.js'); return get('/parent-links/requests'); },
-  async decideLinkRequest(id, decision, note = '') { const { patch } = await import('../../../js/api.js'); return patch('/parent-links/' + encodeURIComponent(id) + '/decision', { decision, note }); },
+  async getLinkRequests() { return get('/parent-links/requests'); },
+  async decideLinkRequest(id, decision, note = '') { return patch('/parent-links/' + encodeURIComponent(id) + '/decision', { decision, note }); },
 };
