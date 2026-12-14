@@ -30,7 +30,7 @@ export default function PlatformDashboard() {
   return <main className="min-h-screen bg-slate-50">
     <header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
       <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-700">Nextech SMS</p><h1 className="text-lg font-bold">Platform administration</h1></div>
-      <div className="flex items-center gap-3"><Link to="/platform/operations" className="rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-800">Manage platform</Link><span className="hidden text-sm text-slate-600 sm:inline">{user.name || 'Platform administrator'}</span><button onClick={signOut} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">Sign out</button></div>
+      <div className="flex items-center gap-3"><Link to="/platform/tiers" className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700">Subscription tiers</Link><Link to="/platform/operations" className="rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-800">Manage platform</Link><span className="hidden text-sm text-slate-600 sm:inline">{user.name || 'Platform administrator'}</span><button onClick={signOut} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">Sign out</button></div>
     </div></header>
     <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <h2 className="text-2xl font-bold">Platform overview</h2><p className="mt-1 text-sm text-slate-500">Tenant operations and platform activity.</p>
