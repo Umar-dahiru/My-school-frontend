@@ -37,6 +37,7 @@ import ParentDashboard from './pages/parent/ParentDashboard.jsx';
 import ParentChat from './pages/parent/ParentChat.jsx';
 import ParentForgotPassword from './pages/parent/ParentForgotPassword.jsx';
 import ParentPasswordReset from './pages/parent/ParentPasswordReset.jsx';
+import ParentLinkRequestsPage from './pages/ParentLinkRequestsPage.jsx';
 
 export default function App() {
   return (
@@ -77,6 +78,7 @@ export default function App() {
       <Route path="/activity" element={<ActivityPage />} />
       <Route path="/administrators" element={<AdministratorsPage />} />
       <Route path="/account" element={<AccountPage />} />
+      <Route path="/parent-link-requests" element={<ParentLinkRequestsPage />} />
       <Route path="/platform/login" element={<PlatformLogin />} />
       <Route path="/platform/reset-password" element={<PlatformPasswordReset />} />
       <Route path="/platform" element={<PlatformDashboard />} />
