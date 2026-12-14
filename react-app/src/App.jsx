@@ -15,7 +15,6 @@ import ReportsPage from './pages/ReportsPage.jsx';
 import PromotionsPage from './pages/PromotionsPage.jsx';
 import AnnouncementsPage from './pages/AnnouncementsPage.jsx';
 import SchoolSettingsPage from './pages/SchoolSettingsPage.jsx';
-import SmsPage from './pages/SmsPage.jsx';
 import ActivityPage from './pages/ActivityPage.jsx';
 import AdministratorsPage from './pages/AdministratorsPage.jsx';
 import AccountPage from './pages/AccountPage.jsx';
@@ -75,7 +74,6 @@ export default function App() {
       <Route path="/promotions" element={<PromotionsPage />} />
       <Route path="/announcements" element={<AnnouncementsPage />} />
       <Route path="/settings" element={<SchoolSettingsPage />} />
-      <Route path="/sms" element={<SmsPage />} />
       <Route path="/activity" element={<ActivityPage />} />
       <Route path="/administrators" element={<AdministratorsPage />} />
       <Route path="/account" element={<AccountPage />} />
