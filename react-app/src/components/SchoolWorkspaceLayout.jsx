@@ -55,12 +55,13 @@ export default function SchoolWorkspaceLayout() {
   if (location.pathname === '/dashboard') return <Outlet />;
   if (!token() || !user) return null;
 
-  const groups = user.role === 'admin'
-    ? GROUPS
-    : GROUPS.filter((group) => !['Communication', 'Workspace'].includes(group.title)).map((group) => ({
-        ...group,
-        links: group.links.filter(([label]) => !['Teachers', 'Promotions', 'Results review'].includes(label)),
-      }));
+  const adminOnlyLinks = new Set(['Teachers', 'Promotions', 'SMS', 'Administrators', 'Settings', 'Subscriptions', 'Parent link requests', 'Grading settings']);
+  const groups = GROUPS.map((group) => ({
+    ...group,
+    links: user.role === 'admin'
+      ? group.links
+      : group.links.filter(([label]) => !adminOnlyLinks.has(label)),
+  })).filter((group) => group.links.length > 0);
 
   async function signOut() {
     try { await post('/auth/logout'); } catch { /* Local sign-out remains authoritative. */ }
