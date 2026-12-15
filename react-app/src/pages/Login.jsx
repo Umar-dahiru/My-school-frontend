@@ -79,8 +79,8 @@ export default function Login() {
       <div className="mx-auto flex min-h-[calc(100vh-5rem)] w-full max-w-md flex-col justify-center">
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60 sm:p-8">
           <div className="mb-7 grid grid-cols-2 rounded-xl bg-slate-100 p-1" role="group" aria-label="Choose account type">
-            <button type="button" onClick={() => chooseType('parent')} aria-pressed={isParent} className={'rounded-lg px-3 py-2.5 text-sm font-semibold transition ' + (isParent ? 'bg-white text-[#0B2D6B] shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-800')}>Parents</button>
             <button type="button" onClick={() => chooseType('staff')} aria-pressed={!isParent} className={'rounded-lg px-3 py-2.5 text-sm font-semibold transition ' + (!isParent ? 'bg-white text-[#0B2D6B] shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-800')}>Staff</button>
+            <button type="button" onClick={() => chooseType('parent')} aria-pressed={isParent} className={'rounded-lg px-3 py-2.5 text-sm font-semibold transition ' + (isParent ? 'bg-white text-[#0B2D6B] shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-800')}>Parents</button>
           </div>
 
           <div className="mb-7 text-center">
