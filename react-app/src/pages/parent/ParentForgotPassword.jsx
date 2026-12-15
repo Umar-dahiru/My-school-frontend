@@ -12,7 +12,7 @@ export default function ParentForgotPassword() {
   async function submit(event) {
     event.preventDefault();
     setError(''); setMessage('');
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setError('Enter a valid email address.');
       return;
     }
