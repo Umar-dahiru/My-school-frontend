@@ -215,9 +215,9 @@ export default function AdminDashboard() {
         <button onClick={() => setMenuOpen(false)} className="rounded-lg p-2 text-white/70 hover:bg-white/10 lg:hidden" aria-label="Close menu"><Icon name="close"/></button>
       </div>
       <nav aria-label="Main navigation" className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-5">
-        {navGroups.map((group) => <div key={group.title}><p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[.18em] text-emerald-200/60">{group.title}</p><div className="space-y-1">{group.links.map(([label, path, icon]) => {
+        {navGroups.map((group) => <div key={group.title}><p className="mb-2 px-3 text-[11px] font-bold uppercase tracking-[.14em] text-emerald-200/60">{group.title}</p><div className="space-y-1">{group.links.map(([label, path, icon]) => {
           const active = path === '/dashboard';
-          return <Link key={path} to={path} onClick={() => setMenuOpen(false)} className={'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ' + (active ? 'bg-emerald-700 font-semibold text-white shadow-sm' : 'text-emerald-50/75 hover:bg-white/10 hover:text-white')}><Icon name={icon} size={19}/><span>{label}</span>{label === 'Needs attention' && Number(attention.awaitingCompletion || 0) > 0 && <span className="ml-auto rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-amber-950">{attention.awaitingCompletion}</span>}</Link>;
+          return <Link key={path} to={path} onClick={() => setMenuOpen(false)} className={'flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] transition ' + (active ? 'bg-emerald-700 font-semibold text-white shadow-sm' : 'text-emerald-50/75 hover:bg-white/10 hover:text-white')}><Icon name={icon} size={19}/><span>{label}</span>{label === 'Needs attention' && Number(attention.awaitingCompletion || 0) > 0 && <span className="ml-auto rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-amber-950">{attention.awaitingCompletion}</span>}</Link>;
         })}</div></div>)}
       </nav>
       <div className="border-t border-white/10 p-4">
