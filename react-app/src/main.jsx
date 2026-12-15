@@ -3,8 +3,11 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import './index.css';
-import { savedUser } from '../../js/api.js';
+import { savedUser, setSessionExpiryRedirect } from '../../js/api.js';
 import { initializeLanguage, setLanguage, startDomTranslation } from '../../js/i18n.js';
+
+// React uses its own login route; the shared API client defaults to login.html for the legacy app.
+setSessionExpiryRedirect('/login');
 
 const currentUser = savedUser();
 if (['en', 'ar'].includes(currentUser?.preferredLanguage)) setLanguage(currentUser.preferredLanguage);
