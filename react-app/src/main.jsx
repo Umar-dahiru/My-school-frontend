@@ -6,7 +6,10 @@ import './index.css';
 import { savedUser, setSessionExpiryRedirect } from '../../js/api.js';
 import { initializeLanguage, setLanguage, startDomTranslation } from '../../js/i18n.js';
 
-// React uses its own login route; the shared API client defaults to login.html for the legacy app.\nsetSessionExpiryRedirect('/login');\n\nconst currentUser = savedUser();
+// React uses its own login route; the shared API client defaults to login.html for the legacy app.
+setSessionExpiryRedirect('/login');
+
+const currentUser = savedUser();
 if (['en', 'ar'].includes(currentUser?.preferredLanguage)) setLanguage(currentUser.preferredLanguage);
 else initializeLanguage();
 if (typeof document !== 'undefined') document.documentElement.dataset.theme = localStorage.getItem('ss_theme') === 'dark' ? 'dark' : 'light';
