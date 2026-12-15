@@ -15,7 +15,6 @@ import ReportsPage from './pages/ReportsPage.jsx';
 import PromotionsPage from './pages/PromotionsPage.jsx';
 import AnnouncementsPage from './pages/AnnouncementsPage.jsx';
 import SchoolSettingsPage from './pages/SchoolSettingsPage.jsx';
-import SmsPage from './pages/SmsPage.jsx';
 import ActivityPage from './pages/ActivityPage.jsx';
 import AdministratorsPage from './pages/AdministratorsPage.jsx';
 import AccountPage from './pages/AccountPage.jsx';
@@ -24,6 +23,8 @@ import PlatformPasswordReset from './pages/PlatformPasswordReset.jsx';
 import SchoolPasswordReset from './pages/SchoolPasswordReset.jsx';
 import PlatformDashboard from './pages/PlatformDashboard.jsx';
 import PlatformOperationsPage from './pages/PlatformOperationsPage.jsx';
+import PlatformTiersPage from './pages/PlatformTiersPage.jsx';
+import PlatformEnrollmentSnapshotsPage from './pages/PlatformEnrollmentSnapshotsPage.jsx';
 import FeatureSubscriptionsPage from './pages/FeatureSubscriptionsPage.jsx';
 import SchoolRegistrationPage from './pages/SchoolRegistrationPage.jsx';
 import OverviewPage from './pages/OverviewPage.jsx';
@@ -74,7 +75,6 @@ export default function App() {
       <Route path="/promotions" element={<PromotionsPage />} />
       <Route path="/announcements" element={<AnnouncementsPage />} />
       <Route path="/settings" element={<SchoolSettingsPage />} />
-      <Route path="/sms" element={<SmsPage />} />
       <Route path="/activity" element={<ActivityPage />} />
       <Route path="/administrators" element={<AdministratorsPage />} />
       <Route path="/account" element={<AccountPage />} />
@@ -83,6 +83,8 @@ export default function App() {
       <Route path="/platform/reset-password" element={<PlatformPasswordReset />} />
       <Route path="/platform" element={<PlatformDashboard />} />
       <Route path="/platform/operations" element={<PlatformOperationsPage />} />
+      <Route path="/platform/tiers" element={<PlatformTiersPage />} />
+      <Route path="/platform/enrollment-snapshots" element={<PlatformEnrollmentSnapshotsPage />} />
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   );
