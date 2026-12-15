@@ -25,14 +25,15 @@ The React workspace is a migration target, not the root production entry point. 
 
 ## Billing and backend compatibility
 
-Backend `main` now contains the three-tier per-student billing foundation. The frontend subscription UI change is tracked separately in [PR #28](https://github.com/Umar-dahiru/My-school-frontend/pull/28), which remains open and unmerged as of 15 December 2026. Therefore, do not assume the root frontend currently presents or fully supports the new three-tier subscription workflow.
+Backend `main` contains the three-tier per-student billing foundation, and frontend PR #28 (three-tier subscription UI) is merged into frontend `main` as commit `a407cd43205b541e9c4d66fa9228bf4e6e3f0692`. The frontend source now includes the subscription UI changes. This does not by itself prove that every payment and lifecycle workflow is production-complete or that the latest source is deployed.
 
-The legacy optional-feature UI and API references may remain in existing root/React migration code until the frontend transition is merged and verified. Backend legacy feature-order APIs are retired with HTTP 410; the new billing/payment lifecycle is not fully production-operational yet.
+Legacy optional-feature UI and API references may remain in existing root/React migration code and should be treated as historical until each path is verified against the tier model. Backend legacy feature-order APIs are retired with HTTP 410; payment-proof submission/review and the complete subscription lifecycle are not fully production-operational yet.
 
 ## Release safety
 
 - Preserve existing school data and legacy identifiers.
 - Do not run production database migrations, seeds, resets or destructive schema operations as part of frontend documentation or UI work.
+- The Vercel checks on frontend `main` currently report `Deployment rate limited — retry in 24 hours` for all five configured projects. The production deployment is not confirmed; verify the deployed commit and health endpoint after the rate limit clears.
 - Do not claim a frontend deployment is complete solely because a CI build passes.
 - Before switching the production entry point, complete role-based, two-school browser E2E and regression testing for authentication, student/staff workflows, attendance, assessment/results, reports/PDFs, communications and subscription flows.
 - Confirm the production deployment and rollback plan separately.
