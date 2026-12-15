@@ -53,7 +53,7 @@ export default function Login() {
     setError('');
     const email = form.email.trim();
     if (!email || !form.password) return setError('Enter your email address and password.');
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return setError('Enter a valid email address.');
+    if (!/^\S+@\S+\.\S+$/.test(email)) return setError('Enter a valid email address.');
     setBusy(true);
     try {
       if (accountType === 'parent') {
