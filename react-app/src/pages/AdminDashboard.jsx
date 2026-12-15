@@ -179,7 +179,7 @@ export default function AdminDashboard() {
   const isAdmin = user.role === 'admin';
   const stats = dashboard?.stats || {};
   const cards = (isAdmin
-    ? [['students', 'Students', 'users', 'blue'], ['teachers', 'Teachers', 'teacher', 'green'], ['classes', 'Classes', 'class', 'violet'], ['subjects', 'Subjects', 'book', 'amber'], ['assessments', 'Assessments submitted', 'edit', 'cyan']]
+    ? [['students', 'Students', 'users', 'blue'], ['teachers', 'Teachers', 'teacher', 'green'], ['classes', 'Classes', 'class', 'violet'], ['subjects', 'Subjects', 'book', 'amber'], ['assessments', 'Assessments recorded', 'edit', 'cyan']]
     : [['students', 'My students', 'users', 'blue'], ['classes', 'My classes', 'class', 'violet'], ['subjects', 'My subjects', 'book', 'amber'], ['assessments', 'Assessments', 'edit', 'cyan']]
   ).filter(([key]) => key in stats);
   const attention = dashboard?.attention || {};
