@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { platformSignIn, requestPlatformPasswordReset } from '../services/platformApi.js';
+import PasswordField from '../components/PasswordField.jsx';
 
 export default function PlatformLogin() {
   const navigate = useNavigate();
@@ -54,9 +55,7 @@ export default function PlatformLogin() {
         <label className="block text-sm font-medium text-slate-700">Email address
           <input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-3 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100" />
         </label>
-        <label className="block text-sm font-medium text-slate-700">Password
-          <input type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-3 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100" />
-        </label>
+        <PasswordField label="Password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" required placeholder="Enter your password" />
         {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
         {notice && <p role="status" className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-800">{notice}</p>}
         <button disabled={busy} className="w-full rounded-xl bg-blue-700 px-4 py-3 font-semibold text-white hover:bg-blue-800 disabled:opacity-60">{busy ? 'Signing in…' : 'Sign in securely'}</button>
