@@ -68,11 +68,9 @@ export default function AccountPage() {
     setError('');
     setNotice('');
     try {
-      const request = isPlatform ? platformRequest : patch;
-      const result = await request('/auth/profile', {
-        method: 'PATCH',
-        body: { name: profile.name, phone: profile.phone },
-      });
+      const result = isPlatform
+        ? await platformRequest('/auth/profile', { method: 'PATCH', body: { name: profile.name, phone: profile.phone } })
+        : await patch('/auth/profile', { name: profile.name, phone: profile.phone });
       const merged = { ...initialUser, ...result.user };
       if (isPlatform) setPlatformSession(session.token, merged);
       else setSession(session.token, merged);
@@ -118,11 +116,17 @@ export default function AccountPage() {
     }
     setSavingPassword(true);
     try {
-      const request = isPlatform ? platformRequest : post;
-      await request('/auth/change-password', {
-        method: 'POST',
-        body: { currentPassword: password.currentPassword, newPassword: password.newPassword },
-      });
+      if (isPlatform) {
+        await platformRequest('/auth/change-password', {
+          method: 'POST',
+          body: { currentPassword: password.currentPassword, newPassword: password.newPassword },
+        });
+      } else {
+        await post('/auth/change-password', {
+          currentPassword: password.currentPassword,
+          newPassword: password.newPassword,
+        });
+      }
       setPassword({ currentPassword: '', newPassword: '', confirmPassword: '' });
       setNotice('Password changed successfully. Your current session remains active.');
     } catch (err) {
