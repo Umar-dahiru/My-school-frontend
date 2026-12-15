@@ -13,6 +13,7 @@ export default function PlatformEnrollmentSnapshotsPage() {
   const [schools, setSchools] = useState([]);
   const [schoolId, setSchoolId] = useState('');
   const [snapshots, setSnapshots] = useState([]);
+  const [baselineDate, setBaselineDate] = useState(null);
   const [form, setForm] = useState({
     academicYear: '',
     term: 'First Term',
@@ -34,9 +35,10 @@ export default function PlatformEnrollmentSnapshotsPage() {
   }, []);
 
   const loadSnapshots = useCallback(async (id) => {
-    if (!id) { setSnapshots([]); return; }
+    if (!id) { setSnapshots([]); setBaselineDate(null); return; }
     const result = await platformRequest('/platform/schools/' + id + '/enrollment-snapshots');
     setSnapshots(result.data || []);
+    setBaselineDate(result.baselineDate || null);
   }, []);
 
   const refresh = useCallback(async () => {
@@ -172,7 +174,7 @@ export default function PlatformEnrollmentSnapshotsPage() {
 
           <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div><h3 className="font-bold">Approved snapshot history</h3><p className="mt-1 text-xs text-slate-500">Immutable approvals for the selected school.</p></div>
+              <div><h3 className="font-bold">Approved snapshot history</h3><p className="mt-1 text-xs text-slate-500">Immutable approvals for the selected school.</p><p className="mt-1 text-xs font-medium text-slate-600">Enrollment history baseline: {baselineDate || 'Not initialized'}</p></div>
               <button type="button" onClick={refresh} disabled={loading} className={secondary}>Refresh</button>
             </div>
             {loading ? <p className="py-8 text-center text-sm text-slate-500">Loading…</p> :
