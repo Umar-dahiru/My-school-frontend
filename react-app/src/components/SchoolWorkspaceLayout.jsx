@@ -50,9 +50,6 @@ export default function SchoolWorkspaceLayout() {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   }, [dark]);
 
-  // Dashboard retains its dedicated analytics sidebar; every other school page
-  // shares this navigation shell so there is only one sidebar at a time.
-  if (location.pathname === '/dashboard') return <Outlet />;
   if (!token() || !user) return null;
 
   const adminOnlyLinks = new Set(['Teachers', 'Promotions', 'SMS', 'Administrators', 'Settings', 'Subscriptions', 'Parent link requests', 'Grading settings']);
@@ -62,6 +59,8 @@ export default function SchoolWorkspaceLayout() {
       ? group.links
       : group.links.filter(([label]) => !adminOnlyLinks.has(label)),
   })).filter((group) => group.links.length > 0);
+
+  const currentPage = groups.flatMap((group) => group.links).find(([, path]) => location.pathname === path || location.pathname.startsWith(path + '/'))?.[0] || 'School workspace';
 
   function signOut() {
     clearSession();
@@ -78,8 +77,8 @@ export default function SchoolWorkspaceLayout() {
       </div>
       <nav aria-label="School navigation" className="min-h-0 flex-1 space-y-6 overflow-y-auto px-3 py-5">
         {groups.map((group) => <section key={group.title}>
-          <h2 className="mb-2 px-3 text-[11px] font-bold uppercase tracking-[.14em] text-emerald-200/75">{group.title}</h2>
-          <div className="space-y-1">{group.links.map(([label, path, icon]) => <NavLink key={path} to={path} onClick={() => setMenuOpen(false)} className={({ isActive }) => 'flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-medium transition-colors ' + (isActive ? 'bg-emerald-600 text-white shadow-sm ring-1 ring-emerald-300/20' : 'text-white/80 hover:bg-white/10 hover:text-white')}><Icon name={icon}/><span>{label}</span></NavLink>)}</div>
+          <h2 className="mb-2 px-3 text-xs font-bold uppercase tracking-[.14em] text-emerald-200/75">{group.title}</h2>
+          <div className="space-y-1">{group.links.map(([label, path, icon]) => <NavLink key={path} to={path} onClick={() => setMenuOpen(false)} className={({ isActive }) => 'flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-base font-semibold transition-colors ' + (isActive ? 'bg-emerald-600 text-white shadow-sm ring-1 ring-emerald-300/20' : 'text-white/80 hover:bg-white/10 hover:text-white')}><Icon name={icon}/><span>{label}</span></NavLink>)}</div>
         </section>)}
       </nav>
       <div className="border-t border-white/10 p-4">
@@ -92,14 +91,13 @@ export default function SchoolWorkspaceLayout() {
       </div>
     </aside>
     <div className="min-h-screen lg:pl-[272px]">
-      <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6">
+      <header className="sticky top-0 z-20 flex h-16 items-center border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <button type="button" onClick={() => setMenuOpen(true)} aria-label="Open navigation" className="rounded-xl border border-slate-200 p-2.5 text-slate-700 hover:bg-slate-50 lg:hidden"><Icon name="menu"/></button>
-          <h1 className="truncate text-lg font-bold text-slate-900 sm:text-xl">{user.schoolName || 'School workspace'}</h1>
+          <h1 className="truncate text-xl font-bold text-slate-900 sm:text-2xl">{currentPage}</h1>
         </div>
-        <span className="hidden text-sm font-semibold text-slate-600 sm:block">{user.name || 'User'}</span>
       </header>
-      <div className="min-h-[calc(100vh-68px)]"><Outlet/></div>
+      <div className="min-h-[calc(100vh-64px)]"><Outlet/></div>
     </div>
   </div>;
 }
