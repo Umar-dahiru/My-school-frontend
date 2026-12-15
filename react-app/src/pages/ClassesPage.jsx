@@ -185,7 +185,7 @@ export default function ClassesPage() {
             <div className="flex items-start justify-between gap-2"><h3 className="text-lg font-bold">{section.name}</h3><span className={section.status === 'active' ? 'rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800' : 'rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600'}>{section.status}</span></div>
             <p className="mt-2 text-sm text-slate-600">{section.classCount || 0} class(es) · {section.electivesEnabled ? 'Electives enabled' : 'General subjects only'}</p>
             <p className="mt-1 text-xs text-slate-500">Order {section.sortOrder}</p>
-            {admin && <button onClick={() => openSectionForm(section)} className="mt-3 text-sm font-bold text-blue-700 hover:underline">Configure section</button>}
+            {admin && <div className="mt-3 flex flex-wrap gap-3"><button onClick={() => openSectionForm(section)} className="text-sm font-bold text-blue-700 hover:underline">Configure section</button><button onClick={() => navigate('/grading-settings?section=' + encodeURIComponent(section.name))} className="text-sm font-bold text-emerald-700 hover:underline">Grading scale</button></div>}
           </article>)}</div>
           : <div className="rounded-xl border border-dashed border-slate-300 p-7 text-center"><p className="text-base font-semibold">No sections have been created.</p><p className="mt-1 text-sm text-slate-500">Create your first section before adding classes.</p>{admin && <button onClick={() => openSectionForm()} className="mt-4 rounded-xl bg-blue-700 px-4 py-3 text-sm font-bold text-white">Create first section</button>}</div>}
       </section>
