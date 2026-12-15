@@ -6,8 +6,8 @@ const GROUPS = [
   { title: 'Overview', links: [['Dashboard', '/dashboard', 'grid'], ['School overview', '/overview', 'chart']] },
   { title: 'People and classes', links: [['Students', '/students', 'users'], ['Teachers', '/teachers', 'teacher'], ['Classes', '/classes', 'class'], ['Subjects', '/subjects', 'book'], ['Promotions', '/promotions', 'trend']] },
   { title: 'Teaching and learning', links: [['Attendance', '/attendance', 'calendar'], ['Assessments', '/assessments', 'edit'], ['Results review', '/results-review', 'check'], ['Exam papers', '/exam-papers', 'file'], ['Reports', '/reports', 'chart']] },
-  { title: 'Communication', links: [['Announcements', '/announcements', 'megaphone']] },
-  { title: 'Workspace', links: [['Activity log', '/activity', 'activity'], ['Administrators', '/administrators', 'shield'], ['Settings', '/settings', 'settings'], ['Subscriptions', '/subscriptions', 'layers'], ['My account', '/account', 'user']] },
+  { title: 'Communication', links: [['Announcements', '/announcements', 'megaphone'], ['SMS', '/sms', 'megaphone']] },
+  { title: 'Workspace', links: [['Activity log', '/activity', 'activity'], ['Administrators', '/administrators', 'shield'], ['Settings', '/settings', 'settings'], ['Subscriptions', '/subscriptions', 'layers'], ['Parent link requests', '/parent-link-requests', 'users'], ['Grading settings', '/grading-settings', 'settings'], ['My account', '/account', 'user']] },
 ];
 
 const ICONS = {
