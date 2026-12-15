@@ -7,6 +7,10 @@ export const platformUser = () => {
   try { return JSON.parse(localStorage.getItem(USER_KEY) || 'null'); } catch { return null; }
 };
 export const platformToken = () => localStorage.getItem(TOKEN_KEY);
+export function setPlatformSession(token, user) {
+  localStorage.setItem(TOKEN_KEY, token);
+  localStorage.setItem(USER_KEY, JSON.stringify(user));
+}
 export function clearPlatformSession() {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
@@ -32,13 +36,9 @@ export async function platformRequest(path, { method = 'GET', body } = {}) {
 
   const result = await response.json().catch(() => ({}));
   if (response.status === 401) {
-    // A failed sign-in is an authentication error, not an expired session.
-    // Preserve the API's message so users can distinguish invalid credentials
-    // from a problem with an already-authenticated session.
     if (isPlatformLoginRequest(path)) {
       throw new Error(result.error || 'Invalid platform administrator credentials or inactive account.');
     }
-
     if (platformToken()) {
       clearPlatformSession();
       throw new Error(result.error || 'Your platform session has expired. Please sign in again.');
@@ -52,12 +52,10 @@ export async function platformRequest(path, { method = 'GET', body } = {}) {
 export async function platformSignIn(email, password) {
   const result = await platformRequest('/auth/platform-login', { method: 'POST', body: { email: email.trim(), password } });
   if (!result.user?.isPlatformAdmin || !result.token) throw new Error('The server did not return a valid platform administrator session.');
-  localStorage.setItem(TOKEN_KEY, result.token);
-  localStorage.setItem(USER_KEY, JSON.stringify(result.user));
+  setPlatformSession(result.token, result.user);
   return result.user;
 }
 
- 
 export async function requestPlatformPasswordReset(email) {
   return platformRequest('/auth/forgot-platform-password', { method: 'POST', body: { email: email.trim() } });
 }
