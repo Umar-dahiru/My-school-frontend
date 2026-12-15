@@ -4,11 +4,6 @@ import { get, post, put, del, token, savedUser } from '../../../js/api.js';
 
 const blankClass = { name: '', level: '', classTeacherId: '', status: 'active' };
 const blankSection = { name: '', sortOrder: 10, status: 'active', electivesEnabled: false };
-const DEFAULT_GRADING = { caCount: 3, caMarks: [10, 10, 10], examMarks: 70, grades: [
-  { min: 80, grade: 'A', remark: 'Excellent' }, { min: 70, grade: 'B', remark: 'Very Good' },
-  { min: 60, grade: 'C', remark: 'Good' }, { min: 50, grade: 'D', remark: 'Credit' },
-  { min: 40, grade: 'E', remark: 'Pass' }, { min: 0, grade: 'F', remark: 'Fail' },
-] };
 
 function Field({ label, children }) {
   return <label className="block text-sm font-semibold text-slate-700">{label}{children}</label>;
