@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { savedUser, token, get, put } from '../../../js/api.js';
 
 const TERMS = ['First Term', 'Second Term', 'Third Term'];
