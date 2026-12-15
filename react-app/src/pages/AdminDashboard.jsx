@@ -7,7 +7,7 @@ const NAV_GROUPS = [
   { title: 'People and classes', links: [['Students', '/students', 'users'], ['Teachers', '/teachers', 'teacher'], ['Classes', '/classes', 'class'], ['Subjects', '/subjects', 'book'], ['Promotions', '/promotions', 'trend']] },
   { title: 'Teaching and learning', links: [['Assessments', '/assessments', 'edit'], ['Results review', '/results-review', 'check'], ['Attendance', '/attendance', 'calendar'], ['Exam papers', '/exam-papers', 'file'], ['Reports', '/reports', 'chart']] },
   { title: 'Communication', links: [['Announcements', '/announcements', 'megaphone'], ['SMS', '/sms', 'message']] },
-  { title: 'Administration', links: [['Activity log', '/activity', 'activity'], ['Administrators', '/administrators', 'shield'], ['Settings', '/settings', 'settings'], ['Subscriptions', '/subscriptions', 'layers']] },
+  { title: 'Workspace', links: [['Activity log', '/activity', 'activity'], ['Administrators', '/administrators', 'shield'], ['Settings', '/settings', 'settings'], ['Subscriptions', '/subscriptions', 'layers']] },
 ];
 
 const QUICK_ACTIONS = [
@@ -52,7 +52,7 @@ function Icon({ name, size = 18, className = '' }) {
 function StatCard({ label, value, icon, accent = 'blue', detail }) {
   const tones = { blue: 'bg-blue-50 text-blue-700', green: 'bg-emerald-50 text-emerald-700', amber: 'bg-amber-50 text-amber-700', violet: 'bg-violet-50 text-violet-700', cyan: 'bg-cyan-50 text-cyan-700' };
   return <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-    <div className="flex items-center justify-between gap-3"><span className="text-sm font-medium text-slate-500">{label}</span><span className={'grid h-10 w-10 shrink-0 place-items-center rounded-xl ' + tones[accent]}><Icon name={icon} size={19}/></span></div>
+    <div className="flex items-center justify-between gap-3"><span className="text-[15px] font-medium text-slate-600">{label}</span><span className={'grid h-10 w-10 shrink-0 place-items-center rounded-xl ' + tones[accent]}><Icon name={icon} size={19}/></span></div>
     <p className="mt-3 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{Number(value || 0).toLocaleString()}</p>
     {detail && <p className="mt-1 text-xs text-slate-400">{detail}</p>}
   </article>;
@@ -60,7 +60,7 @@ function StatCard({ label, value, icon, accent = 'blue', detail }) {
 
 function Panel({ title, subtitle, action, children, className = '' }) {
   return <section className={'min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 ' + className}>
-    <div className="mb-4 flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-bold text-slate-900">{title}</h3>{subtitle && <p className="mt-1 text-xs text-slate-500">{subtitle}</p>}</div>{action}</div>
+    <div className="mb-4 flex flex-wrap items-start justify-between gap-2"><div><h3 className="text-base font-bold text-slate-900">{title}</h3>{subtitle && <p className="mt-1 text-xs text-slate-500">{subtitle}</p>}</div>{action}</div>
     {children}
   </section>;
 }
@@ -113,32 +113,53 @@ export default function AdminDashboard() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
+  
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('ss_theme') === 'dark');
 
   async function loadDashboard({ quiet = false } = {}) {
     if (quiet) setRefreshing(true); else setLoading(true);
     setError('');
-    try {
-      const [summary, schoolSettings, latest] = await Promise.all([
-        get('/dashboard/'),
-        get('/settings'),
-        get('/announcements', { limit: 5 }),
-      ]);
-      // The dashboard endpoint returns its object directly; announcements use { data, total, page, limit }.
-      if (!summary || typeof summary !== 'object' || !summary.stats || typeof summary.stats !== 'object') {
-        throw new Error('The dashboard API returned an unexpected response. Please refresh or contact support.');
+
+    // These panels are independent. A failed announcements/settings request
+    // must not discard valid school statistics (or vice versa).
+    const [summaryResult, settingsResult, announcementsResult] = await Promise.allSettled([
+      get('/dashboard/'),
+      get('/settings'),
+      get('/announcements', { limit: 5 }),
+    ]);
+    const failures = [];
+
+    if (summaryResult.status === 'fulfilled') {
+      const summary = summaryResult.value;
+      if (summary && typeof summary === 'object' && summary.stats && typeof summary.stats === 'object') {
+        setDashboard(summary);
+      } else {
+        failures.push('Dashboard data returned an unexpected response.');
       }
-      setDashboard(summary);
+    } else {
+      failures.push(summaryResult.reason?.message || 'School statistics could not be loaded.');
+    }
+
+    if (settingsResult.status === 'fulfilled') {
+      const schoolSettings = settingsResult.value || {};
       setSettings(schoolSettings);
       setYear(schoolSettings.academicYear || '');
       setTerm(schoolSettings.currentTerm || 'First Term');
-      setAnnouncements(Array.isArray(latest?.data) ? latest.data : []);
-    } catch (err) {
-      setError(err.message || 'Unable to load your school dashboard.');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
+    } else {
+      failures.push('School settings could not be loaded.');
     }
+
+    if (announcementsResult.status === 'fulfilled') {
+      const latest = announcementsResult.value;
+      setAnnouncements(Array.isArray(latest?.data) ? latest.data : []);
+    } else {
+      setAnnouncements([]);
+      failures.push('Announcements are temporarily unavailable.');
+    }
+
+    setError(failures.join(' '));
+    setLoading(false);
+    setRefreshing(false);
   }
 
   useEffect(() => {
@@ -183,20 +204,20 @@ export default function AdminDashboard() {
     : [['students', 'My students', 'users', 'blue'], ['classes', 'My classes', 'class', 'violet'], ['subjects', 'My subjects', 'book', 'amber'], ['assessments', 'Assessments', 'edit', 'cyan']]
   ).filter(([key]) => key in stats);
   const attention = dashboard?.attention || {};
-  const navGroups = isAdmin ? NAV_GROUPS : NAV_GROUPS.filter((group) => !['Communication', 'Administration'].includes(group.title)).map((group) => ({ ...group, links: group.links.filter(([label]) => !['Teachers', 'Promotions', 'Results review'].includes(label)) }));
+  const navGroups = isAdmin ? NAV_GROUPS : NAV_GROUPS.filter((group) => !['Communication', 'Workspace'].includes(group.title)).map((group) => ({ ...group, links: group.links.filter(([label]) => !['Teachers', 'Promotions', 'Results review'].includes(label)) }));
   const quickActions = QUICK_ACTIONS.filter(([, path, ]) => isAdmin || !['/teachers', '/administrators'].includes(path));
 
   return <div className="min-h-screen bg-slate-100 text-slate-900">
-    {menuOpen && <button aria-label="Close navigation" onClick={() => setMenuOpen(false)} className="fixed inset-0 z-30 bg-slate-950/50 lg:hidden"/>}
+    {menuOpen && <button type="button" aria-label="Close navigation" onClick={() => setMenuOpen(false)} className="fixed inset-0 z-30 bg-slate-950/50 lg:hidden"/>}
     <aside className={'fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-[#0B2D6B] text-white shadow-xl transition-transform duration-300 lg:translate-x-0 ' + (menuOpen ? 'translate-x-0' : '-translate-x-full')}>
       <div className="flex h-20 items-center justify-between border-b border-white/10 px-5">
         <Link to="/dashboard" className="flex items-center gap-3" onClick={() => setMenuOpen(false)}><span className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 text-lg font-extrabold text-white">N</span><span><strong className="block text-sm tracking-wide">NEXTECH SMS</strong><small className="text-[10px] uppercase tracking-[.18em] text-emerald-200">School workspace</small></span></Link>
         <button onClick={() => setMenuOpen(false)} className="rounded-lg p-2 text-white/70 hover:bg-white/10 lg:hidden" aria-label="Close menu"><Icon name="close"/></button>
       </div>
       <nav aria-label="Main navigation" className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-5">
-        {navGroups.map((group) => <div key={group.title}><p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[.18em] text-emerald-200/60">{group.title}</p><div className="space-y-1">{group.links.map(([label, path, icon]) => {
+        {navGroups.map((group) => <div key={group.title}><p className="mb-2 px-3 text-[11px] font-bold uppercase tracking-[.14em] text-emerald-200/60">{group.title}</p><div className="space-y-1">{group.links.map(([label, path, icon]) => {
           const active = path === '/dashboard';
-          return <Link key={path} to={path} onClick={() => setMenuOpen(false)} className={'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ' + (active ? 'bg-emerald-700 font-semibold text-white shadow-sm' : 'text-emerald-50/75 hover:bg-white/10 hover:text-white')}><Icon name={icon} size={17}/><span>{label}</span>{label === 'Needs attention' && Number(attention.awaitingCompletion || 0) > 0 && <span className="ml-auto rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-amber-950">{attention.awaitingCompletion}</span>}</Link>;
+          return <Link key={path} to={path} onClick={() => setMenuOpen(false)} className={'flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] transition ' + (active ? 'bg-emerald-700 font-semibold text-white shadow-sm' : 'text-emerald-50/75 hover:bg-white/10 hover:text-white')}><Icon name={icon} size={19}/><span>{label}</span>{label === 'Needs attention' && Number(attention.awaitingCompletion || 0) > 0 && <span className="ml-auto rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-amber-950">{attention.awaitingCompletion}</span>}</Link>;
         })}</div></div>)}
       </nav>
       <div className="border-t border-white/10 p-4">
@@ -208,25 +229,29 @@ export default function AdminDashboard() {
     <div className="min-h-screen lg:pl-64">
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="flex h-[72px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-3"><button onClick={() => setMenuOpen(true)} aria-label="Open navigation" className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 lg:hidden"><Icon name="menu"/></button><div className="min-w-0"><p className="truncate text-xs font-semibold uppercase tracking-[.16em] text-emerald-700">School dashboard</p><h1 className="truncate text-base font-bold text-slate-900 sm:text-lg">{settings?.shortName || settings?.schoolName || 'Nextech SMS'}</h1></div></div>
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3"><span className="hidden text-right sm:block"><strong className="block text-sm">{user.name || 'User'}</strong><small className="capitalize text-slate-500">{user.role || 'Member'}</small></span><button onClick={toggleTheme} aria-label={darkMode ? 'Switch to light theme' : 'Switch to dark theme'} className="rounded-xl border border-slate-200 p-2.5 text-slate-600 hover:bg-slate-50"><Icon name={darkMode ? 'sun' : 'moon'}/></button><button onClick={() => loadDashboard({ quiet: true })} disabled={refreshing} aria-label="Refresh dashboard" className="rounded-xl border border-slate-200 p-2.5 text-slate-600 hover:bg-slate-50 disabled:opacity-50"><Icon name="refresh" className={refreshing ? 'animate-spin' : ''}/></button></div>
+          <div className="flex min-w-0 items-center gap-3"><button onClick={() => setMenuOpen(true)} aria-label="Open navigation" className="rounded-xl border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 lg:hidden"><Icon name="menu"/></button><div className="min-w-0"><h1 className="truncate text-lg font-bold text-slate-900 sm:text-xl">{settings?.shortName || settings?.schoolName || 'Nextech SMS'}</h1></div></div>
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3"><span className="hidden text-right sm:block"><strong className="block text-sm">{user.name || 'User'}</strong><small className="capitalize text-slate-500">{user.role || 'Member'}</small></span><button onClick={toggleTheme} aria-label={darkMode ? 'Switch to light theme' : 'Switch to dark theme'} className="rounded-xl border border-slate-200 p-2.5 text-slate-600 hover:bg-slate-50"><Icon name={darkMode ? 'sun' : 'moon'}/></button></div>
         </div>
       </header>
 
       <main className="mx-auto max-w-[1600px] space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-sm font-medium text-emerald-700">Overview</p><h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Welcome back, {user.name || 'User'}</h2><p className="mt-1 text-sm text-slate-500">Here is what is happening across your school.</p></div>{settings && <span className="rounded-full border border-emerald-100 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800 sm:text-sm">{settings.academicYear} · {settings.currentTerm}</span>}</div>
+        <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Dashboard</h2></div>{settings && <span className="rounded-full border border-emerald-100 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800 sm:text-sm">{settings.academicYear} · {settings.currentTerm}</span>}</div>
 
         {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"><span>{error}</span><button onClick={() => loadDashboard()} className="font-semibold underline">Try again</button></div>}
         {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}
 
-        {loading ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">{[1,2,3,4,5].map((item) => <div key={item} className="h-28 animate-pulse rounded-2xl bg-white shadow-sm"/>)}<p className="col-span-full text-sm text-slate-500">Loading school dashboard…</p></div> : dashboard ? <>
+        {loading ? <div aria-label="Loading dashboard" className="space-y-5 animate-pulse">
+          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">{[1,2,3,4,5].map((item) => <div key={item} className="h-32 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="h-4 w-2/5 rounded bg-slate-200"/><div className="mt-6 h-8 w-1/3 rounded bg-slate-200"/><div className="mt-3 h-3 w-1/2 rounded bg-slate-100"/></div>)}</section>
+          <section className="grid gap-5 xl:grid-cols-3">{[1,2,3].map((item) => <div key={item} className="h-64 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="h-5 w-2/5 rounded bg-slate-200"/><div className="mt-8 h-36 rounded-xl bg-slate-100"/></div>)}</section>
+          <section className="grid gap-5 xl:grid-cols-2">{[1,2].map((item) => <div key={item} className="h-56 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="h-5 w-1/3 rounded bg-slate-200"/><div className="mt-7 space-y-4">{[1,2,3].map((line) => <div key={line} className="h-4 rounded bg-slate-100"/>)}</div></div>)}</section>
+        </div> : dashboard ? <>
           <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">{cards.map(([key, label, icon, accent]) => <StatCard key={key} label={label} value={stats[key]} icon={icon} accent={accent}/>)}</section>
 
           {isAdmin && <section id="attention" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {[['Pending approvals', attention.pendingApprovals, 'check'], ['Sheets awaiting completion', attention.awaitingCompletion, 'edit'], ['Classes without teachers', attention.classesWithoutTeachers, 'class'], ['Subjects without teachers', attention.subjectsWithoutTeachers, 'alert']].map(([label, value, icon]) => <div key={label} className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4"><span className="grid h-10 w-10 place-items-center rounded-xl bg-white text-amber-700"><Icon name={icon}/></span><div><p className="text-2xl font-bold text-slate-900">{Number(value || 0).toLocaleString()}</p><p className="text-xs font-medium text-slate-600">{label}</p></div></div>)}
           </section>}
 
-          <Panel title="Quick access" subtitle="Common school tasks"><div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-10">{quickActions.map(([label, path, icon]) => <Link key={label} to={path} className="group flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-2 py-3 text-center transition hover:border-emerald-200 hover:bg-emerald-50"><span className="text-emerald-700 transition group-hover:scale-110"><Icon name={icon} size={21}/></span><span className="text-[11px] font-semibold leading-4 text-slate-600 group-hover:text-emerald-800">{label}</span></Link>)}</div></Panel>
+          <Panel title="Quick access" subtitle="Common school tasks"><div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-10">{quickActions.map(([label, path, icon]) => <Link key={label} to={path} className="group flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-2 py-3 text-center transition hover:border-emerald-200 hover:bg-emerald-50"><span className="text-emerald-700 transition group-hover:scale-110"><Icon name={icon} size={21}/></span><span className="text-[13px] font-semibold leading-5 text-slate-700 group-hover:text-emerald-800">{label}</span></Link>)}</div></Panel>
 
           <div className="grid gap-5 xl:grid-cols-3">
             {isAdmin && <Panel title="Students by level" subtitle="Current student distribution"><BarChart data={dashboard.studentsByLevel} nameKey="level" valueKey="count"/></Panel>}

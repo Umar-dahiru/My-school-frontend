@@ -71,3 +71,53 @@ html[data-theme="dark"] .shadow-sm { box-shadow: 0 1px 2px rgb(0 0 0 / 0.25); }
 @keyframes nextech-backdrop-in { from { opacity:0; } to { opacity:1; } }
 @keyframes nextech-status-pop { from { opacity:0; transform:scale(.55) rotate(-12deg); } to { opacity:1; transform:scale(1) rotate(0); } }
 @media (prefers-reduced-motion:reduce) { .nextech-logo-orbit::before,.nextech-logo-pulse,.nextech-modal-enter,.nextech-backdrop-enter,.nextech-status-icon { animation:none!important; } }
+
+/* Dark-theme contrast coverage for shared school pages and form controls. */
+html[data-theme="dark"] .bg-slate-50,
+html[data-theme="dark"] [class~="bg-slate-50/70"] { background-color: #111d1a !important; }
+html[data-theme="dark"] .bg-slate-100 { background-color: #182722 !important; }
+html[data-theme="dark"] .bg-slate-200 { background-color: #263a33 !important; }
+html[data-theme="dark"] .bg-slate-300 { background-color: #344a42 !important; }
+html[data-theme="dark"] .text-slate-950,
+html[data-theme="dark"] .text-slate-900,
+html[data-theme="dark"] .text-slate-800,
+html[data-theme="dark"] .text-slate-700 { color: #edf5f1 !important; }
+html[data-theme="dark"] .text-slate-600 { color: #c3d2cb !important; }
+html[data-theme="dark"] .text-slate-500 { color: #a9bbb2 !important; }
+html[data-theme="dark"] .text-slate-400 { color: #91a59b !important; }
+html[data-theme="dark"] .text-blue-700,
+html[data-theme="dark"] .text-blue-800 { color: #93c5fd !important; }
+html[data-theme="dark"] .text-emerald-700,
+html[data-theme="dark"] .text-emerald-800 { color: #86efac !important; }
+html[data-theme="dark"] .text-violet-700,
+html[data-theme="dark"] .text-violet-800 { color: #c4b5fd !important; }
+html[data-theme="dark"] .text-cyan-700,
+html[data-theme="dark"] .text-cyan-800 { color: #67e8f9 !important; }
+html[data-theme="dark"] .text-amber-700,
+html[data-theme="dark"] .text-amber-800,
+html[data-theme="dark"] .text-amber-900 { color: #fcd34d !important; }
+html[data-theme="dark"] .text-red-700,
+html[data-theme="dark"] .text-red-800 { color: #fca5a5 !important; }
+html[data-theme="dark"] .text-indigo-700,
+html[data-theme="dark"] .text-indigo-800 { color: #a5b4fc !important; }
+html[data-theme="dark"] .bg-emerald-50 { background-color: #123126 !important; }
+html[data-theme="dark"] .bg-blue-50 { background-color: #172f45 !important; }
+html[data-theme="dark"] .bg-violet-50 { background-color: #2b2140 !important; }
+html[data-theme="dark"] .bg-cyan-50 { background-color: #12313a !important; }
+html[data-theme="dark"] .bg-amber-50 { background-color: #382d17 !important; }
+html[data-theme="dark"] .bg-red-50 { background-color: #3a1c20 !important; }
+html[data-theme="dark"] .border-slate-100,
+html[data-theme="dark"] .border-slate-200,
+html[data-theme="dark"] .border-slate-300,
+html[data-theme="dark"] .border-gray-200 { border-color: #344a42 !important; }
+html[data-theme="dark"] .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+html[data-theme="dark"] .divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color: #344a42 !important; }
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea { background-color: #101b17; color: #edf5f1; border-color: #52665d; }
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder { color: #91a59b; }
+html[data-theme="dark"] option { background-color: #16211e; color: #edf5f1; }
+html[data-theme="dark"] table thead { color: #b6c8bf; }
+html[data-theme="dark"] .hover\:bg-slate-50:hover,
+html[data-theme="dark"] .hover\:bg-slate-100:hover { background-color: #263a33 !important; }

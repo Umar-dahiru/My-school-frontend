@@ -34,7 +34,7 @@ export async function api(path,{method='GET',body,params}={}){
  catch{throw new Error('Cannot reach the server. Check that the API is running and API_URL in js/config.js is correct.')}
  const data=await res.json().catch(()=>({}));
  if(res.status===401&&token()&&!path.startsWith('/auth/login'))handleSessionExpiry(data.error||'Session expired.');
- if(!res.ok){const d=data.details;throw new Error((data.error||'Request failed.')+(Array.isArray(d)?' '+d.map(x=>`${x.field}: ${x.message}`).join('; '):''))}
+ if(!res.ok){const d=data.details;const requestId=data.requestId||res.headers.get('cf-ray');throw new Error((data.error||'Request failed.')+(requestId?' Reference: '+requestId+'.':'')+(Array.isArray(d)?' '+d.map(x=>`${x.field}: ${x.message}`).join('; '):''))}
  return data;
 }
 export const get=(p,params)=>api(p,{params});
