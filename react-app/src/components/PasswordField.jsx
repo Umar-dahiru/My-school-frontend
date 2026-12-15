@@ -23,12 +23,20 @@ export default function PasswordField({
   minLength,
   disabled = false,
   showStrength = false,
+  strengthMinLength = 12,
   className = '',
   inputClassName = '',
   hint,
 }) {
   const [visible, setVisible] = useState(false);
-  const strength = useMemo(() => getPasswordStrength(value), [value]);
+  const strength = useMemo(() => {
+    const result = getPasswordStrength(value);
+    result.checks[0] = { label: 'At least ' + strengthMinLength + ' characters', passed: value.length >= strengthMinLength };
+    result.score = result.checks.filter((item) => item.passed).length;
+    result.label = ['Very weak', 'Weak', 'Fair', 'Good', 'Strong'][result.score];
+    result.width = result.score * 25;
+    return result;
+  }, [value, strengthMinLength]);
   const inputId = id || name;
   const strengthId = inputId ? inputId + '-strength' : undefined;
   const tone = strength.score >= 3 ? 'bg-emerald-500' : strength.score === 2 ? 'bg-amber-500' : 'bg-rose-400';
