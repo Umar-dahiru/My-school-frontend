@@ -65,9 +65,10 @@ function Panel({ title, subtitle, action, children, className = '' }) {
   </section>;
 }
 
-function BarChart({ data, nameKey, valueKey, color = '#0f766e' }) {
+function BarChart({ data, nameKey, valueKey, color = '#0f766e', emptyMessage = 'No chart data is available for this period.' }) {
   const rows = (Array.isArray(data) ? data : []).filter((row) => Number(row?.[valueKey]) >= 0);
-  if (!rows.length) return <p className="py-10 text-center text-sm text-slate-400">No chart data available for this period.</p>;
+  const hasPositiveValues = rows.some((row) => Number(row[valueKey]) > 0);
+  if (!rows.length || !hasPositiveValues) return <div className="flex min-h-36 flex-col items-center justify-center gap-2 rounded-xl bg-slate-50 px-4 py-7 text-center"><span className="grid h-10 w-10 place-items-center rounded-full bg-slate-100 text-slate-400"><Icon name="chart" size={21}/></span><p className="max-w-xs text-sm font-medium text-slate-500">{emptyMessage}</p></div>;
   const max = Math.max(1, ...rows.map((row) => Number(row[valueKey]) || 0));
   return <div className="space-y-3">{rows.map((row, index) => {
     const value = Number(row[valueKey]) || 0;
@@ -82,7 +83,7 @@ function BarChart({ data, nameKey, valueKey, color = '#0f766e' }) {
 function DonutChart({ data }) {
   const rows = (Array.isArray(data) ? data : []).map((row) => ({ name: row.gender || row.name || 'Other', value: Number(row.count ?? row.value) || 0 })).filter((row) => row.value > 0);
   const total = rows.reduce((sum, row) => sum + row.value, 0);
-  if (!total) return <p className="py-10 text-center text-sm text-slate-400">No gender data available.</p>;
+  if (!total) return <div className="flex min-h-36 flex-col items-center justify-center gap-2 rounded-xl bg-slate-50 px-4 py-7 text-center"><span className="grid h-10 w-10 place-items-center rounded-full bg-slate-100 text-slate-400"><Icon name="chart" size={21}/></span><p className="text-sm font-medium text-slate-500">Student gender data will appear here when students are registered.</p></div>;
   const colors = ['#0f766e', '#e0a526', '#64748b', '#8b5cf6'];
   let offset = 0;
   const segments = rows.map((row, index) => {
@@ -254,12 +255,12 @@ export default function AdminDashboard() {
           <Panel title="Quick access" subtitle="Common school tasks"><div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-10">{quickActions.map(([label, path, icon]) => <Link key={label} to={path} className="group flex min-h-[88px] flex-col items-center justify-center gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-2 py-3 text-center transition hover:border-emerald-200 hover:bg-emerald-50"><span className="text-emerald-700 transition group-hover:scale-110"><Icon name={icon} size={21}/></span><span className="text-[13px] font-semibold leading-5 text-slate-700 group-hover:text-emerald-800">{label}</span></Link>)}</div></Panel>
 
           <div className="grid gap-5 xl:grid-cols-3">
-            {isAdmin && <Panel title="Students by level" subtitle="Current student distribution"><BarChart data={dashboard.studentsByLevel} nameKey="level" valueKey="count"/></Panel>}
+            {isAdmin && <Panel title="Students by level" subtitle="Current student distribution"><BarChart data={dashboard.studentsByLevel} nameKey="level" valueKey="count" emptyMessage="No students are enrolled in the school sections yet."/></Panel>}
             {isAdmin && <Panel title="Students by gender" subtitle="Student profile breakdown"><DonutChart data={dashboard.studentsByGender}/></Panel>}
-            <Panel title="Grade distribution" subtitle="Assessment grades in the current academic session"><BarChart data={dashboard.gradeDistribution} nameKey="grade" valueKey="count" color="#d49a24"/></Panel>
+            <Panel title="Grade distribution" subtitle="Assessment grades in the current academic session"><BarChart data={dashboard.gradeDistribution} nameKey="grade" valueKey="count" color="#d49a24" emptyMessage="No assessment results have been recorded for this academic period."/></Panel>
           </div>
 
-          {isAdmin && <Panel title="Students by class" subtitle="Active student enrolment by class"><BarChart data={dashboard.studentsByClass} nameKey="className" valueKey="count" color="#0b5d50"/></Panel>}
+          {isAdmin && <Panel title="Students by class" subtitle="Active student enrolment by class"><BarChart data={dashboard.studentsByClass} nameKey="className" valueKey="count" color="#0b5d50" emptyMessage="No students are enrolled in active classes yet."/></Panel>}
 
           <div className="grid gap-5 xl:grid-cols-2">
             <Panel title="Latest announcements" subtitle="Recent messages from your school" action={<Link to="/announcements" className="text-xs font-semibold text-emerald-700 hover:underline">View all</Link>}>
