@@ -48,6 +48,8 @@ export default function SchoolWorkspaceLayout() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+    localStorage.setItem('ss_theme', dark ? 'dark' : 'light');
   }, [dark]);
 
   if (!token() || !user) return null;
@@ -59,8 +61,6 @@ export default function SchoolWorkspaceLayout() {
       ? group.links
       : group.links.filter(([label]) => !adminOnlyLinks.has(label)),
   })).filter((group) => group.links.length > 0);
-
-  const currentPage = groups.flatMap((group) => group.links).find(([, path]) => location.pathname === path || location.pathname.startsWith(path + '/'))?.[0] || 'School workspace';
 
   function signOut() {
     clearSession();
@@ -91,13 +91,10 @@ export default function SchoolWorkspaceLayout() {
       </div>
     </aside>
     <div className="min-h-screen lg:pl-[272px]">
-      <header className="sticky top-0 z-20 flex h-16 items-center border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6">
-        <div className="flex min-w-0 items-center gap-3">
-          <button type="button" onClick={() => setMenuOpen(true)} aria-label="Open navigation" className="rounded-xl border border-slate-200 p-2.5 text-slate-700 hover:bg-slate-50 lg:hidden"><Icon name="menu"/></button>
-          <h1 className="truncate text-xl font-bold text-slate-900 sm:text-2xl">{currentPage}</h1>
-        </div>
+      <header className="sticky top-0 z-20 flex h-14 items-center border-b border-slate-200 bg-white/95 px-4 backdrop-blur lg:hidden">
+        <button type="button" onClick={() => setMenuOpen(true)} aria-label="Open navigation" className="rounded-xl border border-slate-200 p-2.5 text-slate-700 hover:bg-slate-50"><Icon name="menu"/></button>
       </header>
-      <div className="min-h-[calc(100vh-64px)]"><Outlet/></div>
+      <div className="min-h-[calc(100vh-56px)] lg:min-h-screen"><Outlet/></div>
     </div>
   </div>;
 }
