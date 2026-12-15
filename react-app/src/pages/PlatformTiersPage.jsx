@@ -92,7 +92,7 @@ export default function PlatformTiersPage() {
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
           <div><p className="text-xs font-bold uppercase tracking-widest text-blue-700">Nextech SMS</p><h1 className="text-lg font-bold">Subscription tier pricing</h1></div>
-          <div className="flex items-center gap-3"><Link to="/platform/operations" className="text-sm font-semibold text-slate-600">Platform operations</Link><button onClick={signOut} className={secondary}>Sign out</button></div>
+          <div className="flex items-center gap-3"><Link to="/platform/operations" className="text-sm font-semibold text-slate-600">Platform operations</Link><Link to="/platform/enrollment-snapshots" className="text-sm font-semibold text-blue-700">Enrollment snapshots</Link><button onClick={signOut} className={secondary}>Sign out</button></div>
         </div>
       </header>
       <section className="mx-auto max-w-6xl space-y-6 px-4 py-8">
