@@ -33,7 +33,8 @@ Legacy optional-feature UI and API references may remain in existing root/React 
 
 - Preserve existing school data and legacy identifiers.
 - Do not run production database migrations, seeds, resets or destructive schema operations as part of frontend documentation or UI work.
-- The Vercel checks on frontend `main` currently report `Deployment rate limited — retry in 24 hours` for all five configured projects. The production deployment is not confirmed; verify the deployed commit and health endpoint after the rate limit clears.
+- Render is the active frontend hosting target while Vercel deployment capacity is rate-limited. The existing Render static site `Nextech Testing React` (`https://nextech-testing-react.onrender.com`) is connected to this repository's `main` branch, publishes `react-app/dist`, and has a `live` deploy for frontend `main` commit `1b325e20bf36b6477013664be2d866f887da983a`. This confirms a successful Render deploy, not completion of role-based/two-school browser E2E or production cutover. The separate Render static site `Nextech Testing` still tracks `nextech/platform-admin-portal`; do not treat it as the current `main` deployment.
 - Do not claim a frontend deployment is complete solely because a CI build passes.
 - Before switching the production entry point, complete role-based, two-school browser E2E and regression testing for authentication, student/staff workflows, attendance, assessment/results, reports/PDFs, communications and subscription flows.
+- Keep Render `Nextech Testing React` as the current React-workspace testing deployment until the root-vs-React production entry point is explicitly finalized.
 - Confirm the production deployment and rollback plan separately.
