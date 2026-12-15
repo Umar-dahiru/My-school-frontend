@@ -33,6 +33,7 @@ function Icon({ name, size = 20 }) {
     subjects: <><path d="M4 4a2 2 0 0 1 2-2h14v18H6a2 2 0 0 0-2 2z"/><path d="M4 4v18m4-14h8"/></>,
     assessments: <><path d="M12 20h9"/><path d="m16 4 4 4L8 20l-4 1 1-4z"/></>,
     chart: <><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 6-7"/></>,
+    check: <><circle cx="12" cy="12" r="10"/><path d="m7 12 3 3 7-7"/></>,
     alert: <><path d="M12 9v4m0 4h.01"/><path d="m10.3 3.9-7.7 13.3A2 2 0 0 0 4.3 20h15.4a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z"/></>,
   };
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{shapes[name] || shapes.chart}</svg>;
