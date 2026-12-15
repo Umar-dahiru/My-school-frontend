@@ -4,7 +4,7 @@ function getPasswordStrength(value = '') {
   const checks = [
     { label: 'At least 12 characters', passed: value.length >= 12 },
     { label: 'Uppercase and lowercase letters', passed: /[a-z]/.test(value) && /[A-Z]/.test(value) },
-    { label: 'At least one number', passed: /\\d/.test(value) },
+    { label: 'At least one number', passed: /\d/.test(value) },
     { label: 'At least one symbol', passed: /[^A-Za-z0-9]/.test(value) },
   ];
   const score = checks.filter((item) => item.passed).length;
