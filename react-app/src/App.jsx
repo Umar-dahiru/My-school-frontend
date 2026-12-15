@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import Login from './pages/Login.jsx';
 import ForgotSchoolPassword from './pages/ForgotSchoolPassword.jsx';
 import AdminDashboard from './pages/AdminDashboard.jsx';
+import SchoolWorkspaceLayout from './components/SchoolWorkspaceLayout.jsx';
 import StudentsPage from './pages/StudentsPage.jsx';
 import ClassesPage from './pages/ClassesPage.jsx';
 import SubjectsPage from './pages/SubjectsPage.jsx';
@@ -60,25 +61,27 @@ export default function App() {
       <Route path="/reset-password" element={<SchoolPasswordReset />} />
       <Route path="/register-school" element={<SchoolRegistrationPage />} />
       <Route path="/subscriptions" element={<FeatureSubscriptionsPage />} />
-      <Route path="/dashboard" element={<AdminDashboard />} />
-      <Route path="/overview" element={<OverviewPage />} />
-      <Route path="/students" element={<StudentsPage />} />
-      <Route path="/classes" element={<ClassesPage />} />
-      <Route path="/subjects" element={<SubjectsPage />} />
-      <Route path="/teachers" element={<TeachersPage />} />
-      <Route path="/attendance" element={<AttendancePage />} />
-      <Route path="/exam-papers" element={<ExamPapersPage />} />
-      <Route path="/assessments" element={<AssessmentsPage />} />
-      <Route path="/grading-settings" element={<GradingSettingsPage />} />
-      <Route path="/results-review" element={<ResultsReviewPage />} />
-      <Route path="/reports" element={<ReportsPage />} />
-      <Route path="/promotions" element={<PromotionsPage />} />
-      <Route path="/announcements" element={<AnnouncementsPage />} />
-      <Route path="/settings" element={<SchoolSettingsPage />} />
-      <Route path="/activity" element={<ActivityPage />} />
-      <Route path="/administrators" element={<AdministratorsPage />} />
-      <Route path="/account" element={<AccountPage />} />
-      <Route path="/parent-link-requests" element={<ParentLinkRequestsPage />} />
+      <Route element={<SchoolWorkspaceLayout />}>
+        <Route path="/dashboard" element={<AdminDashboard />} />
+        <Route path="/overview" element={<OverviewPage />} />
+        <Route path="/students" element={<StudentsPage />} />
+        <Route path="/classes" element={<ClassesPage />} />
+        <Route path="/subjects" element={<SubjectsPage />} />
+        <Route path="/teachers" element={<TeachersPage />} />
+        <Route path="/attendance" element={<AttendancePage />} />
+        <Route path="/exam-papers" element={<ExamPapersPage />} />
+        <Route path="/assessments" element={<AssessmentsPage />} />
+        <Route path="/grading-settings" element={<GradingSettingsPage />} />
+        <Route path="/results-review" element={<ResultsReviewPage />} />
+        <Route path="/reports" element={<ReportsPage />} />
+        <Route path="/promotions" element={<PromotionsPage />} />
+        <Route path="/announcements" element={<AnnouncementsPage />} />
+        <Route path="/settings" element={<SchoolSettingsPage />} />
+        <Route path="/activity" element={<ActivityPage />} />
+        <Route path="/administrators" element={<AdministratorsPage />} />
+        <Route path="/account" element={<AccountPage />} />
+        <Route path="/parent-link-requests" element={<ParentLinkRequestsPage />} />
+      </Route>
       <Route path="/platform/login" element={<PlatformLogin />} />
       <Route path="/platform/reset-password" element={<PlatformPasswordReset />} />
       <Route path="/platform" element={<PlatformDashboard />} />
