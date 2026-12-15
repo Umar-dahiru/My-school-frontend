@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 
 function getPasswordStrength(value = '') {
   const checks = [
@@ -29,6 +29,7 @@ export default function PasswordField({
   hint,
 }) {
   const [visible, setVisible] = useState(false);
+  const generatedId = useId();
   const strength = useMemo(() => {
     const result = getPasswordStrength(value);
     result.checks[0] = { label: 'At least ' + strengthMinLength + ' characters', passed: value.length >= strengthMinLength };
@@ -37,7 +38,7 @@ export default function PasswordField({
     result.width = result.score * 25;
     return result;
   }, [value, strengthMinLength]);
-  const inputId = id || name;
+  const inputId = id || name || generatedId;
   const strengthId = inputId ? inputId + '-strength' : undefined;
   const tone = strength.score >= 3 ? 'bg-emerald-500' : strength.score === 2 ? 'bg-amber-500' : 'bg-rose-400';
   const textTone = strength.score >= 3 ? 'text-emerald-700' : strength.score === 2 ? 'text-amber-700' : 'text-rose-600';
