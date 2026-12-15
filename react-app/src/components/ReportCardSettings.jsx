@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { get, put } from '../../../js/api.js';
 
-const LEVELS = ['Nursery', 'Primary', 'JSS', 'SSS'];
 const SECTIONS = [
   ['header', 'School header'], ['studentInfo', 'Student information'],
   ['subjectResults', 'Subject results'], ['subjectSummary', 'Subject summary'],
@@ -57,6 +56,7 @@ export default function ReportCardSettings({ year, term }) {
   const [period, setPeriod] = useState(blankPeriod);
   const [development, setDevelopment] = useState({});
   const [levelForms, setLevelForms] = useState({});
+  const [sectionNames, setSectionNames] = useState([]);
   const [pendingSignatures, setPendingSignatures] = useState({});
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState('');
@@ -69,9 +69,11 @@ export default function ReportCardSettings({ year, term }) {
       setLoading(true); setError('');
       try {
         const base = await get('/report-settings', { year, term });
-        const devRows = await Promise.all(LEVELS.map(level => get(`/report-settings/development/${level}`)));
+        const names = Array.isArray(base.sections) ? base.sections : Object.keys(base.fees || {});
+        const devRows = await Promise.all(names.map(level => get(`/report-settings/development/${encodeURIComponent(level)}`)));
         if (!live) return;
         setData(base);
+        setSectionNames(names);
         setHeader(base.header || blankHeader);
         setPeriod({
           termBegins: base.period?.termBegins || '',
@@ -81,7 +83,7 @@ export default function ReportCardSettings({ year, term }) {
         });
         const devMap = Object.fromEntries(devRows.map(row => [row.level, row]));
         setDevelopment(devMap);
-        setLevelForms(Object.fromEntries(LEVELS.map(level => {
+        setLevelForms(Object.fromEntries(names.map(level => {
           const layout = base.layouts?.[level] || {};
           const fee = base.fees?.[level] || {};
           const signature = base.levels?.[level] || {};
@@ -188,10 +190,10 @@ export default function ReportCardSettings({ year, term }) {
         <button type="button" disabled={!!saving} onClick={saveGeneral} className="mt-3 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving === 'general' ? 'Saving…' : 'Save general settings'}</button>
       </div>
       <div className="pt-5">
-        <h3 className="font-semibold">Settings by education level</h3>
-        <p className="mt-1 text-xs text-slate-500">Each level has its own fees, principal signature, visible report sections and development assessment criteria.</p>
+        <h3 className="font-semibold">Settings by school section</h3>
+        <p className="mt-1 text-xs text-slate-500">Each configured section has its own fees, principal signature, report layout and development assessment criteria.</p>
         <div className="mt-4 space-y-3">
-          {LEVELS.map(level => {
+          {sectionNames.map(level => {
             const form = levelForms[level] || {};
             const signature = pendingSignatures[level] !== undefined ? pendingSignatures[level] : data.levels?.[level]?.signature;
             return <details key={level} className="rounded-xl border border-slate-200 p-4">
@@ -220,7 +222,7 @@ export default function ReportCardSettings({ year, term }) {
       </div>
       <div className="mt-5 border-t border-slate-200 pt-5">
         <h3 className="font-semibold">Grading keys · read-only</h3>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">{LEVELS.map(level => <div key={level} className="rounded-lg border border-slate-200 p-3"><h4 className="text-sm font-semibold">{level}</h4><div className="mt-2 space-y-1">{(data.gradeKeys?.[level] || []).map((row,index) => <p key={index} className="text-xs text-slate-600">{row.range} · {row.grade} · {row.remark}</p>)}</div></div>)}</div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">{sectionNames.map(level => <div key={level} className="rounded-lg border border-slate-200 p-3"><h4 className="text-sm font-semibold">{level}</h4><div className="mt-2 space-y-1">{(data.gradeKeys?.[level] || []).map((row,index) => <p key={index} className="text-xs text-slate-600">{row.range} · {row.grade} · {row.remark}</p>)}</div></div>)}</div>
       </div>
     </details>
   </section>;
