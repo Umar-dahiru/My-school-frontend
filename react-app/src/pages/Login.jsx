@@ -8,7 +8,7 @@ import NextechSymbol from '../nextech-symbol.svg';
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [accountType, setAccountType] = useState('parent');
+  const [accountType, setAccountType] = useState(location.state?.accountType === 'staff' ? 'staff' : 'parent');
   const [form, setForm] = useState({ schoolCode: '', email: location.state?.email || '', password: '' });
   const [brand, setBrand] = useState({ schoolName: 'Nextech SMS', shortName: 'Nextech SMS', logo: '' });
   const [busy, setBusy] = useState(false);
