@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { clearSession, savedUser, token } from '../../../js/api.js';
 
 const GROUPS = [
@@ -40,7 +40,6 @@ function Icon({ name, size = 19 }) {
 }
 
 export default function SchoolWorkspaceLayout() {
-  const location = useLocation();
   const navigate = useNavigate();
   const user = useMemo(() => savedUser(), []);
   const [menuOpen, setMenuOpen] = useState(false);
