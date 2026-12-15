@@ -119,5 +119,5 @@ html[data-theme="dark"] input::placeholder,
 html[data-theme="dark"] textarea::placeholder { color: #91a59b; }
 html[data-theme="dark"] option { background-color: #16211e; color: #edf5f1; }
 html[data-theme="dark"] table thead { color: #b6c8bf; }
-html[data-theme="dark"] .hover\\:bg-slate-50:hover,
-html[data-theme="dark"] .hover\\:bg-slate-100:hover { background-color: #263a33 !important; }
+html[data-theme="dark"] .hover\:bg-slate-50:hover,
+html[data-theme="dark"] .hover\:bg-slate-100:hover { background-color: #263a33 !important; }
