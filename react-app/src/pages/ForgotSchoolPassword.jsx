@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { requestSchoolPasswordReset } from '../services/schoolApi.js';
 import NextechSymbol from '../nextech-symbol.svg';
 
@@ -10,6 +10,7 @@ function StatusMark({ success }) {
 }
 
 export default function ForgotSchoolPassword() {
+  const navigate = useNavigate();
   const [schoolCode, setSchoolCode] = useState('');
   const [email, setEmail] = useState('');
   const [errors, setErrors] = useState({});
@@ -49,7 +50,7 @@ export default function ForgotSchoolPassword() {
     <div className="pointer-events-none absolute -bottom-32 -right-24 h-96 w-96 rounded-full bg-sky-100/60 blur-3xl"/>
     <div className="relative w-full max-w-md">
       <section className="rounded-[28px] border border-slate-200/80 bg-white p-6 shadow-xl shadow-[#0B2D6B]/10 sm:p-9">
-        <Link to="/login" className="inline-flex items-center gap-2 text-sm font-semibold text-[#0B2D6B] transition hover:text-[#2563EB]">
+        <Link to="/login" state={{ accountType: "staff" }} className="inline-flex items-center gap-2 text-sm font-semibold text-[#0B2D6B] transition hover:text-[#2563EB]">
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6M9 12h11"/></svg>
           Back to sign in
         </Link>
@@ -79,7 +80,7 @@ export default function ForgotSchoolPassword() {
         <p className={`mt-5 text-xs font-bold uppercase tracking-[.18em] ${dialog.type === 'success' ? 'text-emerald-600' : 'text-red-600'}`}>{dialog.type === 'success' ? 'Request received' : 'Request issue'}</p>
         <h2 id="recovery-dialog-title" className="nextech-heading mt-2 text-2xl font-bold text-[#0B2D6B]">{dialog.title}</h2>
         <p className="mt-3 text-sm leading-6 text-slate-600">{dialog.message}</p>
-        <button onClick={() => setDialog(null)} className={`mt-7 w-full rounded-xl px-4 py-3 font-semibold text-white transition ${dialog.type === 'success' ? 'bg-[#2563EB] hover:bg-[#0B2D6B]' : 'bg-[#0B2D6B] hover:bg-[#2563EB]'}`}>{dialog.type === 'success' ? 'Return to sign in' : 'Try again'}</button>
+        <button onClick={() => dialog.type === 'success' ? navigate('/login', { state: { accountType: 'staff' } }) : setDialog(null)} className={`mt-7 w-full rounded-xl px-4 py-3 font-semibold text-white transition ${dialog.type === 'success' ? 'bg-[#2563EB] hover:bg-[#0B2D6B]' : 'bg-[#0B2D6B] hover:bg-[#2563EB]'}`}>{dialog.type === 'success' ? 'Return to sign in' : 'Try again'}</button>
       </div>
     </div>}
   </main>;
