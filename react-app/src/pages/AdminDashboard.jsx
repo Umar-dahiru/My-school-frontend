@@ -112,6 +112,7 @@ export default function AdminDashboard() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false);
   
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('ss_theme') === 'dark');
 
@@ -207,6 +208,7 @@ export default function AdminDashboard() {
   const quickActions = QUICK_ACTIONS.filter(([, path, ]) => isAdmin || !['/teachers', '/administrators'].includes(path));
 
   return <div className="min-h-screen bg-slate-100 text-slate-900">
+    {menuOpen && <button type="button" aria-label="Close navigation" onClick={() => setMenuOpen(false)} className="fixed inset-0 z-30 bg-slate-950/50 lg:hidden"/>}
     <aside className={'fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-[#0B2D6B] text-white shadow-xl transition-transform duration-300 lg:translate-x-0 ' + (menuOpen ? 'translate-x-0' : '-translate-x-full')}>
       <div className="flex h-20 items-center justify-between border-b border-white/10 px-5">
         <Link to="/dashboard" className="flex items-center gap-3" onClick={() => setMenuOpen(false)}><span className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 text-lg font-extrabold text-white">N</span><span><strong className="block text-sm tracking-wide">NEXTECH SMS</strong><small className="text-[10px] uppercase tracking-[.18em] text-emerald-200">School workspace</small></span></Link>
