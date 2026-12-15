@@ -24,6 +24,7 @@ import SchoolPasswordReset from './pages/SchoolPasswordReset.jsx';
 import PlatformDashboard from './pages/PlatformDashboard.jsx';
 import PlatformOperationsPage from './pages/PlatformOperationsPage.jsx';
 import PlatformTiersPage from './pages/PlatformTiersPage.jsx';
+import PlatformEnrollmentSnapshotsPage from './pages/PlatformEnrollmentSnapshotsPage.jsx';
 import FeatureSubscriptionsPage from './pages/FeatureSubscriptionsPage.jsx';
 import SchoolRegistrationPage from './pages/SchoolRegistrationPage.jsx';
 import OverviewPage from './pages/OverviewPage.jsx';
@@ -83,6 +84,7 @@ export default function App() {
       <Route path="/platform" element={<PlatformDashboard />} />
       <Route path="/platform/operations" element={<PlatformOperationsPage />} />
       <Route path="/platform/tiers" element={<PlatformTiersPage />} />
+      <Route path="/platform/enrollment-snapshots" element={<PlatformEnrollmentSnapshotsPage />} />
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   );
