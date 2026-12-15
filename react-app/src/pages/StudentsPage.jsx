@@ -234,7 +234,7 @@ export default function StudentsPage() {
       <section className="mb-5 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-4">
         <Field label="Search by name or admission number"><Input value={filters.q} placeholder="Search students…" onChange={e => { setPage(1); setFilters(f => ({ ...f, q: e.target.value })); }} /></Field>
         <Field label="Class"><Select value={filters.classId} onChange={e => { setPage(1); setFilters(f => ({ ...f, classId: e.target.value })); }}><option value="">All classes</option>{classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
-        <Field label="Education level"><Select value={filters.level} onChange={e => { setPage(1); setFilters(f => ({ ...f, level: e.target.value })); }}><option value="">All levels</option>{sections.filter(section => section.status === 'active').map(section => <option key={section.id} value={section.name}>{section.name}</option>)}</Select></Field>
+        <Field label="School section"><Select value={filters.level} onChange={e => { setPage(1); setFilters(f => ({ ...f, level: e.target.value })); }}><option value="">All levels</option>{sections.filter(section => section.status === 'active').map(section => <option key={section.id} value={section.name}>{section.name}</option>)}</Select></Field>
         <Field label="Student status"><Select value={filters.status} onChange={e => { setPage(1); setFilters(f => ({ ...f, status: e.target.value })); }}><option value="">All statuses</option>{STATUSES.map(status => <option key={status}>{status}</option>)}</Select></Field>
       </section>
 
