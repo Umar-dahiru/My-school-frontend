@@ -257,8 +257,8 @@ html[data-theme="dark"] .text-amber-900 { color: #fcd34d !important; }
 html[data-theme="dark"] .text-red-600,
 html[data-theme="dark"] .text-red-700,
 html[data-theme="dark"] .text-red-800 { color: #fca5a5 !important; }
-html[data-theme="dark"] .hover\\:bg-slate-50:hover,
-html[data-theme="dark"] .hover\\:bg-slate-100:hover {
+html[data-theme="dark"] .hover\:bg-slate-50:hover,
+html[data-theme="dark"] .hover\:bg-slate-100:hover {
   background-color: #263a32 !important;
 }
 html[data-theme="dark"] .skeleton-shimmer {
