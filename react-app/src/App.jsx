@@ -8,6 +8,7 @@ import ClassesPage from './pages/ClassesPage.jsx';
 import SubjectsPage from './pages/SubjectsPage.jsx';
 import TeachersPage from './pages/TeachersPage.jsx';
 import AttendancePage from './pages/AttendancePage.jsx';
+import SmsPage from './pages/SmsPage.jsx';
 import ExamPapersPage from './pages/ExamPapersPage.jsx';
 import AssessmentsPage from './pages/AssessmentsPage.jsx';
 import GradingSettingsPage from './pages/GradingSettingsPage.jsx';
@@ -69,6 +70,7 @@ export default function App() {
         <Route path="/subjects" element={<SubjectsPage />} />
         <Route path="/teachers" element={<TeachersPage />} />
         <Route path="/attendance" element={<AttendancePage />} />
+        <Route path="/sms" element={<SmsPage />} />
         <Route path="/exam-papers" element={<ExamPapersPage />} />
         <Route path="/assessments" element={<AssessmentsPage />} />
         <Route path="/grading-settings" element={<GradingSettingsPage />} />
