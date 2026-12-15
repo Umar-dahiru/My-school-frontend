@@ -27,7 +27,7 @@ export default function SchoolPasswordReset() {
     try {
       await resetSchoolPassword(token, password);
       setSuccess(true);
-      window.setTimeout(() => navigate('/login', { replace: true, state: { passwordUpdated: true } }), 1600);
+      window.setTimeout(() => navigate('/login', { replace: true, state: { passwordUpdated: true, accountType: 'staff' } }), 1600);
     } catch (err) {
       setErrors({ form: err.message || 'This reset link is invalid or expired. Request a new one.' });
     } finally {
