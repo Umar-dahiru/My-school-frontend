@@ -1,9 +1,31 @@
 import {API_URL} from './config.js';
 const TK='smartschool_token',UK='smartschool_user';
+let sessionExpiryRedirect='login.html';
 export const token=()=>localStorage.getItem(TK);
 export const savedUser=()=>{try{return JSON.parse(localStorage.getItem(UK))}catch{return null}};
 export const setSession=(t,u)=>{localStorage.setItem(TK,t);localStorage.setItem(UK,JSON.stringify(u))};
 export const clearSession=()=>{localStorage.removeItem(TK);localStorage.removeItem(UK)};
+
+/**
+ * Configure the destination used when an authenticated request receives 401.
+ * The legacy frontend keeps the default login.html destination; React sets /login.
+ */
+export const setSessionExpiryRedirect=(path)=>{
+ if(typeof path!=='string'||!path.trim()) throw new TypeError('Session expiry redirect must be a non-empty path.');
+ sessionExpiryRedirect=path;
+};
+
+const handleSessionExpiry=(message='Session expired.')=>{
+ const hadToken=!!token();
+ if(!hadToken) return;
+ clearSession();
+ const currentPath=location.pathname;
+ const loginPaths=[sessionExpiryRedirect,'login.html','/login'];
+ const alreadyOnLogin=loginPaths.some(path=>currentPath===path||currentPath.endsWith('/'+path));
+ if(!alreadyOnLogin) location.href=sessionExpiryRedirect;
+ throw new Error(message);
+};
+
 export async function api(path,{method='GET',body,params}={}){
  const url=new URL(API_URL+path);
  if(params)for(const [k,v] of Object.entries(params))if(v!==''&&v!=null)url.searchParams.set(k,v);
@@ -11,7 +33,7 @@ export async function api(path,{method='GET',body,params}={}){
  try{res=await fetch(url,{method,headers:{'Content-Type':'application/json',...(token()?{Authorization:'Bearer '+token()}:{})},body:body===undefined?undefined:JSON.stringify(body)})}
  catch{throw new Error('Cannot reach the server. Check that the API is running and API_URL in js/config.js is correct.')}
  const data=await res.json().catch(()=>({}));
- if(res.status===401&&token()&&!location.pathname.endsWith('login.html')&&!path.startsWith('/auth/login')){clearSession();location.href='login.html';throw new Error(data.error||'Session expired.')}
+ if(res.status===401&&token()&&!path.startsWith('/auth/login'))handleSessionExpiry(data.error||'Session expired.');
  if(!res.ok){const d=data.details;throw new Error((data.error||'Request failed.')+(Array.isArray(d)?' '+d.map(x=>`${x.field}: ${x.message}`).join('; '):''))}
  return data;
 }
@@ -42,11 +64,7 @@ export async function apiBlob(path, params) {
     throw new Error('Cannot reach the server. Check that the API is running and API_URL in js/config.js is correct.');
   }
 
-  if (res.status === 401 && token() && !location.pathname.endsWith('login.html')) {
-    clearSession();
-    location.href = 'login.html';
-    throw new Error('Session expired.');
-  }
+  if (res.status === 401 && token()) handleSessionExpiry();
 
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
@@ -83,11 +101,7 @@ export async function apiUpload(path, file, params) {
 
   const data = await res.json().catch(() => ({}));
 
-  if (res.status === 401 && token() && !location.pathname.endsWith('login.html')) {
-    clearSession();
-    location.href = 'login.html';
-    throw new Error('Session expired.');
-  }
+  if (res.status === 401 && token()) handleSessionExpiry(data.error || 'Session expired.');
 
   if (!res.ok) throw new Error(data.error || 'Could not upload the file.');
 
