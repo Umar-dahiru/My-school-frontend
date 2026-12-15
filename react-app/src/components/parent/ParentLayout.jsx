@@ -18,7 +18,7 @@ export default function ParentLayout() {
             <NavLink to="/parent/dashboard" className={navClass}>Home</NavLink>
             <NavLink to="/parent/link" className={navClass}>Link a school</NavLink>
           </nav>}
-          {onboarding && <Link to="/login" className="text-sm font-semibold text-blue-700 hover:text-blue-900">School sign in</Link>}
+          {onboarding && <Link to="/login" className="text-sm font-semibold text-blue-700 hover:text-blue-900">Sign in</Link>}
         </div>
       </header>
       <Outlet />
