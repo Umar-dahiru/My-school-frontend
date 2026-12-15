@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { parentApi } from '../../services/parentApi.js';
 import { ParentAlert, ParentField, ParentPageHeading, ParentPrimaryButton } from '../../components/parent/ParentUi.jsx';
+import PasswordField from '../../components/PasswordField.jsx';
 
 export default function ParentSignup() {
   const navigate = useNavigate();
@@ -27,11 +28,11 @@ export default function ParentSignup() {
         <ParentField label="Full name" name="fullName" value={form.fullName} onChange={update} placeholder="Enter your full name" autoComplete="name" />
         <ParentField label="Email address" name="email" type="email" value={form.email} onChange={update} placeholder="you@example.com" autoComplete="email" />
         <ParentField label="Phone number" name="phone" type="tel" value={form.phone} onChange={update} placeholder="+234 800 000 0000" autoComplete="tel" />
-        <ParentField label="Password" name="password" type="password" value={form.password} onChange={update} placeholder="At least 12 characters" autoComplete="new-password" />
+        <PasswordField label="Password" name="password" value={form.password} onChange={update} placeholder="At least 12 characters" autoComplete="new-password" minLength={12} required showStrength />
         <ParentPrimaryButton type="submit" disabled={busy} className="w-full">{busy ? 'Creating account…' : 'Create Account'}</ParentPrimaryButton>
       </form>
       <p className="mt-4 text-center text-sm"><Link to="/parent/forgot-password" className="font-semibold text-blue-700 hover:underline">Forgot your password?</Link></p>
-      <p className="mt-6 text-center text-sm text-slate-600">Already have an account? <Link to="/parent/login" className="font-semibold text-blue-700 hover:underline">Sign in</Link></p>
+      <p className="mt-6 text-center text-sm text-slate-600">Already have an account? <Link to="/login" className="font-semibold text-blue-700 hover:underline">Sign in</Link></p>
       <p className="mt-5 text-center text-xs leading-5 text-slate-400">By continuing, you agree to use this portal for school-related communication.</p>
     </section>
   </main>;

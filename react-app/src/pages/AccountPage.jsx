@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { clearSession, savedUser, token as schoolToken, get, post, patch, setSession } from '../../../js/api.js';
 import { setLanguage } from '../../../js/i18n.js';
+import PasswordField from '../components/PasswordField.jsx';
 import {
   clearPlatformSession, platformRequest, platformToken, platformUser, setPlatformSession,
 } from '../services/platformApi.js';
@@ -197,9 +198,9 @@ export default function AccountPage() {
           <form onSubmit={changePassword} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div><h3 className="font-bold">Change password</h3><p className="mt-1 text-sm text-slate-500">Enter your current password, then choose a new password of at least eight characters.</p></div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="text-sm font-medium sm:col-span-2">Current password<input required autoComplete="current-password" type="password" className={field} value={password.currentPassword} onChange={(event) => setPassword((current) => ({ ...current, currentPassword: event.target.value }))} /></label>
-              <label className="text-sm font-medium">New password<input required minLength={8} autoComplete="new-password" type="password" className={field} value={password.newPassword} onChange={(event) => setPassword((current) => ({ ...current, newPassword: event.target.value }))} /></label>
-              <label className="text-sm font-medium">Confirm new password<input required minLength={8} autoComplete="new-password" type="password" className={field} value={password.confirmPassword} onChange={(event) => setPassword((current) => ({ ...current, confirmPassword: event.target.value }))} /></label>
+              <PasswordField label="Current password" value={password.currentPassword} onChange={(event) => setPassword((current) => ({ ...current, currentPassword: event.target.value }))} autoComplete="current-password" required className="sm:col-span-2" />
+              <PasswordField label="New password" value={password.newPassword} onChange={(event) => setPassword((current) => ({ ...current, newPassword: event.target.value }))} autoComplete="new-password" required minLength={8} strengthMinLength={8} showStrength />
+              <PasswordField label="Confirm new password" value={password.confirmPassword} onChange={(event) => setPassword((current) => ({ ...current, confirmPassword: event.target.value }))} autoComplete="new-password" required minLength={8} />
             </div>
             <div className="flex justify-end"><button disabled={savingPassword} className={primary}>{savingPassword ? 'Changing…' : 'Change password'}</button></div>
           </form>

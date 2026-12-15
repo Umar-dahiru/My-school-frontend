@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { resetPlatformPassword } from '../services/platformApi.js';
+import PasswordField from '../components/PasswordField.jsx';
 
 export default function PlatformPasswordReset() {
   const [params] = useSearchParams();
@@ -32,12 +33,8 @@ export default function PlatformPasswordReset() {
       <h1 className="mt-3 text-2xl font-bold text-slate-900">Set a new password</h1>
       <p className="mt-2 text-sm text-slate-500">Choose a new password for your Platform Admin account. Minimum 12 characters.</p>
       {!token ? <p role="alert" className="mt-5 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">The reset token is missing. Request a new link.</p> : <form onSubmit={submit} className="mt-7 space-y-4">
-        <label className="block text-sm font-medium text-slate-700">New password
-          <input type="password" autoComplete="new-password" required minLength={12} value={password} onChange={e=>setPassword(e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-3 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100" />
-        </label>
-        <label className="block text-sm font-medium text-slate-700">Confirm new password
-          <input type="password" autoComplete="new-password" required minLength={12} value={confirm} onChange={e=>setConfirm(e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-3 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100" />
-        </label>
+        <PasswordField label="New password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password" required minLength={12} showStrength />
+        <PasswordField label="Confirm new password" value={confirm} onChange={e=>setConfirm(e.target.value)} autoComplete="new-password" required minLength={12} />
         {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
         {success && <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">{success}</p>}
         <button disabled={busy} className="w-full rounded-xl bg-blue-700 px-4 py-3 font-semibold text-white hover:bg-blue-800 disabled:opacity-60">{busy ? 'Updating password…' : 'Update password'}</button>

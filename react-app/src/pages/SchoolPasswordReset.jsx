@@ -1,17 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { resetSchoolPassword } from '../services/schoolApi.js';
-
-function getStrength(value) {
-  const checks = [
-    { label: 'At least 12 characters', passed: value.length >= 12 },
-    { label: 'Uppercase and lowercase letters', passed: /[a-z]/.test(value) && /[A-Z]/.test(value) },
-    { label: 'At least one number', passed: /\d/.test(value) },
-    { label: 'At least one symbol', passed: /[^A-Za-z0-9]/.test(value) },
-  ];
-  const score = checks.filter(item => item.passed).length;
-  return { checks, score, label: ['Very weak', 'Weak', 'Fair', 'Good', 'Strong'][score], width: score * 25 };
-}
+import PasswordField, { getPasswordStrength } from '../components/PasswordField.jsx';
 
 export default function SchoolPasswordReset() {
   const [params] = useSearchParams();
@@ -19,12 +9,10 @@ export default function SchoolPasswordReset() {
   const token = params.get('token') || '';
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState({});
   const [success, setSuccess] = useState(false);
-  const strength = useMemo(() => getStrength(password), [password]);
+  const strength = useMemo(() => getPasswordStrength(password), [password]);
   const passwordsMatch = confirm.length > 0 && password === confirm;
 
   async function submit(event) {
@@ -39,7 +27,7 @@ export default function SchoolPasswordReset() {
     try {
       await resetSchoolPassword(token, password);
       setSuccess(true);
-      window.setTimeout(() => navigate('/login', { replace: true, state: { passwordUpdated: true } }), 1600);
+      window.setTimeout(() => navigate('/login', { replace: true, state: { passwordUpdated: true, accountType: 'staff' } }), 1600);
     } catch (err) {
       setErrors({ form: err.message || 'This reset link is invalid or expired. Request a new one.' });
     } finally {
@@ -58,26 +46,11 @@ export default function SchoolPasswordReset() {
       <p className="mt-3 text-sm leading-6 text-slate-500">Choose a strong password you haven’t used before. Your new password must be at least 12 characters.</p>
       {!token ? <div role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm leading-6 text-red-700">This reset link is incomplete. Please request a new password reset link.</div> : <form onSubmit={submit} noValidate className="mt-7 space-y-5">
         <div>
-          <label htmlFor="new-school-password" className="mb-2 block text-sm font-semibold text-slate-700">New password</label>
-          <div className="flex overflow-hidden rounded-xl border border-slate-200 transition focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-100">
-            <input id="new-school-password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" value={password} onChange={e => {setPassword(e.target.value);setErrors(v=>({...v,password:'',form:''}));}} placeholder="Create a strong password" className="min-w-0 flex-1 px-4 py-3.5 outline-none" aria-invalid={Boolean(errors.password)} />
-            <button type="button" onClick={() => setShowPassword(v => !v)} className="px-4 text-sm font-semibold text-blue-700 hover:bg-blue-50">{showPassword ? 'Hide' : 'Show'}</button>
-          </div>
-          <div className="mt-3">
-            <div className="mb-2 flex items-center justify-between text-xs"><span className="font-medium text-slate-500">Password strength</span><span className={`font-bold ${strength.score >= 3 ? 'text-emerald-600' : strength.score === 2 ? 'text-amber-600' : 'text-red-600'}`}>{password ? strength.label : 'Not entered'}</span></div>
-            <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full transition-all duration-300 ${strength.score >= 3 ? 'bg-emerald-500' : strength.score === 2 ? 'bg-amber-500' : 'bg-red-400'}`} style={{width:`${strength.width}%`}} /></div>
-            <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {strength.checks.map(item => <li key={item.label} className={`flex items-center gap-2 text-xs ${item.passed ? 'text-emerald-700' : 'text-slate-500'}`}><span className={`grid h-4 w-4 place-items-center rounded-full text-[10px] ${item.passed ? 'bg-emerald-100' : 'bg-slate-100'}`}>{item.passed ? '✓' : '·'}</span>{item.label}</li>)}
-            </ul>
-          </div>
+          <PasswordField label="New password" id="new-school-password" value={password} onChange={e => {setPassword(e.target.value);setErrors(v=>({...v,password:'',form:''}));}} autoComplete="new-password" placeholder="Create a strong password" required minLength={12} showStrength />
           {errors.password && <p className="mt-2 text-xs font-medium text-red-600">{errors.password}</p>}
         </div>
         <div>
-          <label htmlFor="confirm-school-password" className="mb-2 block text-sm font-semibold text-slate-700">Confirm new password</label>
-          <div className="flex overflow-hidden rounded-xl border border-slate-200 transition focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-100">
-            <input id="confirm-school-password" type={showConfirm ? 'text' : 'password'} autoComplete="new-password" value={confirm} onChange={e => {setConfirm(e.target.value);setErrors(v=>({...v,confirm:'',form:''}));}} placeholder="Enter your password again" className="min-w-0 flex-1 px-4 py-3.5 outline-none" aria-invalid={Boolean(errors.confirm)} />
-            <button type="button" onClick={() => setShowConfirm(v => !v)} className="px-4 text-sm font-semibold text-blue-700 hover:bg-blue-50">{showConfirm ? 'Hide' : 'Show'}</button>
-          </div>
+          <PasswordField label="Confirm new password" id="confirm-school-password" value={confirm} onChange={e => {setConfirm(e.target.value);setErrors(v=>({...v,confirm:'',form:''}));}} autoComplete="new-password" placeholder="Enter your password again" required minLength={12} />
           {confirm && <p className={`mt-2 text-xs font-medium ${passwordsMatch ? 'text-emerald-600' : 'text-slate-500'}`}>{passwordsMatch ? '✓ Passwords match' : 'Re-enter the same password to confirm'}</p>}
           {errors.confirm && <p className="mt-2 text-xs font-medium text-red-600">{errors.confirm}</p>}
         </div>
