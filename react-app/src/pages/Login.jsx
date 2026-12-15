@@ -25,20 +25,23 @@ export default function Login() {
     const timer = window.setTimeout(() => {
       fetchSchoolBrand(code)
         .then((data) => { if (active) { setBrand(data); setBrandError(''); } })
-        .catch(() => { if (active) setBrandError('School branding will load after a valid code is entered.'); });
+        .catch(() => { if (active) setBrandError('School branding could not be loaded. Check the code or try again.'); });
     }, 350);
     return () => { active = false; window.clearTimeout(timer); };
   }, [form.schoolCode]);
 
   function update(event) {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
+    if (error) setError('');
   }
 
   async function submit(event) {
     event.preventDefault();
     setError('');
     if (!form.schoolCode.trim()) return setError('Enter your school code to continue.');
-    if (!form.email.trim() || !form.password) return setError('Enter your email address and password.');
+    const email = form.email.trim();
+    if (!email || !form.password) return setError('Enter your email address and password.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError('Enter a valid email address.');
     setBusy(true);
     try {
       await signInToSchool(form);
@@ -63,17 +66,17 @@ export default function Login() {
           <form onSubmit={submit} noValidate className="space-y-4">
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium text-slate-700">School code</span>
-              <input name="schoolCode" value={form.schoolCode} onChange={update} autoComplete="organization" placeholder="e.g. NXT-ABC123" className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-slate-900 outline-none transition focus:border-nextech-500 focus:ring-4 focus:ring-blue-100" />
+              <input name="schoolCode" value={form.schoolCode} onChange={update} autoComplete="organization" maxLength={40} required placeholder="e.g. NXT-ABC123" className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-slate-900 outline-none transition focus:border-nextech-500 focus:ring-4 focus:ring-blue-100" />
               {brandError && <span className="mt-1 block text-xs text-amber-700">{brandError}</span>}
             </label>
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium text-slate-700">Email address</span>
-              <input name="email" type="email" value={form.email} onChange={update} autoComplete="username" placeholder="you@school.com" className="w-full rounded-xl border border-slate-300 px-3.5 py-3 outline-none transition focus:border-nextech-500 focus:ring-4 focus:ring-blue-100" />
+              <input name="email" type="email" value={form.email} onChange={update} autoComplete="username" maxLength={254} required placeholder="you@school.com" className="w-full rounded-xl border border-slate-300 px-3.5 py-3 outline-none transition focus:border-nextech-500 focus:ring-4 focus:ring-blue-100" />
             </label>
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium text-slate-700">Password</span>
               <span className="flex overflow-hidden rounded-xl border border-slate-300 focus-within:border-nextech-500 focus-within:ring-4 focus-within:ring-blue-100">
-                <input name="password" type={showPassword ? 'text' : 'password'} value={form.password} onChange={update} autoComplete="current-password" placeholder="Enter your password" className="min-w-0 flex-1 px-3.5 py-3 outline-none" />
+                <input name="password" type={showPassword ? 'text' : 'password'} value={form.password} onChange={update} autoComplete="current-password" required placeholder="Enter your password" className="min-w-0 flex-1 px-3.5 py-3 outline-none" />
                 <button type="button" onClick={() => setShowPassword((value) => !value)} className="px-3 text-sm font-medium text-nextech-700 hover:bg-blue-50">{showPassword ? 'Hide' : 'Show'}</button>
               </span>
             </label>
