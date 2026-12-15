@@ -78,16 +78,16 @@ export default function Login() {
     <main className="min-h-screen bg-slate-50 px-4 py-10 sm:px-6">
       <div className="mx-auto flex min-h-[calc(100vh-5rem)] w-full max-w-md flex-col justify-center">
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60 sm:p-8">
-          <div className="mb-7 grid grid-cols-2 rounded-xl bg-slate-100 p-1" role="group" aria-label="Choose account type">
-            <button type="button" onClick={() => chooseType('staff')} aria-pressed={!isParent} className={'rounded-lg px-3 py-2.5 text-sm font-semibold transition ' + (!isParent ? 'bg-white text-[#0B2D6B] shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-800')}>Staff</button>
-            <button type="button" onClick={() => chooseType('parent')} aria-pressed={isParent} className={'rounded-lg px-3 py-2.5 text-sm font-semibold transition ' + (isParent ? 'bg-white text-[#0B2D6B] shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-800')}>Parents</button>
-          </div>
-
           <div className="mb-7 text-center">
             {brand.logo ? <img src={brand.logo} alt="" className="mx-auto mb-4 h-16 w-16 rounded-xl object-contain" /> : <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-[#0B2D6B] p-3"><img src={NextechSymbol} alt="NEXTECH" className="h-full w-full object-contain" /></div>}
             <p className="text-sm font-semibold uppercase tracking-[0.18em] text-nextech-600">Nextech SMS</p>
             <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">{isParent ? 'Parent Portal' : (brand.schoolName || brand.shortName)}</h1>
             <p className="mt-2 text-sm text-slate-500">{isParent ? 'Sign in to stay connected with your children’s school.' : 'Sign in to your school workspace'}</p>
+          </div>
+
+          <div className="mb-7 grid grid-cols-2 rounded-xl bg-slate-100 p-1" role="group" aria-label="Choose account type">
+            <button type="button" onClick={() => chooseType('staff')} aria-pressed={!isParent} className={'rounded-lg px-3 py-2.5 text-sm font-semibold transition ' + (!isParent ? 'bg-white text-[#0B2D6B] shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-800')}>Staff</button>
+            <button type="button" onClick={() => chooseType('parent')} aria-pressed={isParent} className={'rounded-lg px-3 py-2.5 text-sm font-semibold transition ' + (isParent ? 'bg-white text-[#0B2D6B] shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:text-slate-800')}>Parents</button>
           </div>
 
           <form onSubmit={submit} noValidate className="space-y-4">
