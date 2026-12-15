@@ -41,7 +41,7 @@ export default function Login() {
     if (!form.schoolCode.trim()) return setError('Enter your school code to continue.');
     const email = form.email.trim();
     if (!email || !form.password) return setError('Enter your email address and password.');
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return setError('Enter a valid email address.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError('Enter a valid email address.');
     setBusy(true);
     try {
       await signInToSchool(form);
