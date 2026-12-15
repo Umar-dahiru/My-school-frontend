@@ -86,6 +86,7 @@ export default function PlatformEnrollmentSnapshotsPage() {
           termStartDate: form.termStartDate,
           studentCount: count,
           approvalNote: form.approvalNote.trim(),
+          verifiedAgainstOfficialRegister: true,
         },
       });
       setNotice('Enrollment snapshot approved and audit-logged. Snapshot ID: ' + result.id);
