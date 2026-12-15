@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { get, put, savedUser, token } from '../../../js/api.js';
 
 const field = 'mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100';
@@ -7,6 +7,7 @@ const GRADE_ORDER = ['A', 'B', 'C', 'D', 'E', 'F'];
 
 export default function GradingSettingsPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const user = useMemo(() => savedUser(), []);
   const [data, setData] = useState(null);
   const [level, setLevel] = useState('');
@@ -23,13 +24,14 @@ export default function GradingSettingsPage() {
     get('/grading-config').then(result => {
       if (!live) return;
       setData(result);
-      const first = Object.keys(result.levels || {})[0] || '';
+      const requested = searchParams.get('section');
+      const first = requested && result.levels?.[requested] ? requested : Object.keys(result.levels || {})[0] || '';
       setLevel(first);
       setConfig(first ? result.levels[first] : null);
     }).catch(e => { if (live) setError(e.message || 'Unable to load section grading settings.'); })
       .finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
-  }, [navigate, user]);
+  }, [navigate, user, searchParams]);
 
   function chooseSection(next) {
     setLevel(next);
