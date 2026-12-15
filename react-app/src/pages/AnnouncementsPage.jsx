@@ -30,7 +30,6 @@ export default function AnnouncementsPage() {
   const [attachments, setAttachments] = useState([]);
   const [channels, setChannels] = useState(null);
   const [preview, setPreview] = useState(null);
-  const [fallback, setFallback] = useState(null);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -38,7 +37,7 @@ export default function AnnouncementsPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [delivery, setDelivery] = useState(null);
-  const [form, setForm] = useState({ title: '', body: '', audience: 'staff', level: 'Primary', classId: '', pinned: false, expiresAt: '', email: false, sms: false, smsText: '' });
+  const [form, setForm] = useState({ title: '', body: '', audience: 'staff', level: 'Primary', classId: '', pinned: false, expiresAt: '', email: false });
 
 
   const load = useCallback(async () => {
@@ -86,17 +85,16 @@ export default function AnnouncementsPage() {
         level: form.audience === 'parents_level' ? form.level : null,
         classId: form.audience === 'parents_class' ? form.classId : null,
         pinned: form.pinned, expiresAt: form.expiresAt || null,
-        channels: { email: form.email, sms: form.sms },
-        smsText: form.sms ? form.smsText.trim() : '',
+        channels: { email: form.email },
         deferSend: attachments.length > 0,
       });
       if (attachments.length) {
         for (const file of attachments) await apiUpload('/announcements/' + result.id + '/attachments', file, { name: file.name });
-        if (form.email || form.sms) await post('/announcements/' + result.id + '/send', {});
+        if (form.email) await post('/announcements/' + result.id + '/send', {});
       }
       const counts = result.recipients || {};
       setNotice('Announcement posted. ' + (counts.parents != null ? counts.parents + ' parent recipients.' : counts.staff + ' staff recipients.'));
-      setForm({ title: '', body: '', audience: 'staff', level: 'Primary', classId: '', pinned: false, expiresAt: '', email: false, sms: false, smsText: '' });
+      setForm({ title: '', body: '', audience: 'staff', level: 'Primary', classId: '', pinned: false, expiresAt: '', email: false });
       setAttachments([]); setPage(1);
       if (page !== 1) setPage(1); else await load();
     } catch (err) { setError(err.message || 'Could not post announcement.'); }
@@ -116,28 +114,16 @@ export default function AnnouncementsPage() {
     catch (err) { setError(err.message || 'Unable to load delivery status.'); }
   }
 
-  async function retryChannel(id, channel) {
+  async function retryEmail(id) {
     try {
-      const result = channel === 'sms' ? await post('/announcements/' + id + '/sms', {}) : await post('/announcements/' + id + '/email', {});
-      setNotice((result.queued ?? 0) + ' ' + channel + ' messages queued. Refresh delivery status shortly.');
+      const result = await post('/announcements/' + id + '/email', {});
+      setNotice((result.queued ?? 0) + ' email messages queued. Refresh delivery status shortly.');
       await openDelivery(id);
     } catch (err) { setError(err.message); }
   }
 
   async function sendSelected(id) {
     try { const result = await post('/announcements/' + id + '/send', {}); setNotice('Delivery queued: ' + Object.entries(result).map(([key,value]) => key + ' ' + value).join(', ')); await openDelivery(id); }
-    catch (err) { setError(err.message); }
-  }
-
-  async function loadSmsFallback(id) {
-    try { const result = await get('/announcements/' + id + '/sms-fallback'); setFallback({ id, ...result }); }
-    catch (err) { setError(err.message); }
-  }
-
-  async function sendSmsFallback() {
-    if (!fallback) return;
-    if (!window.confirm('Send SMS to ' + fallback.recipients + ' parent(s)? Estimated cost: ₦' + Number(fallback.estimate || 0).toLocaleString('en-NG') + '. This may charge the TextFlow wallet.')) return;
-    try { const result = await post('/announcements/' + fallback.id + '/sms-fallback', { text: fallback.text }); setNotice((result.queued || 0) + ' fallback SMS message(s) queued.'); setFallback(null); await openDelivery(fallback.id); }
     catch (err) { setError(err.message); }
   }
 
@@ -149,7 +135,6 @@ export default function AnnouncementsPage() {
 
   if (!token() || !user) return null;
   const maxPages = Math.max(1, Math.ceil(total / 10));
-  const selectedParentAudience = form.audience.startsWith('parents_');
 
   return <main className="min-h-screen bg-slate-50 text-slate-900">
     <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
@@ -177,21 +162,19 @@ export default function AnnouncementsPage() {
       {isAdmin && <div className="space-y-5">
         <Panel>
           <h3 className="text-lg font-bold">Create announcement</h3>
-          <p className="mt-1 text-sm text-slate-500">Select the audience and channels, then publish the message.</p>
+          <p className="mt-1 text-sm text-slate-500">Select the audience and publish the announcement. Email delivery is available as an optional channel.</p>
           <form onSubmit={submit} className="mt-5 space-y-4">
             <label className="block text-sm font-medium">Title<input className={input} maxLength={150} required value={form.title} onChange={(e) => setForm((v) => ({ ...v, title: e.target.value }))} /></label>
-            <label className="block text-sm font-medium">Audience<select className={input} value={form.audience} onChange={(e) => { const next = { ...form, audience: e.target.value, sms: e.target.value.startsWith('parents_') ? form.sms : false }; setForm(next); updatePreview(next); }} >{AUDIENCES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+            <label className="block text-sm font-medium">Audience<select className={input} value={form.audience} onChange={(e) => { const next = { ...form, audience: e.target.value }; setForm(next); updatePreview(next); }} >{AUDIENCES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
             {form.audience === 'parents_level' && <label className="block text-sm font-medium">Education level<select className={input} value={form.level} onChange={(e) => { const next = { ...form, level: e.target.value }; setForm(next); updatePreview(next); }}>{LEVELS.map((level) => <option key={level}>{level}</option>)}</select></label>}
             {form.audience === 'parents_class' && <label className="block text-sm font-medium">Class<select className={input} required value={form.classId} onChange={(e) => { const next = { ...form, classId: e.target.value }; setForm(next); updatePreview(next); }}><option value="">Choose class</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
-            {preview && <p className="rounded-xl bg-blue-50 px-3 py-2 text-sm text-blue-800">Audience preview: {preview.people} people · {preview.withEmail} email addresses{preview.withPhone != null ? ' · ' + preview.withPhone + ' mobile numbers' : ''}</p>}
+            {preview && <p className="rounded-xl bg-blue-50 px-3 py-2 text-sm text-blue-800">Audience preview: {preview.people} people · {preview.withEmail} email addresses</p>}
             <label className="block text-sm font-medium">Message<textarea className={input + ' min-h-36'} required maxLength={5000} value={form.body} onChange={(e) => setForm((v) => ({ ...v, body: e.target.value }))} /></label>
             <div className="grid gap-3 sm:grid-cols-2"><label className="block text-sm font-medium">Hide after (optional)<input type="date" className={input} value={form.expiresAt} onChange={(e) => setForm((v) => ({ ...v, expiresAt: e.target.value }))} /></label><label className="flex items-center gap-2 self-end pb-3 text-sm"><input type="checkbox" checked={form.pinned} onChange={(e) => setForm((v) => ({ ...v, pinned: e.target.checked }))} /> Pin announcement</label></div>
             <div className="rounded-xl border border-slate-200 p-3">
               <p className="text-sm font-semibold">Additional delivery channels</p>
               <button type="button" className={secondary} onClick={async()=>{setError('');try{const result=await post('/announcements/email-test',{});setNotice('Test email sent to '+result.sentTo+'.')}catch(err){setError(err.message)}}}>Send test email to my account {channels?.email?.configured ? '(provider ready)' : '(not configured)'}</button>
               <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={form.email} onChange={(e) => setForm((v) => ({ ...v, email: e.target.checked }))} /> Send by email {channels?.email?.configured ? <span className="text-emerald-700">(provider ready)</span> : <span className="text-slate-400">(not configured)</span>}</label>
-              {selectedParentAudience && <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={form.sms} onChange={(e) => setForm((v) => ({ ...v, sms: e.target.checked }))} /> Send by SMS {channels?.sms?.configured ? <span className="text-emerald-700">(TextFlow ready)</span> : <span className="text-slate-400">(not configured)</span>}</label>}
-              {form.sms && <label className="mt-3 block text-sm font-medium">SMS text<textarea className={input} required maxLength={480} rows={3} value={form.smsText} onChange={(e) => setForm((v) => ({ ...v, smsText: e.target.value }))} /><span className="mt-1 block text-xs text-slate-500">{form.smsText.length}/480 characters. The backend checks your SMS subscription and provider wallet.</span></label>}
             </div>
             <label className="block text-sm font-medium">Attachments (up to 3 PDFs or images, 4 MB each)
               <input className={input} type="file" multiple accept="application/pdf,image/png,image/jpeg,image/gif,image/webp" onChange={e => { const files=Array.from(e.target.files||[]); if(files.length>3){setError('Choose no more than 3 files.');return;} const invalid=files.find(file=>file.size>4*1024*1024||!['application/pdf','image/png','image/jpeg','image/gif','image/webp'].includes(file.type)); if(invalid){setError('Each attachment must be a PDF or image no larger than 4 MB.');return;} setError('');setAttachments(files); }} />
@@ -203,13 +186,12 @@ export default function AnnouncementsPage() {
       </div>}
     </section>
 
-    {fallback && <div className="fixed inset-0 z-40 overflow-y-auto bg-slate-950/40 p-4" role="dialog" aria-modal="true" aria-label="SMS fallback preview"><section className="mx-auto mt-10 max-w-xl space-y-3 rounded-2xl bg-white p-5 shadow-xl"><div className="flex items-center justify-between"><h2 className="font-bold">SMS fallback preview</h2><button className={secondary} onClick={()=>setFallback(null)}>Close</button></div><p className="text-sm text-slate-600">Recipients without an email address or whose email delivery failed: <strong>{fallback.recipients}</strong></p><div className="grid grid-cols-2 gap-2 text-xs text-slate-500"><span>No email: {fallback.noEmail}</span><span>Failed email: {fallback.failedEmail}</span><span>No phone: {fallback.noPhone}</span><span>Already texted: {fallback.alreadyTexted}</span></div><div className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">SMS text · {fallback.pages} page(s)</p><p className="mt-2 whitespace-pre-wrap text-sm">{fallback.text}</p></div><p className="text-sm">Estimated cost: <strong>₦{Number(fallback.estimate||0).toLocaleString('en-NG')}</strong></p>{fallback.walletShort===true&&<p className="text-sm text-red-700">The provider wallet appears to be below the estimated cost.</p>}{fallback.configured&&fallback.recipients>0&&<button className={primary} onClick={sendSmsFallback}>Send fallback SMS</button>}</section></div>}
     {delivery && <div className="fixed inset-0 z-30 flex items-start justify-center overflow-y-auto bg-slate-950/50 p-3 sm:p-8" role="dialog" aria-modal="true" aria-label="Announcement delivery details">
       <div className="my-6 w-full max-w-4xl rounded-2xl bg-white p-5 shadow-xl sm:p-7">
         <div className="flex items-start justify-between gap-3"><div><h2 className="text-xl font-bold">{delivery.announcement.title}</h2><p className="mt-1 text-sm text-slate-500">{delivery.summary.parents} recipients · {delivery.kind}</p></div><button className={secondary} onClick={() => setDelivery(null)}>Close</button></div>
-        <div className="mt-5 grid gap-3 sm:grid-cols-3"><Panel><p className="text-xs text-slate-500">Email sent</p><p className="text-2xl font-bold">{delivery.summary.sent}</p><p className="text-xs text-slate-500">{delivery.summary.failed} failed · {delivery.summary.pending} waiting</p></Panel><Panel><p className="text-xs text-slate-500">SMS sent</p><p className="text-2xl font-bold">{delivery.summary.sms.sent}</p><p className="text-xs text-slate-500">{delivery.summary.sms.failed} failed · {delivery.summary.sms.pending} waiting</p></Panel><Panel><p className="text-xs text-slate-500">No contact details</p><p className="text-2xl font-bold">{delivery.summary.withoutEmail + delivery.summary.withoutPhone}</p><p className="text-xs text-slate-500">Missing email and/or phone</p></Panel></div>
-        <div className="mt-4 flex flex-wrap gap-2"><button className={secondary} onClick={() => sendSelected(delivery.announcement.id)}>Start selected delivery</button>{delivery.emailConfigured && <button className={secondary} onClick={() => retryChannel(delivery.announcement.id, 'email')}>Retry email</button>}{delivery.smsConfigured && delivery.kind === 'parents' && <button className={secondary} onClick={() => retryChannel(delivery.announcement.id, 'sms')}>Retry SMS</button>}<button className={secondary} onClick={() => openDelivery(delivery.announcement.id)}>Refresh status</button>{delivery.kind === 'parents' && <button className={secondary} onClick={() => loadSmsFallback(delivery.announcement.id)}>Preview SMS fallback</button>}{delivery.kind === 'parents' && <button className={secondary} onClick={async()=>{try{const r=await get('/announcements/'+delivery.announcement.id+'/sms-status');setNotice(r.batches.map(x=>x.ref+': '+x.status).join(' · ')||'No provider batches available.')}catch(err){setError(err.message)}}}>Check SMS provider status</button>}</div>
-        <div className="mt-5 overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead><tr className="border-b text-xs text-slate-500"><th className="p-2">Recipient</th><th className="p-2">Email</th><th className="p-2">SMS</th></tr></thead><tbody>{delivery.parents.map((person, index) => <tr key={person.email || person.sms || index} className="border-b border-slate-100"><td className="p-2"><p className="font-medium">{person.guardianName || person.name || 'Recipient'}</p><p className="text-xs text-slate-500">{(person.students || []).join(', ')}</p></td><td className="p-2"><Status value={person.emailStatus} /></td><td className="p-2"><div className="flex items-center gap-2"><Status value={person.smsStatus} />{delivery.kind === 'parents' && person.whatsapp && <a className="text-xs font-semibold text-emerald-700 underline" href={'https://wa.me/' + person.whatsapp + '?text=' + encodeURIComponent(delivery.announcement.title + '\n\n' + delivery.announcement.body)} target="_blank" rel="noreferrer">WhatsApp</a>}</div></td></tr>)}</tbody></table></div>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2"><Panel><p className="text-xs text-slate-500">Email sent</p><p className="text-2xl font-bold">{delivery.summary.sent}</p><p className="text-xs text-slate-500">{delivery.summary.failed} failed · {delivery.summary.pending} waiting</p></Panel><Panel><p className="text-xs text-slate-500">No email address</p><p className="text-2xl font-bold">{delivery.summary.withoutEmail}</p><p className="text-xs text-slate-500">Recipients without email details</p></Panel></div>
+        <div className="mt-4 flex flex-wrap gap-2"><button className={secondary} onClick={() => sendSelected(delivery.announcement.id)}>Start selected delivery</button>{delivery.emailConfigured && <button className={secondary} onClick={() => retryEmail(delivery.announcement.id)}>Retry email</button>}<button className={secondary} onClick={() => openDelivery(delivery.announcement.id)}>Refresh status</button></div>
+        <div className="mt-5 overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead><tr className="border-b text-xs text-slate-500"><th className="p-2">Recipient</th><th className="p-2">Email status</th></tr></thead><tbody>{delivery.parents.map((person, index) => <tr key={person.email || index} className="border-b border-slate-100"><td className="p-2"><p className="font-medium">{person.guardianName || person.name || 'Recipient'}</p><p className="text-xs text-slate-500">{(person.students || []).join(', ')}</p></td><td className="p-2"><Status value={person.emailStatus} />{delivery.kind === 'parents' && person.whatsapp && <a className="ml-2 text-xs font-semibold text-emerald-700 underline" href={'https://wa.me/' + person.whatsapp + '?text=' + encodeURIComponent(delivery.announcement.title + '\n\n' + delivery.announcement.body)} target="_blank" rel="noreferrer">WhatsApp</a>}</td></tr>)}</tbody></table></div>
       </div>
     </div>}
   </main>;
