@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { clearSession, savedUser, token, post } from '../../../js/api.js';
+import { clearSession, savedUser, token } from '../../../js/api.js';
 
 const GROUPS = [
   { title: 'Overview', links: [['Dashboard', '/dashboard', 'grid'], ['School overview', '/overview', 'chart']] },
@@ -63,8 +63,7 @@ export default function SchoolWorkspaceLayout() {
       : group.links.filter(([label]) => !adminOnlyLinks.has(label)),
   })).filter((group) => group.links.length > 0);
 
-  async function signOut() {
-    try { await post('/auth/logout'); } catch { /* Local sign-out remains authoritative. */ }
+  function signOut() {
     clearSession();
     navigate('/login', { replace: true });
   }
