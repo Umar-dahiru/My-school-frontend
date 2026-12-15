@@ -61,9 +61,9 @@ export default function App() {
       <Route path="/forgot-password" element={<ForgotSchoolPassword />} />
       <Route path="/reset-password" element={<SchoolPasswordReset />} />
       <Route path="/register-school" element={<SchoolRegistrationPage />} />
-      <Route path="/subscriptions" element={<FeatureSubscriptionsPage />} />
       <Route element={<SchoolWorkspaceLayout />}>
         <Route path="/dashboard" element={<AdminDashboard />} />
+        <Route path="/subscriptions" element={<FeatureSubscriptionsPage />} />
         <Route path="/overview" element={<OverviewPage />} />
         <Route path="/students" element={<StudentsPage />} />
         <Route path="/classes" element={<ClassesPage />} />
