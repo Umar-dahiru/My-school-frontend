@@ -104,7 +104,7 @@ export default function SchoolSettingsPage() {
             <div><label className="block text-sm font-medium">School logo<input type="file" accept="image/png,image/jpeg" onChange={chooseLogo} className="mt-2 block max-w-full text-sm" /></label><button type="button" className="mt-2 text-sm font-semibold text-red-700" onClick={() => { setLogo(''); setLogoPreview(''); }}>Remove logo</button><p className="mt-1 text-xs text-slate-500">PNG or JPEG; resized to a maximum of 256 pixels.</p></div>
           </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <label className="text-sm font-medium">Full school name<input required maxLength={150} className={field} value={settings.schoolName} onChange={(e) => update('schoolName', e.target.value)} /></label>
+            <label className="text-sm font-medium">Full school name<input required maxLength={150} className={field} value={settings.schoolName} onChange={(e) => update('schoolName', e.target.value)} /><span className="mt-1 block text-xs text-slate-500">Defaults to the official school name saved during registration.</span></label>
             <label className="text-sm font-medium">Short name<input required maxLength={40} className={field} value={settings.shortName} onChange={(e) => update('shortName', e.target.value)} /></label>
             <label className="text-sm font-medium">Principal<input className={field} value={settings.principal} onChange={(e) => update('principal', e.target.value)} /></label>
             <label className="text-sm font-medium sm:col-span-2">School address<textarea rows={2} className={field} value={settings.address} onChange={(e) => update('address', e.target.value)} /></label>
