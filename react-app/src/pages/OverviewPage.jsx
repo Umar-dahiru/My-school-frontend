@@ -1,3 +1,4 @@
+import { isSchoolAdmin } from '../roles.js';
 import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { savedUser, token } from '../../../js/api.js';
@@ -6,7 +7,7 @@ export default function OverviewPage() {
   const navigate = useNavigate();
   const user = useMemo(() => savedUser(), []);
   if (!token() || !user) { navigate('/login', { replace: true }); return null; }
-  if (user.role !== 'admin') { navigate('/dashboard', { replace: true }); return null; }
+  if (!isSchoolAdmin(user)) { navigate('/dashboard', { replace: true }); return null; }
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
