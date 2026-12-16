@@ -1,6 +1,6 @@
 import { isSchoolAdmin } from '../roles.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { clearSession, savedUser, token, get, post, del, apiUpload, apiBlob } from '../../../js/api.js';
 
 const AUDIENCES = [
@@ -139,15 +139,9 @@ export default function AnnouncementsPage() {
   const maxPages = Math.max(1, Math.ceil(total / 10));
 
   return <main className="min-h-screen bg-slate-50 text-slate-900">
-    <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
-        <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-700">Nextech SMS</p><h1 className="text-lg font-bold">Announcements</h1></div>
-        <div className="flex items-center gap-3"><Link to="/dashboard" className="text-sm font-semibold text-slate-600 hover:text-blue-700">Dashboard</Link><span className="hidden text-sm text-slate-500 sm:inline">{user.name}</span><button onClick={signOut} className={secondary}>Sign out</button></div>
-      </div>
-    </header>
     <section className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(340px,0.9fr)]">
       <div className="space-y-5">
-        <div><p className="text-sm font-semibold text-blue-700">School communication</p><h2 className="mt-1 text-2xl font-bold">Announcements and updates</h2><p className="mt-2 text-sm text-slate-500">Messages are scoped to your school and shown according to each user's audience permissions.</p></div>
+        <div><p className="text-sm font-semibold text-blue-700">School communication</p><h1 className="mt-1 text-3xl font-extrabold">Announcements</h1><p className="mt-2 text-sm text-slate-500">Messages are scoped to your school and shown according to each user's audience permissions.</p></div>
         {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
         {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}
         {loading ? <Panel>Loading announcements…</Panel> : rows.length ? <div className="space-y-3">
