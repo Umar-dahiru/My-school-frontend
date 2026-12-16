@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { get, put } from '../../../js/api.js';
+import ToggleSwitch from './ToggleSwitch.jsx';
 
 const SECTIONS = [
   ['header', 'School header'], ['studentInfo', 'Student information'],
@@ -176,7 +177,7 @@ export default function ReportCardSettings({ year, term }) {
           {[
             ['title','Report title'],['motto','School motto'],['phone','Phone'],['email','Email'],
           ].map(([key,label]) => <label key={key} className="text-sm">{label}<input className={inputClass} value={header[key] || ''} onChange={e => setHeader(old => ({ ...old, [key]: e.target.value }))} /></label>)}
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!header.showLogo} onChange={e => setHeader(old => ({ ...old, showLogo: e.target.checked }))}/> Show school logo</label>
+          <ToggleSwitch checked={!!header.showLogo} onChange={value => setHeader(old => ({ ...old, showLogo: value }))} label="Show school logo" />
         </div>
       </div>
       <div className="border-b border-slate-200 py-5">
@@ -205,7 +206,7 @@ export default function ReportCardSettings({ year, term }) {
                 <div className="text-sm"><span>Principal signature (PNG)</span><div className="mt-1 flex flex-wrap items-center gap-3">{signature ? <img src={signature} alt={`${level} principal signature`} className="max-h-16 max-w-40 border border-slate-200 object-contain p-1"/> : <span className="text-xs text-slate-500">No signature saved</span>}<label className="cursor-pointer rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">Choose PNG<input className="hidden" type="file" accept="image/png" onChange={async e => { const file = e.target.files?.[0]; if (!file) return; try { const signatureData = await resizePng(file); setPendingSignatures(old => ({ ...old, [level]: signatureData })); } catch (err) { setError(err.message); } e.target.value = ''; }}/></label>{signature && <button type="button" className="text-xs font-semibold text-red-700" onClick={() => setPendingSignatures(old => ({ ...old, [level]: '' }))}>Remove</button>}</div></div>
               </div>
               <h4 className="mt-5 text-sm font-semibold">Report-card section visibility</h4>
-              <div className="mt-2 grid gap-2 sm:grid-cols-2">{SECTIONS.map(([key,label]) => <label key={key} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.sections?.[key] !== false} onChange={e => updateLevel(level,'sections',{ ...form.sections, [key]: e.target.checked })}/>{label}</label>)}</div>
+              <div className="mt-2 grid gap-3 sm:grid-cols-2">{SECTIONS.map(([key,label]) => <ToggleSwitch key={key} checked={form.sections?.[key] !== false} onChange={value => updateLevel(level,'sections',{ ...form.sections, [key]: value })} label={label} />)}</div>
               <label className="mt-4 block text-sm">Staff designation<select className={inputClass} value={form.staffTitle || 'Class Teacher'} onChange={e => updateLevel(level,'staffTitle',e.target.value)}>{['Class Teacher','Form Master','Form Mistress','Head Teacher'].map(value => <option key={value}>{value}</option>)}</select></label>
               <label className="mt-3 block text-sm">Additional report-card fields <span className="text-xs text-slate-500">(one per line: Label | Value; maximum 8)</span><textarea className={inputClass} rows="4" value={form.customFields || ''} onChange={e => updateLevel(level,'customFields',e.target.value)} placeholder={'Tuition | ₦20,000\nPTA levy | ₦2,000'}/></label>
               <h4 className="mt-5 text-sm font-semibold">Development assessment configuration</h4>
