@@ -3,6 +3,7 @@ import { BookOpen, Eye, Pencil, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { get, post, put, del, token, savedUser } from '../../../js/api.js';
+import { useConfirmDialog } from '../components/ConfirmDialog.jsx';
 
 const blankClass = { name: '', level: '', classTeacherId: '', status: 'active' };
 const blankSection = { name: '', sortOrder: 10, status: 'active', electivesEnabled: false };
@@ -26,6 +27,7 @@ function Modal({ title, onClose, children }) {
 }
 
 export default function ClassesPage() {
+  const { confirm: confirmAction } = useConfirmDialog();
   const navigate = useNavigate();
   const user = useMemo(() => savedUser(), []);
   const admin = isSchoolAdmin(user);
@@ -161,7 +163,7 @@ export default function ClassesPage() {
   }
 
   async function remove(row) {
-    if (!window.confirm('Delete ' + row.name + '? Classes with enrolled students cannot be deleted.')) return;
+    if (!(await confirmAction({ title: 'Delete this class?', message: 'Delete ' + row.name + '? Classes with enrolled students cannot be deleted.', confirmLabel: 'Delete class', tone: 'danger' }))) return;
     setError('');
     try { await del('/classes/' + row.id); setNotice('Class deleted.'); await load(); }
     catch (e) { setError(e.message || 'Unable to delete class.'); }
@@ -201,7 +203,7 @@ export default function ClassesPage() {
         {loading ? <div className="space-y-3">{[1,2,3].map(x => <div key={x} className="h-14 animate-pulse rounded-lg bg-slate-100"/>)}</div>
           : <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-600"><tr>{['Class','Section','Class teacher','Students','Status','Actions'].map(x => <th key={x} className="px-4 py-3.5">{x}</th>)}</tr></thead>
-            <tbody className="divide-y divide-slate-100">{rows.map(row => <tr key={row.id} className="hover:bg-slate-50"><td className="px-4 py-3.5 text-base font-semibold">{row.name}</td><td className="px-4 py-3.5 text-base">{row.level}</td><td className="px-4 py-3.5 text-base">{row.classTeacherName || 'Not assigned'}</td><td className="px-4 py-3.5 text-base tabular-nums">{row.studentCount ?? 0}</td><td className="px-4 py-3.5"><span className={row.status === 'active' ? 'rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700' : 'rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600'}>{row.status}</span></td><td className="px-4 py-3.5"><div className="flex items-center gap-1.5"><button type="button" onClick={() => view(row)} title="View class" aria-label={'View ' + row.name} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-50"><Eye size={16}/><span>View</span></button>{admin && <><button type="button" onClick={() => editSubjects(row)} title="Manage subjects" aria-label={'Manage subjects for ' + row.name} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-50"><BookOpen size={15}/><span>Subjects</span></button><button type="button" onClick={() => openClassForm(row)} title="Edit class" aria-label={'Edit ' + row.name} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100"><Pencil size={15}/><span>Edit</span></button><button type="button" onClick={() => remove(row)} title="Delete class" aria-label={'Delete ' + row.name} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-red-600 transition hover:bg-red-50"><Trash2 size={15}/><span>Delete</span></button></>}</div></td></tr>)}</tbody>
+            <tbody className="divide-y divide-slate-100">{rows.map(row => <tr key={row.id} className="hover:bg-slate-50"><td className="px-4 py-3.5 text-base font-semibold">{row.name}</td><td className="px-4 py-3.5 text-base">{row.level}</td><td className="px-4 py-3.5 text-base">{row.classTeacherName || 'Not assigned'}</td><td className="px-4 py-3.5 text-base tabular-nums">{row.studentCount ?? 0}</td><td className="px-4 py-3.5"><span className={row.status === 'active' ? 'rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700' : 'rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600'}>{row.status}</span></td><td className="px-4 py-3.5"><div className="flex items-center gap-1.5"><button type="button" onClick={() => view(row)} title="View class" aria-label={'View ' + row.name} className="grid h-9 w-9 place-items-center rounded-lg text-blue-700 transition hover:bg-blue-50"><Eye size={17}/></button>{admin && <><button type="button" onClick={() => editSubjects(row)} title="Manage subjects" aria-label={'Manage subjects for ' + row.name} className="grid h-9 w-9 place-items-center rounded-lg text-blue-700 transition hover:bg-blue-50"><BookOpen size={16}/></button><button type="button" onClick={() => openClassForm(row)} title="Edit class" aria-label={'Edit ' + row.name} className="grid h-9 w-9 place-items-center rounded-lg text-slate-600 transition hover:bg-slate-100"><Pencil size={16}/></button><button type="button" onClick={() => remove(row)} title="Delete class" aria-label={'Delete ' + row.name} className="grid h-9 w-9 place-items-center rounded-lg text-red-600 transition hover:bg-red-50"><Trash2 size={16}/></button></>}</div></td></tr>)}</tbody>
           </table>{!rows.length && <p className="p-8 text-center text-base text-slate-500">No classes found.</p>}</div>}
       </section>
     </div>
