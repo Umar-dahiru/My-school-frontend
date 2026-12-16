@@ -317,8 +317,8 @@ export default function StudentsPage() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div><p className="text-sm font-semibold text-blue-700">School management</p><h1 className="mt-1 text-3xl font-bold tracking-tight">Students</h1><p className="mt-2 text-sm text-slate-500">Manage student records, admissions and guardian details.</p></div>
         <div className="flex flex-wrap gap-2">
-          {isAdmin && <><button onClick={() => openStudentForm()} className="rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800">Add student</button><button onClick={downloadTemplate} className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold">Template</button><button type="button" onClick={() => setImportDialog({ fileName: '', rows: [], error: '' })} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-slate-50"><Upload size={16}/>{importBusy ? 'Importing…' : 'Import Excel'}</button></>}
-          <button onClick={exportStudents} className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-slate-50">Export Excel</button>
+          {isAdmin && <><button onClick={() => openStudentForm()} className="rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800">Add student</button><button onClick={downloadTemplate} className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold">Template</button><button type="button" onClick={() => setImportDialog({ fileName: '', rows: [], error: '' })} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-slate-50"><FileSpreadsheet size={16}/>{importBusy ? 'Importing…' : 'Import Excel'}</button></>}
+          <button onClick={exportStudents} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-slate-50"><FileSpreadsheet size={16}/>Export Excel</button>
         </div>
       </div>
 
