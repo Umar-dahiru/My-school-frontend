@@ -153,11 +153,10 @@ export default function AdminDashboard() {
   const loadDashboard = useCallback(async ({ quiet = false } = {}) => {
     if (!quiet) setLoading(true);
     setError('');
-    const [summaryResult, settingsResult, announcementsResult, subscriptionResult] = await Promise.allSettled([
+    const [summaryResult, settingsResult, announcementsResult] = await Promise.allSettled([
       get('/dashboard/'),
       get('/settings'),
       get('/announcements', { limit: 5 }),
-      isAdmin ? get('/billing/subscription') : Promise.resolve(null),
     ]);
     const failures = [];
 
@@ -178,6 +177,7 @@ export default function AdminDashboard() {
           attendanceTrend: Array.isArray(summary.attendanceTrend) ? summary.attendanceTrend : [],
         });
         setAssignments(Array.isArray(summary.assignments) ? summary.assignments : []);
+        setSubscription(summary.subscription || null);
       } else {
         failures.push('The dashboard API returned an unexpected response.');
       }
@@ -202,7 +202,6 @@ export default function AdminDashboard() {
       failures.push('Announcements are temporarily unavailable.');
     }
 
-    if (isAdmin && subscriptionResult.status === 'fulfilled') setSubscription(subscriptionResult.value?.subscription || null);
     setError(failures.join(' '));
     setLoading(false);
   }, [isAdmin]);
@@ -266,7 +265,7 @@ export default function AdminDashboard() {
     </div> : <>
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">{cards.map(([key, label, icon, tone]) => <StatCard key={key} label={label} value={stats[key] ?? 0} icon={icon} tone={tone}/>)}</section>
 
-      {isAdmin && subscription?.status === 'trial' && trialRemaining !== null && <section className="overflow-hidden rounded-2xl border border-blue-200 bg-gradient-to-r from-[#0B2D6B] via-[#17458F] to-[#2563EB] p-5 text-white shadow-sm sm:p-6"><div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between"><div className="max-w-2xl"><div className="flex items-center gap-2 text-sm font-semibold text-blue-100"><Clock3 size={17}/> Free trial in progress</div><h2 className="mt-2 text-xl font-extrabold sm:text-2xl">Make the most of your Nextech trial.</h2><p className="mt-2 text-sm leading-6 text-blue-100">Choose a plan before your trial ends to keep your school team working without interruption.</p></div><div className="flex flex-wrap items-center gap-4"><div className="rounded-xl border border-white/20 bg-white/10 px-5 py-3"><p className="text-xs font-semibold uppercase tracking-wider text-blue-100">Time remaining</p><p className="mt-1 text-2xl font-extrabold tabular-nums">{trialDays}d {trialHours}h</p></div><Link to="/subscriptions" className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-extrabold text-[#0B2D6B] transition hover:bg-blue-50">Explore plans <ArrowUpRight size={17}/></Link></div></div></section>}
+      {isAdmin && subscription?.status === 'trial' && trialRemaining !== null && <section className="overflow-hidden rounded-2xl border border-blue-200 bg-gradient-to-r from-[#0B2D6B] via-[#17458F] to-[#2563EB] p-5 text-white shadow-sm sm:p-6"><div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between"><div className="max-w-2xl"><div className="flex items-center gap-2 text-sm font-semibold text-blue-100"><Clock3 size={17}/> Free trial in progress</div><h2 className="mt-2 text-xl font-extrabold sm:text-2xl">Make the most of your Nextech trial.</h2><p className="mt-2 text-sm leading-6 text-blue-100">{isAdmin ? 'Choose a plan before your trial ends to keep your school team working without interruption.' : 'Your school is on a free trial. Ask your school administrator to choose a plan before it ends.'}</p></div><div className="flex flex-wrap items-center gap-4"><div className="rounded-xl border border-white/20 bg-white/10 px-5 py-3"><p className="text-xs font-semibold uppercase tracking-wider text-blue-100">Time remaining</p><p className="mt-1 text-2xl font-extrabold tabular-nums">{trialDays}d {trialHours}h</p></div>{isAdmin && <Link to="/subscriptions" className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-extrabold text-[#0B2D6B] transition hover:bg-blue-50">Explore plans <ArrowUpRight size={17}/></Link>}</div></div></section>}
 
       {isAdmin && <section id="attention" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
