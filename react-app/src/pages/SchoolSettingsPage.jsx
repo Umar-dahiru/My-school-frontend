@@ -115,7 +115,7 @@ export default function SchoolSettingsPage() {
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <h3 className="font-bold">Academic session</h3>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <label className="text-sm font-medium">Academic year<input required pattern="\\d{4}/\\d{4}" placeholder="2026/2027" className={field} value={settings.academicYear} onChange={(e) => update('academicYear', e.target.value)} /></label>
+            <label className="text-sm font-medium">Academic year<input required pattern="\d{4}/\d{4}" placeholder="2026/2027" className={field} value={settings.academicYear} onChange={(e) => update('academicYear', e.target.value)} /></label>
             <label className="text-sm font-medium">Current term<select className={field} value={settings.currentTerm} onChange={(e) => update('currentTerm', e.target.value)}>{TERMS.map((term) => <option key={term}>{term}</option>)}</select></label>
           </div>
         </section>
