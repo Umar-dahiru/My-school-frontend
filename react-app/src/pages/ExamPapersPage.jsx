@@ -1,7 +1,7 @@
 import { isSchoolAdmin } from '../roles.js';
 import { useConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { get, post, put, del, apiBlob, token, savedUser } from '../../../js/api.js';
 import ToggleSwitch from '../components/ToggleSwitch.jsx';
 
@@ -161,7 +161,7 @@ export default function ExamPapersPage() {
   const years = Array.from(new Set([settings.academicYear, year, ...[1,2,3].map(n => { const parts = String(settings.academicYear || year).split('/'); return parts.length === 2 ? (Number(parts[0])-n) + '/' + (Number(parts[1])-n) : ''; })].filter(Boolean)));
 
   return <main className="min-h-screen bg-slate-50 px-4 py-7 text-slate-900 sm:px-6 lg:px-8"><div className="mx-auto max-w-7xl">
-    <header className="mb-7 flex flex-wrap items-center justify-between gap-4"><div><p className="text-sm font-semibold text-blue-700">School management</p><h1 className="mt-1 text-3xl font-bold">Exam questions</h1><p className="mt-2 text-sm text-slate-500">Prepare, submit and review examination papers.</p></div><div className="flex flex-wrap gap-2"><Link to="/assessments" className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">Assessments</Link>{!paper && <button onClick={() => openEditor()} className="rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white">New exam paper</button>}</div></header>
+    <header className="mb-7 flex flex-wrap items-center justify-between gap-4"><div><p className="text-sm font-semibold text-blue-700">School management</p><h1 className="mt-1 text-3xl font-bold">Exam questions</h1><p className="mt-2 text-sm text-slate-500">Prepare, submit and review examination papers.</p></div><div className="flex flex-wrap gap-2">{!paper && <button onClick={() => openEditor()} className="rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white">New exam paper</button>}</div></header>
     {notice && <p role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}{error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     {!paper ? <><section className="mb-5 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4"><Field label="Academic year"><Select value={year} onChange={e => setYear(e.target.value)}>{years.map(y => <option key={y}>{y}</option>)}</Select></Field><Field label="Term"><Select value={term} onChange={e => setTerm(e.target.value)}><option value="">All terms</option>{TERMS.map(t => <option key={t}>{t}</option>)}</Select></Field><Field label="Status"><Select value={status} onChange={e => setStatus(e.target.value)}><option value="">All statuses</option><option value="draft">Draft</option><option value="submitted">Submitted</option></Select></Field>{admin && <div className="flex items-end"><ToggleSwitch checked={includeAnswers} onChange={setIncludeAnswers} label="Include answer keys in PDFs" /></div>}</section>
       {admin && <div className="mb-4 flex justify-end"><button onClick={downloadZip} disabled={!term} className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold disabled:opacity-50">Download submitted papers (ZIP)</button></div>}
