@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { fetchSchoolBrand, signInToSchool } from '../services/schoolApi.js';
+import { token } from '../../../js/api.js';
 import { parentApi } from '../services/parentApi.js';
 import PasswordField from '../components/PasswordField.jsx';
 import NextechSymbol from '../nextech-symbol.svg';
@@ -15,6 +16,10 @@ export default function Login() {
   const [error, setError] = useState('');
   const [brandError, setBrandError] = useState('');
   const [passwordUpdated, setPasswordUpdated] = useState(Boolean(location.state?.passwordUpdated));
+
+  useEffect(() => {
+    if (token()) navigate('/dashboard', { replace: true });
+  }, [navigate]);
 
   useEffect(() => {
     if (accountType !== 'staff') {
@@ -71,6 +76,8 @@ export default function Login() {
       setBusy(false);
     }
   }
+
+  if (token()) return null;
 
   const isParent = accountType === 'parent';
 
