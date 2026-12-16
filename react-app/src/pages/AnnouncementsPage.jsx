@@ -1,4 +1,5 @@
 import { isSchoolAdmin } from '../roles.js';
+import { useConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { savedUser, token, get, post, del, apiUpload, apiBlob } from '../../../js/api.js';
@@ -22,6 +23,7 @@ function Status({ value }) {
 }
 
 export default function AnnouncementsPage() {
+  const { confirm: confirmAction } = useConfirmDialog();
   const navigate = useNavigate();
   const user = useMemo(() => savedUser(), []);
   const isAdmin = isSchoolAdmin(user);
@@ -126,7 +128,7 @@ export default function AnnouncementsPage() {
   }
 
   async function remove(id) {
-    if (!window.confirm('Delete this announcement?')) return;
+    if (!(await confirmAction({ title: 'Delete this announcement?', message: 'This announcement will be permanently removed.', confirmLabel: 'Delete announcement', tone: 'danger' }))) return;
     try { await del('/announcements/' + id); setNotice('Announcement deleted.'); await load(); }
     catch (err) { setError(err.message); }
   }
