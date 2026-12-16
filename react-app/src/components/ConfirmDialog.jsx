@@ -72,6 +72,7 @@ export function ConfirmDialogProvider({ children }) {
         </div>
         <div className="flex flex-col-reverse gap-2 border-t border-slate-100 bg-slate-50/80 px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
           <button type="button" onClick={() => finish(dialog.mode === 'prompt' ? null : false)} className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">{dialog.cancelLabel || 'Cancel'}</button>
+          {dialog.mode === 'prompt' && dialog.skipLabel && <button type="button" onClick={() => finish(dialog.skipValue ?? '')} className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">{dialog.skipLabel}</button>}
           <button type="button" onClick={submit} className={'rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-sm outline-none transition focus:ring-4 ' + confirmStyle}>{dialog.confirmLabel || (dialog.mode === 'prompt' ? 'Continue' : 'Confirm')}</button>
         </div>
       </section>
