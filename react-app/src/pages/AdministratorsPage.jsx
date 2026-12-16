@@ -1,4 +1,5 @@
 import { isSchoolAdmin } from '../roles.js';
+import { useConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { useEffect,useMemo,useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { savedUser,token,get,post,patch,del } from '../../../js/api.js';
@@ -10,6 +11,7 @@ const primary=button+' bg-blue-700 text-white hover:bg-blue-800';
 const secondary=button+' border border-slate-300 bg-white text-slate-700 hover:bg-slate-50';
 
 export default function AdministratorsPage(){
+  const { confirm: confirmAction } = useConfirmDialog();
  const navigate=useNavigate(),user=useMemo(()=>savedUser(),[]);
  const [admins,setAdmins]=useState([]),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false);
  const [error,setError]=useState(''),[notice,setNotice]=useState(''),[showForm,setShowForm]=useState(false),[actionId,setActionId]=useState('');
@@ -18,8 +20,8 @@ export default function AdministratorsPage(){
  useEffect(()=>{if(!token()||!user){navigate('/login',{replace:true});return}if(!isSchoolAdmin(user)){navigate('/dashboard',{replace:true});return}load()},[navigate,user]);
  function update(k,v){setForm(s=>({...s,[k]:v}))}
  async function add(e){e.preventDefault();setSaving(true);setError('');setNotice('');try{await post('/admins',form);setNotice('Administrator added to this school.');setForm({name:'',email:'',phone:'',password:''});setShowForm(false);await load()}catch(e){setError(e.message||'Could not add administrator.')}finally{setSaving(false)}}
- async function changeStatus(admin){const next=admin.status==='active'?'disabled':'active';if(!window.confirm((next==='disabled'?'Disable ':'Enable ')+admin.name+' as a school administrator?'))return;setActionId(admin.membershipId);setError('');setNotice('');try{await patch('/admins/'+admin.membershipId+'/status',{status:next});setNotice('Administrator '+(next==='active'?'enabled':'disabled')+'.');await load()}catch(e){setError(e.message||'Could not update administrator status.')}finally{setActionId('')}}
- async function removeAdmin(admin){if(!window.confirm('Remove '+admin.name+' from this school? Their global user account and memberships in other schools will remain.'))return;setActionId(admin.membershipId);setError('');setNotice('');try{await del('/admins/'+admin.membershipId);setNotice('Administrator removed from this school.');await load()}catch(e){setError(e.message||'Could not remove administrator.')}finally{setActionId('')}}
+ async function changeStatus(admin){const next=admin.status==='active'?'disabled':'active';if(!(await confirmAction({title:next==='disabled'?'Disable this administrator?':'Enable this administrator?',message:(next==='disabled'?'Disable ':'Enable ')+admin.name+' as a school administrator?',confirmLabel:next==='disabled'?'Disable administrator':'Enable administrator',tone:next==='disabled'?'danger':'success'})))return;setActionId(admin.membershipId);setError('');setNotice('');try{await patch('/admins/'+admin.membershipId+'/status',{status:next});setNotice('Administrator '+(next==='active'?'enabled':'disabled')+'.');await load()}catch(e){setError(e.message||'Could not update administrator status.')}finally{setActionId('')}}
+ async function removeAdmin(admin){if(!(await confirmAction({title:'Remove administrator membership?',message:'Remove '+admin.name+' from this school? Their global user account and memberships in other schools will remain.',confirmLabel:'Remove membership',tone:'danger'})))return;setActionId(admin.membershipId);setError('');setNotice('');try{await del('/admins/'+admin.membershipId);setNotice('Administrator removed from this school.');await load()}catch(e){setError(e.message||'Could not remove administrator.')}finally{setActionId('')}}
  if(!token()||!user||!isSchoolAdmin(user))return null;
  return <main className="min-h-screen bg-slate-50 text-slate-900">
  <section className="mx-auto max-w-6xl space-y-5 px-4 py-8"><div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-3xl font-extrabold">Administrator management</h1><p className="mt-1 text-sm text-slate-500">Manage administrator memberships for this school. Access is separate from platform administration.</p></div><button onClick={()=>setShowForm(v=>!v)} className={primary}>{showForm?'Close form':'Add administrator'}</button></div>
