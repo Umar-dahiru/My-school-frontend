@@ -1,3 +1,4 @@
+import { isSchoolAdmin } from '../roles.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { get, post, put, del, token, savedUser } from '../../../js/api.js';
@@ -18,7 +19,7 @@ const dateText = (value) => value ? new Date(value + (String(value).length === 1
 
 export default function StudentsPage() {
   const user = useMemo(() => savedUser(), []);
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = isSchoolAdmin(user);
   const [classes, setClasses] = useState([]);
   const [sections, setSections] = useState([]);
   const [settings, setSettings] = useState({});

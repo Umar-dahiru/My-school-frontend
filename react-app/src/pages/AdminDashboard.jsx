@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { AlertTriangle, BarChart3, BookOpen, CalendarDays, CheckCircle2, ClipboardList, FileText, GraduationCap, Megaphone, School, Users } from 'lucide-react';
 import { savedUser, token, get, put } from '../../../js/api.js';
 
 const GRADE_ROWS = ['A', 'B', 'C', 'D', 'E', 'F'].map(grade => ({ grade, count: 0 }));
@@ -15,37 +16,41 @@ const EMPTY_DASHBOARD = {
 };
 
 const ACTIONS = [
-  ['Add student', '/students', '＋', 'blue'],
-  ['Add teacher', '/teachers', '♙', 'green'],
-  ['Add class or section', '/classes', '▦', 'violet'],
-  ['Enter scores', '/assessments', '✎', 'amber'],
-  ['Take attendance', '/attendance', '▣', 'cyan'],
-  ['Exam papers', '/exam-papers', '▤', 'blue'],
-  ['Announcements', '/announcements', '◉', 'green'],
-  ['View reports', '/reports', '▥', 'violet'],
+  ['Add student', '/students', 'students', 'blue'],
+  ['Add teacher', '/teachers', 'teachers', 'sky'],
+  ['Add class or section', '/classes', 'classes', 'navy'],
+  ['Enter scores', '/assessments', 'assessments', 'blue'],
+  ['Take attendance', '/attendance', 'calendar', 'sky'],
+  ['Exam papers', '/exam-papers', 'file', 'navy'],
+  ['Announcements', '/announcements', 'megaphone', 'blue'],
+  ['View reports', '/reports', 'chart', 'sky'],
 ];
 
+const ICONS = {
+  students: Users,
+  teachers: GraduationCap,
+  classes: School,
+  subjects: BookOpen,
+  assessments: ClipboardList,
+  chart: BarChart3,
+  check: CheckCircle2,
+  alert: AlertTriangle,
+  calendar: CalendarDays,
+  file: FileText,
+  megaphone: Megaphone,
+};
+
 function Icon({ name, size = 20 }) {
-  const shapes = {
-    students: <><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M16 4a4 4 0 0 1 0 8m2 3a5 5 0 0 1 4 5v1"/></>,
-    teachers: <><circle cx="12" cy="7" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2M19 8h3m-1.5-1.5v3"/></>,
-    classes: <><path d="m3 6 9-4 9 4v12l-9 4-9-4z"/><path d="m3 6 9 4 9-4M12 10v12"/></>,
-    subjects: <><path d="M4 4a2 2 0 0 1 2-2h14v18H6a2 2 0 0 0-2 2z"/><path d="M4 4v18m4-14h8"/></>,
-    assessments: <><path d="M12 20h9"/><path d="m16 4 4 4L8 20l-4 1 1-4z"/></>,
-    chart: <><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 6-7"/></>,
-    check: <><circle cx="12" cy="12" r="10"/><path d="m7 12 3 3 7-7"/></>,
-    alert: <><path d="M12 9v4m0 4h.01"/><path d="m10.3 3.9-7.7 13.3A2 2 0 0 0 4.3 20h15.4a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z"/></>,
-  };
-  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{shapes[name] || shapes.chart}</svg>;
+  const IconComponent = ICONS[name] || BarChart3;
+  return <IconComponent aria-hidden="true" size={size} strokeWidth={1.8}/>;
 }
 
 function StatCard({ label, value, icon, tone = 'blue' }) {
   const tones = {
     blue: 'bg-blue-50 text-blue-700',
-    green: 'bg-emerald-50 text-emerald-700',
-    violet: 'bg-violet-50 text-violet-700',
-    amber: 'bg-amber-50 text-amber-700',
-    cyan: 'bg-cyan-50 text-cyan-700',
+    navy: 'bg-[#E8EEF8] text-[#0B2D6B]',
+    sky: 'bg-sky-50 text-sky-700',
+    slate: 'bg-slate-100 text-slate-700',
   };
   return <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
     <div className="flex items-center justify-between gap-3"><span className="text-base font-semibold text-slate-600">{label}</span><span className={'grid h-12 w-12 place-items-center rounded-2xl ' + tones[tone]}><Icon name={icon} size={22}/></span></div>
@@ -78,7 +83,7 @@ function BarChart({ data, nameKey, valueKey, emptyMessage = 'No records are avai
   if (!rows.length || rows.every(row => row.value === 0)) return <ChartEmpty message={emptyMessage}/>;
   return <div className="space-y-4">{rows.map(row => <div key={row.key} className="grid grid-cols-[minmax(84px,120px)_1fr_42px] items-center gap-3">
     <span className="truncate text-sm font-semibold text-slate-600" title={row.name}>{row.name}</span>
-    <div className="h-4 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-700 transition-all duration-700" style={{ width: (row.value / max * 100) + '%' }}/></div>
+    <div className="h-4 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-[#2563EB] transition-all duration-700" style={{ width: (row.value / max * 100) + '%' }}/></div>
     <span className="text-right text-sm font-bold tabular-nums text-slate-800">{row.value.toLocaleString()}</span>
   </div>)}</div>;
 }
@@ -87,7 +92,7 @@ function DonutChart({ data }) {
   const rows = (Array.isArray(data) ? data : []).map(row => ({ name: row.gender || row.name || 'Other', value: Math.max(0, Number(row.count ?? row.value) || 0) })).filter(row => row.value > 0);
   const total = rows.reduce((sum, row) => sum + row.value, 0);
   if (!total) return <div className="flex min-h-52 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center"><div className="grid h-32 w-32 place-items-center rounded-full border-[18px] border-slate-200"><div><p className="text-2xl font-extrabold text-slate-500">0</p><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Students</p></div></div><p className="text-sm font-semibold text-slate-500">Gender distribution will appear when student records are added.</p></div>;
-  const colors = ['#0b8068', '#d5a32c', '#64748b', '#8b5cf6'];
+  const colors = ['#2563EB', '#38BDF8', '#0B2D6B', '#94A3B8'];
   let offset = 0;
   const segments = rows.map((row, index) => {
     const dash = row.value / total * 100;
@@ -106,10 +111,12 @@ function EmptyRows({ children }) { return <p className="py-8 text-center text-sm
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const user = useMemo(() => savedUser(), []);
-  const isAdmin = user?.role === 'admin';
+  const role = String(user?.role || '').trim().toLowerCase().replace(/[ -]+/g, '_');
+  const isAdmin = ['admin', 'school_admin', 'administrator'].includes(role);
   const [dashboard, setDashboard] = useState(EMPTY_DASHBOARD);
   const [settings, setSettings] = useState(null);
   const [announcements, setAnnouncements] = useState([]);
+  const [assignments, setAssignments] = useState([]);
   const [year, setYear] = useState('');
   const [term, setTerm] = useState('First Term');
   const [loading, setLoading] = useState(true);
@@ -141,6 +148,7 @@ export default function AdminDashboard() {
           recentActivities: Array.isArray(summary.recentActivities) ? summary.recentActivities : [],
           recentAssessments: Array.isArray(summary.recentAssessments) ? summary.recentAssessments : [],
         });
+        setAssignments(Array.isArray(summary.assignments) ? summary.assignments : []);
       } else {
         failures.push('The dashboard API returned an unexpected response.');
       }
@@ -193,17 +201,23 @@ export default function AdminDashboard() {
   if (!token() || !user) return null;
   const stats = dashboard.stats || EMPTY_DASHBOARD.stats;
   const cards = (isAdmin
-    ? [['students', 'Students', 'students', 'blue'], ['teachers', 'Teachers', 'teachers', 'green'], ['classes', 'Classes', 'classes', 'violet'], ['subjects', 'Subjects', 'subjects', 'amber'], ['assessments', 'Assessments recorded', 'assessments', 'cyan']]
-    : [['students', 'My students', 'students', 'blue'], ['classes', 'My classes', 'classes', 'violet'], ['subjects', 'My subjects', 'subjects', 'amber'], ['assessments', 'My assessments', 'assessments', 'cyan']]
+    ? [['students', 'Students', 'students', 'blue'], ['teachers', 'Teachers', 'teachers', 'sky'], ['classes', 'Classes', 'classes', 'navy'], ['subjects', 'Subjects', 'subjects', 'slate'], ['assessments', 'Assessments recorded', 'assessments', 'blue']]
+    : [['students', 'My students', 'students', 'blue'], ['classes', 'My classes', 'classes', 'navy'], ['subjects', 'My subjects', 'subjects', 'slate'], ['assessments', 'My assessments', 'assessments', 'sky']]
   ).filter(([key]) => key in stats);
   const attention = dashboard.attention || EMPTY_DASHBOARD.attention;
   const quickActions = ACTIONS.filter(([, path]) => isAdmin || !['/teachers', '/announcements'].includes(path));
+  const teachingCoverage = Array.from(assignments.reduce((map, item) => {
+    const name = item.className || 'Assigned class';
+    if (!map.has(name)) map.set(name, { className: name, subjects: new Set() });
+    if (item.subjectName) map.get(name).subjects.add(item.subjectName);
+    return map;
+  }, new Map()).values()).map(item => ({ className: item.className, subjectCount: item.subjects.size }));
 
   return <main className="mx-auto max-w-[1600px] space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-    <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">Dashboard</h1><p className="mt-1 text-base text-slate-500">A clear view of your school's activity and performance.</p></div>{settings && <span className="rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-bold text-emerald-800">{settings.academicYear} · {settings.currentTerm}</span>}</div>
+    <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">Dashboard</h1><p className="mt-1 text-base text-slate-500">A clear view of your school's activity and performance.</p></div>{settings && <span className="rounded-full border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm font-bold text-blue-800">{settings.academicYear} · {settings.currentTerm}</span>}</div>
 
-    {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3.5 text-sm text-amber-900"><span>{error} {dashboard === EMPTY_DASHBOARD ? 'Displayed zero values are placeholders, not confirmed totals.' : ''}</span><button onClick={() => loadDashboard()} className="rounded-lg bg-amber-900 px-4 py-2 font-bold text-white">Retry</button></div>}
-    {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}
+    {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3.5 text-sm text-amber-900"><span>{error} {dashboard === EMPTY_DASHBOARD ? 'Displayed zero values are placeholders, not confirmed totals.' : ''}</span><button onClick={() => loadDashboard()} className="rounded-lg bg-[#0B2D6B] px-4 py-2 font-bold text-white hover:bg-[#17458F]">Retry</button></div>}
+    {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-blue-800">{notice}</div>}
 
     {loading ? <div aria-label="Loading dashboard" className="space-y-5">
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">{[1,2,3,4,5].map(item => <div key={item} className="skeleton-shimmer h-36 rounded-2xl border border-slate-200 bg-white"/>)}</section>
@@ -222,23 +236,24 @@ export default function AdminDashboard() {
       </section>}
 
       <Panel title="Quick access" subtitle="Frequently used school tasks">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-8">{quickActions.map(([label, path, glyph, tone]) => <Link key={label} to={path} className="group flex min-h-28 flex-col items-center justify-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-4 text-center transition hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-50"><span className={'grid h-11 w-11 place-items-center rounded-xl text-2xl font-bold ' + (tone === 'green' ? 'bg-emerald-100 text-emerald-800' : tone === 'blue' ? 'bg-blue-100 text-blue-800' : tone === 'amber' ? 'bg-amber-100 text-amber-800' : tone === 'violet' ? 'bg-violet-100 text-violet-800' : 'bg-cyan-100 text-cyan-800')}>{glyph}</span><span className="text-sm font-bold leading-5 text-slate-700 group-hover:text-emerald-900">{label}</span></Link>)}</div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-8">{quickActions.map(([label, path, glyph, tone]) => <Link key={label} to={path} className="group flex min-h-28 flex-col items-center justify-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-4 text-center transition hover:-translate-y-0.5 hover:border-blue-300 hover:bg-blue-50"><span className={'grid h-11 w-11 place-items-center rounded-xl text-2xl font-bold ' + (tone === 'navy' ? 'bg-[#E8EEF8] text-[#0B2D6B]' : tone === 'sky' ? 'bg-sky-100 text-sky-800' : 'bg-blue-100 text-blue-800')}><Icon name={glyph} size={22}/></span><span className="text-sm font-bold leading-5 text-slate-700 group-hover:text-[#0B2D6B]">{label}</span></Link>)}</div>
       </Panel>
 
-      <div className="grid gap-5 xl:grid-cols-3">
+      <section aria-labelledby="analytics-heading"><div className="mb-4"><h2 id="analytics-heading" className="text-xl font-bold text-slate-900">Analytics and insights</h2><p className="mt-1 text-sm text-slate-500">Live summaries based on the records available to your account.</p></div><div className={"grid gap-5 " + (isAdmin ? "xl:grid-cols-3" : "xl:grid-cols-2")}>
         {isAdmin && <Panel title="Students by section" subtitle="Current enrolment across your school's sections"><BarChart data={dashboard.studentsByLevel} nameKey="level" valueKey="count" emptyMessage="No students are enrolled in active sections yet."/></Panel>}
         {isAdmin && <Panel title="Students by gender" subtitle="Student profile distribution"><DonutChart data={dashboard.studentsByGender}/></Panel>}
         <Panel title="Grade distribution" subtitle="Assessment results for the current academic session and term"><BarChart data={dashboard.gradeDistribution} nameKey="grade" valueKey="count" emptyMessage="No assessment results have been recorded for this period."/></Panel>
-      </div>
+        {!isAdmin && <Panel title="My teaching coverage" subtitle="Subjects assigned across your active classes"><BarChart data={teachingCoverage} nameKey="className" valueKey="subjectCount" emptyMessage="Your active class and subject assignments will appear here."/></Panel>}
+      </div></section>
 
       {isAdmin && <Panel title="Students by class" subtitle="Enrolment across active classes"><BarChart data={dashboard.studentsByClass} nameKey="className" valueKey="count" emptyMessage="No students are enrolled in active classes yet."/></Panel>}
 
       <div className="grid gap-5 xl:grid-cols-2">
-        <Panel title="Latest announcements" subtitle="Recent school messages" action={<Link to="/announcements" className="text-sm font-bold text-emerald-700 hover:underline">View all</Link>}>
+        <Panel title="Latest announcements" subtitle="Recent school messages" action={<Link to="/announcements" className="text-sm font-bold text-blue-700 hover:text-blue-900 hover:underline">View all</Link>}>
           {announcements.length ? <div className="divide-y divide-slate-100">{announcements.slice(0,5).map(item => <article key={item.id || item.title} className="py-3 first:pt-0 last:pb-0"><p className="text-base font-bold text-slate-800">{item.title}</p><p className="mt-1 text-sm text-slate-500">{item.audienceLabel || 'School community'}{item.createdAt ? ' · ' + new Date(item.createdAt).toLocaleDateString() : ''}</p></article>)}</div> : <EmptyRows>No announcements have been posted yet.</EmptyRows>}
         </Panel>
         <Panel title="Academic session" subtitle="Current school calendar">
-          {isAdmin ? <form onSubmit={saveAcademicSession} className="grid gap-4 sm:grid-cols-2"><label className="text-sm font-bold text-slate-600">Academic year<input value={year} onChange={event => setYear(event.target.value)} required pattern="\d{4}/\d{4}" placeholder="2026/2027" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-base outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-100"/></label><label className="text-sm font-bold text-slate-600">Current term<select value={term} onChange={event => setTerm(event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-base outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-100">{['First Term','Second Term','Third Term'].map(value => <option key={value}>{value}</option>)}</select></label><button disabled={saving} className="rounded-xl bg-emerald-700 px-4 py-3 text-base font-bold text-white hover:bg-emerald-800 disabled:opacity-60 sm:col-span-2">{saving ? 'Saving…' : 'Save academic session'}</button></form> : <p className="text-base text-slate-500">Your academic session is managed by a school administrator.</p>}
+          {isAdmin ? <form onSubmit={saveAcademicSession} className="grid gap-4 sm:grid-cols-2"><label className="text-sm font-bold text-slate-600">Academic year<input value={year} onChange={event => setYear(event.target.value)} required pattern="\d{4}/\d{4}" placeholder="2026/2027" className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-base outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100"/></label><label className="text-sm font-bold text-slate-600">Current term<select value={term} onChange={event => setTerm(event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-base outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100">{['First Term','Second Term','Third Term'].map(value => <option key={value}>{value}</option>)}</select></label><button disabled={saving} className="rounded-xl bg-[#2563EB] px-4 py-3 text-base font-bold text-white hover:bg-[#1D4ED8] disabled:opacity-60 sm:col-span-2">{saving ? 'Saving…' : 'Save academic session'}</button></form> : <p className="text-base text-slate-500">Your academic session is managed by a school administrator.</p>}
         </Panel>
       </div>
 

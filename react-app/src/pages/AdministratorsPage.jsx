@@ -1,3 +1,4 @@
+import { isSchoolAdmin } from '../roles.js';
 import { useEffect,useMemo,useState } from 'react';
 import { Link,useNavigate } from 'react-router-dom';
 import { clearSession,savedUser,token,get,post,patch,del } from '../../../js/api.js';
@@ -14,13 +15,13 @@ export default function AdministratorsPage(){
  const [error,setError]=useState(''),[notice,setNotice]=useState(''),[showForm,setShowForm]=useState(false),[actionId,setActionId]=useState('');
  const [form,setForm]=useState({name:'',email:'',phone:'',password:''});
  async function load(){setLoading(true);setError('');try{const r=await get('/admins');setAdmins(r.data||[])}catch(e){setError(e.message||'Unable to load administrators.')}finally{setLoading(false)}}
- useEffect(()=>{if(!token()||!user){navigate('/login',{replace:true});return}if(user.role!=='admin'){navigate('/dashboard',{replace:true});return}load()},[navigate,user]);
+ useEffect(()=>{if(!token()||!user){navigate('/login',{replace:true});return}if(!isSchoolAdmin(user)){navigate('/dashboard',{replace:true});return}load()},[navigate,user]);
  function update(k,v){setForm(s=>({...s,[k]:v}))}
  async function add(e){e.preventDefault();setSaving(true);setError('');setNotice('');try{await post('/admins',form);setNotice('Administrator added to this school.');setForm({name:'',email:'',phone:'',password:''});setShowForm(false);await load()}catch(e){setError(e.message||'Could not add administrator.')}finally{setSaving(false)}}
  async function changeStatus(admin){const next=admin.status==='active'?'disabled':'active';if(!window.confirm((next==='disabled'?'Disable ':'Enable ')+admin.name+' as a school administrator?'))return;setActionId(admin.membershipId);setError('');setNotice('');try{await patch('/admins/'+admin.membershipId+'/status',{status:next});setNotice('Administrator '+(next==='active'?'enabled':'disabled')+'.');await load()}catch(e){setError(e.message||'Could not update administrator status.')}finally{setActionId('')}}
  async function removeAdmin(admin){if(!window.confirm('Remove '+admin.name+' from this school? Their global user account and memberships in other schools will remain.'))return;setActionId(admin.membershipId);setError('');setNotice('');try{await del('/admins/'+admin.membershipId);setNotice('Administrator removed from this school.');await load()}catch(e){setError(e.message||'Could not remove administrator.')}finally{setActionId('')}}
  async function logout(){try{await post('/auth/logout')}catch{}clearSession();navigate('/login',{replace:true})}
- if(!token()||!user||user.role!=='admin')return null;
+ if(!token()||!user||!isSchoolAdmin(user))return null;
  return <main className="min-h-screen bg-slate-50 text-slate-900"><header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4"><div><p className="text-xs font-bold uppercase tracking-widest text-blue-700">Nextech SMS</p><h1 className="text-lg font-bold">Administrator management</h1></div><div className="flex items-center gap-3"><Link to="/dashboard" className="text-sm font-semibold text-slate-600">Dashboard</Link><button onClick={logout} className={secondary}>Sign out</button></div></div></header>
  <section className="mx-auto max-w-6xl space-y-5 px-4 py-8"><div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-2xl font-bold">School administrators</h2><p className="mt-1 text-sm text-slate-500">Manage administrator memberships for this school. Access is separate from platform administration.</p></div><button onClick={()=>setShowForm(v=>!v)} className={primary}>{showForm?'Close form':'Add administrator'}</button></div>
  {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}{notice&&<p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}

@@ -1,3 +1,4 @@
+import { isSchoolAdmin } from '../roles.js';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { get, put, savedUser, token } from '../../../js/api.js';
@@ -19,7 +20,7 @@ export default function GradingSettingsPage() {
 
   useEffect(() => {
     if (!token() || !user) { navigate('/login', { replace: true }); return; }
-    if (user.role !== 'admin') { navigate('/dashboard', { replace: true }); return; }
+    if (!isSchoolAdmin(user)) { navigate('/dashboard', { replace: true }); return; }
     let live = true;
     get('/grading-config').then(result => {
       if (!live) return;
@@ -59,7 +60,7 @@ export default function GradingSettingsPage() {
     finally { setSaving(false); }
   }
 
-  if (!token() || !user || user.role !== 'admin') return null;
+  if (!token() || !user || !isSchoolAdmin(user)) return null;
   const total = config ? Number(config.examMarks || 0) + config.caMarks.slice(0, config.caCount).reduce((sum, value) => sum + Number(value || 0), 0) : 0;
 
   return <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 text-slate-900 sm:px-6 lg:px-8">

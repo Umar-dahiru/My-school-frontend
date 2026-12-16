@@ -1,3 +1,4 @@
+import { isSchoolAdmin } from '../roles.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { get, post, token, savedUser } from '../../../js/api.js';
@@ -53,7 +54,7 @@ export default function FeatureSubscriptionsPage() {
 
   useEffect(() => {
     if (!token() || !user) { navigate('/login', { replace: true }); return; }
-    if (user.role !== 'admin') { navigate('/dashboard', { replace: true }); return; }
+    if (!isSchoolAdmin(user)) { navigate('/dashboard', { replace: true }); return; }
     load();
   }, [navigate, user, load]);
 
@@ -74,7 +75,7 @@ export default function FeatureSubscriptionsPage() {
     }
   }
 
-  if (!token() || !user || user.role !== 'admin') return null;
+  if (!token() || !user || !isSchoolAdmin(user)) return null;
 
   const isReadOnly = subscription?.status === 'grace';
   const tierLabel = subscription?.tierName || (subscription?.tierCode ? subscription.tierCode.replaceAll('_', ' ') : 'No subscription');

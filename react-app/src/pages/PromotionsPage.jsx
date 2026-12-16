@@ -1,3 +1,4 @@
+import { isSchoolAdmin } from '../roles.js';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { get, post, savedUser, token } from '../../../js/api.js';
@@ -27,7 +28,7 @@ export default function PromotionsPage() {
 
   useEffect(() => {
     if (!token() || !user) { navigate('/login', { replace: true }); return; }
-    if (user.role !== 'admin') { navigate('/dashboard', { replace: true }); return; }
+    if (!isSchoolAdmin(user)) { navigate('/dashboard', { replace: true }); return; }
     let live = true;
     get('/classes').then(result => {
       if (live) setClasses(result.data || []);
@@ -116,7 +117,7 @@ export default function PromotionsPage() {
     finally { setBusy(false); }
   }
 
-  if (!token() || !user || user.role !== 'admin') return null;
+  if (!token() || !user || !isSchoolAdmin(user)) return null;
 
   return <main className="min-h-screen bg-slate-50 px-4 py-7 text-slate-900 sm:px-6 lg:px-8"><div className="mx-auto max-w-7xl">
     <header className="mb-6 flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-semibold text-blue-700">Academic administration</p><h1 className="mt-1 text-3xl font-bold">Promotion and graduation</h1><p className="mt-2 text-sm text-slate-500">Move students to the next class or graduate them at the end of an education level.</p></div><Link to="/dashboard" className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">Dashboard</Link></header>

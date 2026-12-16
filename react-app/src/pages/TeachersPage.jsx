@@ -1,3 +1,4 @@
+import { isSchoolAdmin } from '../roles.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { get, post, put, patch, del, token, savedUser } from '../../../js/api.js';
@@ -10,7 +11,7 @@ const blank = { name: '', email: '', phone: '', gender: 'Male', qualification: '
 export default function TeachersPage() {
   const navigate = useNavigate();
   const user = useMemo(() => savedUser(), []);
-  const admin = user?.role === 'admin';
+  const admin = isSchoolAdmin(user);
   const [rows, setRows] = useState([]);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');

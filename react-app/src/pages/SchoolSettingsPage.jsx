@@ -1,3 +1,4 @@
+import { isSchoolAdmin } from '../roles.js';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { savedUser, token, get, put } from '../../../js/api.js';
@@ -46,7 +47,7 @@ export default function SchoolSettingsPage() {
 
   useEffect(() => {
     if (!token() || !user) { navigate('/login', { replace: true }); return; }
-    if (user.role !== 'admin') { navigate('/dashboard', { replace: true }); return; }
+    if (!isSchoolAdmin(user)) { navigate('/dashboard', { replace: true }); return; }
     let active = true;
     Promise.all([get('/settings'), get('/public/branding', { schoolCode: user.schoolCode }).catch(() => ({}))])
       .then(([data, brand]) => {
@@ -90,7 +91,7 @@ export default function SchoolSettingsPage() {
     } catch (err) { setError(err.message || 'Could not save school settings.'); }
     finally { setSaving(false); }
   }
-  if (!token() || !user || user.role !== 'admin') return null;
+  if (!token() || !user || !isSchoolAdmin(user)) return null;
   return <main className="mx-auto max-w-5xl space-y-5 px-4 py-6 text-slate-900 sm:px-6 lg:px-8">
     <section className="space-y-5">
       <div><h2 className="text-2xl font-bold">Configure your school</h2><p className="mt-1 text-sm text-slate-500">These settings are saved to your school's existing backend record.</p></div>

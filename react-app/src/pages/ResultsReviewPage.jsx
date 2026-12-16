@@ -1,3 +1,4 @@
+import { isSchoolAdmin } from '../roles.js';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { get, post, token, savedUser } from '../../../js/api.js';
@@ -22,7 +23,7 @@ export default function ResultsReviewPage() {
 
   useEffect(() => {
     if (!token() || !user) { navigate('/login', { replace: true }); return; }
-    if (user.role !== 'admin') { navigate('/dashboard', { replace: true }); return; }
+    if (!isSchoolAdmin(user)) { navigate('/dashboard', { replace: true }); return; }
     get('/settings').then(s => { setYear(s.academicYear || ''); setTerm(s.currentTerm || 'First Term'); })
       .catch(e => setError(e.message || 'Unable to load school settings.'))
       .finally(() => setLoading(false));

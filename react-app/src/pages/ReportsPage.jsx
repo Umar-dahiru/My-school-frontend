@@ -1,3 +1,4 @@
+import { isSchoolAdmin } from '../roles.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiBlob, get, put, savedUser, token } from '../../../js/api.js';
@@ -19,7 +20,7 @@ function csvCell(value) { return '"' + String(value ?? '').replace(/"/g, '""') +
 export default function ReportsPage() {
   const navigate = useNavigate();
   const user = useMemo(() => savedUser(), []);
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = isSchoolAdmin(user);
   const [settings, setSettings] = useState(null);
   const [classes, setClasses] = useState([]);
   const [year, setYear] = useState('');
