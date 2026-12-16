@@ -1,4 +1,5 @@
 import { isSchoolAdmin } from '../roles.js';
+import { useConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { get, post, savedUser, token } from '../../../js/api.js';
@@ -13,6 +14,7 @@ const advice = {
 };
 
 export default function PromotionsPage() {
+  const { confirm: confirmAction } = useConfirmDialog();
   const navigate = useNavigate();
   const user = useMemo(() => savedUser(), []);
   const [classes, setClasses] = useState([]);
@@ -92,7 +94,7 @@ export default function PromotionsPage() {
     const description = info.exit.isExit
       ? selectedIds.filter(id => destinations[id]).length + ' moving up, ' + selectedIds.filter(id => !destinations[id]).length + ' leaving school, ' + repeating + ' repeating'
       : selectedCount + ' promoted to ' + targetName + ', ' + repeating + ' repeating';
-    const confirmed = window.confirm(`Confirm ${info.exit.isExit ? 'graduation' : 'promotion'} for ${info.class.name}: ${description}? This updates student class/status and records academic history.`);
+    const confirmed = await confirmAction({ title: info.exit.isExit ? 'Confirm student graduation?' : 'Confirm student promotion?', message: `${info.class.name}: ${description}. This updates student class/status and records academic history.`, confirmLabel: info.exit.isExit ? 'Graduate students' : 'Promote students', tone: 'success' });
     if (!confirmed) return;
     setBusy(true); setError(''); setNotice('');
     try {

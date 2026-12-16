@@ -1,8 +1,9 @@
 import { isSchoolAdmin } from '../roles.js';
-import { Eye, Pencil, Trash2 } from 'lucide-react';
+import { Eye, Pencil, Trash2, Upload, Download, FileSpreadsheet, X, CheckCircle2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { get, post, put, del, token, savedUser } from '../../../js/api.js';
+import { useConfirmDialog } from '../components/ConfirmDialog.jsx';
 
 const STATUSES = ['Active', 'Inactive', 'Graduated', 'Withdrawn'];
 const COLUMNS = ['AdmissionNo', 'Name', 'Gender', 'DOB', 'Class', 'ElectiveSubjectCode', 'GuardianName', 'GuardianPhone', 'GuardianEmail', 'AdmissionDate', 'Status'];
@@ -18,8 +19,102 @@ function Select(props) {
 }
 const dateText = (value) => value ? new Date(value + (String(value).length === 10 ? 'T00:00:00' : '')).toLocaleDateString() : '—';
 
+const IMPORT_REQUIRED = ['AdmissionNo', 'Gender', 'Class'];
+const IMPORT_ALIASES = {
+  AdmissionNo: ['admissionno', 'admissionnumber', 'admno', 'admissionnum', 'regno'],
+  Name: ['name', 'fullname', 'studentname', 'student'],
+  Gender: ['gender', 'sex'],
+  DOB: ['dob', 'dateofbirth', 'birthdate'],
+  Class: ['class', 'classname'],
+  ElectiveSubjectCode: ['electivesubjectcode', 'electivecode'],
+  GuardianName: ['guardianname', 'parentname', 'guardian', 'parent'],
+  GuardianPhone: ['guardianphone', 'parentphone', 'guardiannumber', 'phone', 'phonenumber'],
+  GuardianEmail: ['guardianemail', 'parentemail', 'email'],
+  AdmissionDate: ['admissiondate', 'dateadmitted', 'dateofadmission'],
+  Status: ['status'],
+  FirstName: ['firstname'],
+  MiddleName: ['middlename'],
+  LastName: ['lastname', 'surname'],
+};
+
+function normalizeImportDate(value) {
+  const text = String(value ?? '').trim();
+  const pad = number => String(number).padStart(2, '0');
+  const build = (year, month, day) => {
+    const check = new Date(Date.UTC(year, month - 1, day));
+    return check.getUTCFullYear() === year && check.getUTCMonth() === month - 1 && check.getUTCDate() === day
+      ? year + '-' + pad(month) + '-' + pad(day) : null;
+  };
+  const fullYear = year => year >= 100 ? year : year > (new Date().getFullYear() % 100) + 1 ? 1900 + year : 2000 + year;
+  if (value instanceof Date) {
+    const noon = new Date(value.getTime() + 12 * 60 * 60 * 1000);
+    return noon.getFullYear() + '-' + pad(noon.getMonth() + 1) + '-' + pad(noon.getDate());
+  }
+  if (!text) return '';
+  if (/^\d{5}(\.\d+)?$/.test(text)) {
+    const date = new Date(Date.UTC(1899, 11, 30) + Math.floor(Number(text)) * 86400000);
+    return build(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate()) || text;
+  }
+  let match = text.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+  if (match) return build(+match[1], +match[2], +match[3]) || text;
+  match = text.match(/^(\d{1,2})[-/.\s](\d{1,2})[-/.\s](\d{2,4})$/);
+  if (match) return build(fullYear(+match[3]), +match[2], +match[1]) || text;
+  match = text.match(/^(\d{1,2})(?:st|nd|rd|th)?[-/.,\s]+([A-Za-z]{3,9})[-/.,\s]+(\d{2,4})$/);
+  if (match) {
+    const month = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(match[2].slice(0, 3).toLowerCase()) + 1;
+    return (month && build(fullYear(+match[3]), month, +match[1])) || text;
+  }
+  return text;
+}
+
+async function parseStudentWorkbook(XLSX, file) {
+  const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
+  const firstSheet = workbook.SheetNames?.[0];
+  if (!firstSheet) throw new Error('The selected workbook does not contain a worksheet.');
+  const sheetRows = XLSX.utils.sheet_to_json(workbook.Sheets[firstSheet], { defval: '' });
+  if (!sheetRows.length) throw new Error('The selected file has no student rows.');
+  const normalize = value => String(value).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const headers = Object.keys(sheetRows[0]);
+  const headerFor = {};
+  Object.entries(IMPORT_ALIASES).forEach(([key, aliases]) => {
+    headerFor[key] = headers.find(header => aliases.includes(normalize(header)));
+  });
+  const missing = IMPORT_REQUIRED.filter(key => !headerFor[key]);
+  if (!headerFor.Name && !headerFor.FirstName) missing.unshift('Name');
+  if (missing.length) throw new Error('Missing required column(s): ' + missing.join(', ') + '. Your file has: ' + headers.join(', ') + '.');
+  const cell = (row, key) => headerFor[key] ? row[headerFor[key]] : '';
+  const text = value => String(value ?? '').trim();
+  const dateInNumber = [];
+  const admissionOf = (value, rowNumber) => {
+    if (value instanceof Date) { dateInNumber.push(rowNumber); return ''; }
+    let admission = text(value).replace(/\s+/g, '');
+    if (/^\d+$/.test(admission) && admission.length < 4) admission = admission.padStart(4, '0');
+    return admission;
+  };
+  const rows = sheetRows.map((row, index) => {
+    const name = text(cell(row, 'Name')) || ['FirstName', 'MiddleName', 'LastName'].map(key => text(cell(row, key))).filter(Boolean).join(' ');
+    const gender = text(cell(row, 'Gender'));
+    return {
+      admissionNo: admissionOf(cell(row, 'AdmissionNo'), index + 2),
+      name,
+      gender: /^m/i.test(gender) ? 'Male' : /^f/i.test(gender) ? 'Female' : gender,
+      dob: normalizeImportDate(cell(row, 'DOB')),
+      className: text(cell(row, 'Class')),
+      electiveSubjectCode: text(cell(row, 'ElectiveSubjectCode')),
+      guardianName: text(cell(row, 'GuardianName')),
+      guardianPhone: text(cell(row, 'GuardianPhone')),
+      guardianEmail: text(cell(row, 'GuardianEmail')),
+      admissionDate: normalizeImportDate(cell(row, 'AdmissionDate')),
+      status: text(cell(row, 'Status')) || 'Active',
+    };
+  });
+  if (dateInNumber.length) throw new Error('Excel converted AdmissionNo into a date in row(s) ' + dateInNumber.slice(0, 5).join(', ') + '. Format that column as Text, re-enter the numbers and save the file.');
+  return rows;
+}
+
 export default function StudentsPage() {
   const user = useMemo(() => savedUser(), []);
+  const { confirm: confirmAction } = useConfirmDialog();
   const isAdmin = isSchoolAdmin(user);
   const [classes, setClasses] = useState([]);
   const [sections, setSections] = useState([]);
@@ -37,6 +132,7 @@ export default function StudentsPage() {
   const [nextAdmission, setNextAdmission] = useState(null);
   const [importBusy, setImportBusy] = useState(false);
   const [importResult, setImportResult] = useState(null);
+  const [importDialog, setImportDialog] = useState(null);
   const pageSize = 20;
 
   const loadReferenceData = useCallback(async () => {
@@ -143,7 +239,7 @@ export default function StudentsPage() {
   }
 
   async function deleteStudent(student) {
-    if (!window.confirm(`Delete ${student.name}? Their assessment records will also be deleted.`)) return;
+    if (!(await confirmAction({ title: 'Delete this student?', message: `Delete ${student.name}? Their assessment records will also be deleted.`, confirmLabel: 'Delete student', tone: 'danger' }))) return;
     try {
       await del('/students/' + student.id);
       setNotice('Student deleted.'); await loadStudents();
@@ -177,31 +273,28 @@ export default function StudentsPage() {
 
   async function importFile(file) {
     if (!file) return;
-    setImportBusy(true); setError(''); setImportResult(null);
+    setImportBusy(true); setError('');
     try {
       const XLSX = await import('xlsx');
-      const book = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
-      const sheet = book.Sheets[book.SheetNames[0]];
-      const source = XLSX.utils.sheet_to_json(sheet, { defval: '', raw: false });
-      const rowsToSend = source.map(row => ({
-        admissionNo: String(row.AdmissionNo ?? row.admissionNo ?? '').trim(),
-        name: String(row.Name ?? row.name ?? '').trim(),
-        gender: String(row.Gender ?? row.gender ?? '').trim(),
-        dob: row.DOB || row.dob || null,
-        className: String(row.Class ?? row.className ?? '').trim(),
-        electiveSubjectCode: String(row.ElectiveSubjectCode ?? '').trim(),
-        guardianName: String(row.GuardianName ?? '').trim(),
-        guardianPhone: String(row.GuardianPhone ?? '').trim(),
-        guardianEmail: String(row.GuardianEmail ?? '').trim(),
-        admissionDate: row.AdmissionDate || null,
-        status: String(row.Status || 'Active').trim(),
-      }));
-      if (!rowsToSend.length) throw new Error('The selected spreadsheet contains no student rows.');
+      const rowsToSend = await parseStudentWorkbook(XLSX, file);
+      setImportDialog(current => current ? ({ ...current, fileName: file.name, rows: rowsToSend, error: '' }) : current);
+    } catch (err) {
+      setImportDialog(current => current ? ({ ...current, fileName: file.name, rows: [], error: err.message || 'Unable to read this spreadsheet.' }) : current);
+    } finally { setImportBusy(false); }
+  }
+
+  async function submitImport() {
+    if (!importDialog?.rows?.length) return;
+    setImportBusy(true); setError('');
+    try {
+      const rowsToSend = importDialog.rows;
       const result = await post('/students/import', { rows: rowsToSend });
       setImportResult({ result, sent: rowsToSend });
+      setImportDialog(null);
       setNotice(`Import completed: ${result.imported} saved, ${result.rejected?.length || 0} rejected.`);
       await loadStudents();
-    } catch (err) { setError(err.message || 'Student import failed.'); }
+      await fetchLastAdmission(filters.classId || classes[0]?.id);
+    } catch (err) { setImportDialog(current => current ? ({ ...current, error: err.message || 'Student import failed.' }) : current); }
     finally { setImportBusy(false); }
   }
 
@@ -211,7 +304,7 @@ export default function StudentsPage() {
     const { result, sent } = importResult;
     const failed = (result.rejected || []).map(item => {
       const row = sent[item.row - 2] || {};
-      return { AdmissionNo: row.admissionNo, Name: row.name, Gender: row.gender, DOB: row.dob, Class: row.className, GuardianName: row.guardianName, GuardianPhone: row.guardianPhone, GuardianEmail: row.guardianEmail, AdmissionDate: row.admissionDate, Status: row.status, Problem: (item.errors || []).join('; ') };
+      return { AdmissionNo: row.admissionNo, Name: row.name, Gender: row.gender, DOB: row.dob, Class: row.className, ElectiveSubjectCode: row.electiveSubjectCode, GuardianName: row.guardianName, GuardianPhone: row.guardianPhone, GuardianEmail: row.guardianEmail, AdmissionDate: row.admissionDate, Status: row.status, Problem: (item.errors || []).join('; ') };
     });
     const book = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(failed), 'Rejected rows'); XLSX.writeFile(book, 'nextech-student-import-errors.xlsx');
   }
@@ -224,7 +317,7 @@ export default function StudentsPage() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div><p className="text-sm font-semibold text-blue-700">School management</p><h1 className="mt-1 text-3xl font-bold tracking-tight">Students</h1><p className="mt-2 text-sm text-slate-500">Manage student records, admissions and guardian details.</p></div>
         <div className="flex flex-wrap gap-2">
-          {isAdmin && <><button onClick={() => openStudentForm()} className="rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800">Add student</button><button onClick={downloadTemplate} className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold">Template</button><label className="cursor-pointer rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold">{importBusy ? 'Importing…' : 'Import Excel'}<input type="file" accept=".xlsx,.xls,.csv" className="hidden" disabled={importBusy} onChange={e => { importFile(e.target.files?.[0]); e.target.value = ''; }} /></label></>}
+          {isAdmin && <><button onClick={() => openStudentForm()} className="rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800">Add student</button><button onClick={downloadTemplate} className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold">Template</button><button type="button" onClick={() => setImportDialog({ fileName: '', rows: [], error: '' })} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-slate-50"><Upload size={16}/>{importBusy ? 'Importing…' : 'Import Excel'}</button></>}
           <button onClick={exportStudents} className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-slate-50">Export Excel</button>
         </div>
       </div>
@@ -270,6 +363,7 @@ export default function StudentsPage() {
         </section>
       </div>}
 
+      {importDialog && <div className="fixed inset-0 z-40 flex items-center justify-center overflow-y-auto bg-slate-950/55 p-4 backdrop-blur-[2px]" onMouseDown={e => { if (e.target === e.currentTarget && !importBusy) setImportDialog(null); }}><section role="dialog" aria-modal="true" aria-labelledby="student-import-title" className="my-auto max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-7"><div className="flex items-start justify-between gap-3"><div><span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><FileSpreadsheet size={20}/></span><h2 id="student-import-title" className="mt-3 text-xl font-bold">Import students from Excel</h2><p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">Upload your student register, review the first rows, then confirm the import. No records are sent until you press Import.</p></div><button type="button" onClick={() => setImportDialog(null)} disabled={importBusy} aria-label="Close import dialog" className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 disabled:opacity-40"><X size={19}/></button></div><div className="mt-5 rounded-xl border border-blue-100 bg-blue-50/70 p-4 text-sm text-blue-900"><p className="font-semibold">Required columns</p><p className="mt-1">AdmissionNo, Name, Gender and Class. You can also use FirstName, MiddleName and LastName instead of Name. Optional columns: DOB, ElectiveSubjectCode, GuardianName, GuardianPhone, GuardianEmail, AdmissionDate and Status.</p><p className="mt-2 text-xs">Admission numbers such as 0001 are preserved. Class names must match an existing class. Date formats including YYYY-MM-DD, DD/MM/YYYY and Excel dates are supported.</p></div><div className="mt-4 flex flex-wrap items-center gap-2"><button type="button" onClick={downloadTemplate} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold hover:bg-slate-50"><Download size={16}/> Download template</button><label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-blue-700 px-3.5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"><Upload size={16}/> Choose Excel file<input type="file" accept=".xlsx,.xls,.csv" className="hidden" disabled={importBusy} onChange={e => { importFile(e.target.files?.[0]); e.target.value = ''; }}/></label>{importDialog.fileName && <span className="max-w-full truncate text-xs font-medium text-slate-500">{importDialog.fileName}</span>}</div>{importBusy && <p role="status" className="mt-4 text-sm text-blue-700">Reading spreadsheet…</p>}{importDialog.error && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{importDialog.error}</p>}{importDialog.rows.length > 0 && <><div className="mt-5 flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-bold text-slate-900">Import preview</h3><p className="mt-1 text-xs text-slate-500">{importDialog.rows.length} student row(s) ready · first 10 shown</p></div><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700"><CheckCircle2 size={13} className="mr-1 inline"/> Ready to import</span></div><div className="mt-3 overflow-x-auto rounded-xl border border-slate-200"><table className="w-full min-w-[650px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-3 py-2.5">Admission no.</th><th className="px-3 py-2.5">Student</th><th className="px-3 py-2.5">Gender</th><th className="px-3 py-2.5">Class</th></tr></thead><tbody className="divide-y divide-slate-100">{importDialog.rows.slice(0,10).map((row,index) => { const classInfo = classes.find(item => item.name.toLowerCase() === row.className.toLowerCase()); const prefix = settings.admissionSectionPrefixes?.[classInfo?.level] ?? settings.admissionPrefix ?? ''; const admission = row.admissionNo.includes('/') ? row.admissionNo : prefix + row.admissionNo; return <tr key={index}><td className="px-3 py-2.5 font-mono text-xs">{admission || '—'}</td><td className="px-3 py-2.5 font-medium">{row.name || '—'}</td><td className="px-3 py-2.5">{row.gender || '—'}</td><td className="px-3 py-2.5">{row.className || '—'}</td></tr>; })}</tbody></table></div><p className="mt-3 text-xs leading-5 text-slate-500">The server will validate each row. Any rejected rows will be listed after import and can be downloaded, corrected and uploaded again.</p></> }<div className="mt-6 flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end"><button type="button" disabled={importBusy} onClick={() => setImportDialog(null)} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">Cancel</button><button type="button" disabled={importBusy || !importDialog.rows.length} onClick={submitImport} className="rounded-xl bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{importBusy ? 'Importing…' : 'Import ' + importDialog.rows.length + ' students'}</button></div></section></div>}
       {importResult && <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/50 p-4"><section className="w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl"><h2 className="text-xl font-bold">Student import results</h2><div className="mt-4 grid grid-cols-3 gap-3 text-center"><div className="rounded-xl bg-slate-50 p-3"><p className="text-2xl font-bold">{importResult.sent.length}</p><p className="text-xs text-slate-500">Rows</p></div><div className="rounded-xl bg-emerald-50 p-3"><p className="text-2xl font-bold text-emerald-700">{importResult.result.imported}</p><p className="text-xs text-slate-500">Saved</p></div><div className="rounded-xl bg-red-50 p-3"><p className="text-2xl font-bold text-red-700">{importResult.result.rejected?.length || 0}</p><p className="text-xs text-slate-500">Rejected</p></div></div>{importResult.result.rejected?.length > 0 && <><h3 className="mt-5 font-semibold">Rejected rows</h3><div className="mt-2 max-h-40 overflow-auto rounded-xl border border-slate-200">{importResult.result.rejected.map(r=><div key={r.row} className="border-b border-slate-100 p-3 text-sm"><strong>Row {r.row} · {r.admissionNo}</strong><p className="mt-1 text-red-700">{(r.errors || []).join('; ')}</p></div>)}</div><button onClick={downloadRejected} className="mt-3 rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">Download rejected rows</button></>}<div className="mt-5 flex justify-end"><button onClick={() => setImportResult(null)} className="rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white">Close</button></div></section></div>}
     </div>
   </main>;
