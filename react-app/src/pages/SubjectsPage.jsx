@@ -1,3 +1,4 @@
+import { isSchoolAdmin } from '../roles.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { get, post, put, del, token, savedUser } from '../../../js/api.js';
@@ -7,7 +8,7 @@ function Input(props) { return <input {...props} className="mt-1.5 w-full rounde
 export default function SubjectsPage() {
   const navigate = useNavigate();
   const user = useMemo(() => savedUser(), []);
-  const admin = user?.role === 'admin';
+  const admin = isSchoolAdmin(user);
   const [rows, setRows] = useState([]);
   const [sections, setSections] = useState([]);
   const [query, setQuery] = useState('');
