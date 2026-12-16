@@ -1,6 +1,6 @@
 import { isSchoolAdmin } from '../roles.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { get, post, token, savedUser } from '../../../js/api.js';
 
 const field = 'mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100';
@@ -82,20 +82,11 @@ export default function FeatureSubscriptionsPage() {
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-blue-700">Nextech SMS</p>
-            <h1 className="text-lg font-bold">School subscription</h1>
-          </div>
-          <Link to="/dashboard" className="text-sm font-semibold text-slate-600 hover:text-blue-700">Back to dashboard</Link>
-        </div>
-      </header>
-
       <section className="mx-auto max-w-6xl space-y-6 px-4 py-8">
         <div>
           <p className="text-sm font-semibold text-blue-700">Billing and access</p>
-          <h2 className="mt-1 text-2xl font-bold">Choose the right plan for your school</h2>
+          <h1 className="mt-1 text-3xl font-extrabold">School subscription</h1>
+          <h2 className="mt-2 text-xl font-semibold">Choose the right plan for your school</h2>
           <p className="mt-2 max-w-3xl text-sm text-slate-500">Nextech subscriptions are priced per enrolled student, per term. Your quote uses the term start date and the student records held by your school.</p>
         </div>
 

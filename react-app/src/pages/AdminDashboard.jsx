@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertTriangle, BarChart3, BookOpen, CalendarDays, CheckCircle2, ClipboardList, FileText, GraduationCap, Megaphone, School, Users } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, BarChart3, BookOpen, CalendarDays, CheckCircle2, ClipboardList, Clock3, FileText, GraduationCap, Megaphone, School, Users } from 'lucide-react';
 import { savedUser, token, get, put } from '../../../js/api.js';
 
 const GRADE_ROWS = ['A', 'B', 'C', 'D', 'E', 'F'].map(grade => ({ grade, count: 0 }));
@@ -13,6 +13,8 @@ const EMPTY_DASHBOARD = {
   recentActivities: [],
   recentAssessments: [],
   attention: { pendingApprovals: 0, awaitingCompletion: 0, classesWithoutTeachers: 0, subjectsWithoutTeachers: 0 },
+  attendanceToday: { present: 0, late: 0, absent: 0, excused: 0, marked: 0, rate: null },
+  attendanceTrend: [],
 };
 
 const ACTIONS = [
@@ -106,6 +108,28 @@ function DonutChart({ data }) {
   </div>;
 }
 
+function AttendanceAreaChart({ data }) {
+  const rows = (Array.isArray(data) ? data : []).map(item => ({
+    date: item.date,
+    label: item.date ? new Date(item.date + 'T12:00:00').toLocaleDateString('en-NG', { weekday: 'short' }) : '',
+    rate: Math.max(0, Math.min(100, Number(item.rate) || 0)),
+  }));
+  if (!rows.length || rows.every(item => item.rate === 0)) return <ChartEmpty message="Daily attendance trends will appear after attendance has been recorded." />;
+  const points = rows.map((item, index) => ({ ...item, x: 28 + (index * 664 / Math.max(1, rows.length - 1)), y: 188 - (item.rate * 1.55) }));
+  const line = points.map((point, index) => (index ? 'L' : 'M') + point.x + ' ' + point.y).join(' ');
+  const area = line + ' L ' + points[points.length - 1].x + ' 190 L ' + points[0].x + ' 190 Z';
+  return <div className="w-full">
+    <div className="mb-3 flex items-center justify-between text-xs text-slate-500"><span>Attendance rate</span><span>0–100%</span></div>
+    <svg viewBox="0 0 720 238" role="img" aria-label="Attendance rate over the last seven days" className="h-auto w-full overflow-visible">
+      <defs><linearGradient id="attendance-area-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#2563EB" stopOpacity="0.28"/><stop offset="100%" stopColor="#2563EB" stopOpacity="0.02"/></linearGradient></defs>
+      {[0,25,50,75,100].map(value => <g key={value}><line x1="28" x2="692" y1={188 - value * 1.55} y2={188 - value * 1.55} stroke="#E2E8F0" strokeDasharray="4 5"/><text x="20" y={192 - value * 1.55} textAnchor="end" fontSize="10" fill="#94A3B8">{value}</text></g>)}
+      <path d={area} fill="url(#attendance-area-fill)"/>
+      <path d={line} fill="none" stroke="#2563EB" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"/>
+      {points.map((point, index) => <g key={point.date || index}><circle cx={point.x} cy={point.y} r="5" fill="#fff" stroke="#2563EB" strokeWidth="3"/><text x={point.x} y="215" textAnchor="middle" fontSize="11" fill="#64748B">{point.label}</text><title>{point.date}: {point.rate}%</title></g>)}
+    </svg>
+  </div>;
+}
+
 function EmptyRows({ children }) { return <p className="py-8 text-center text-sm font-medium text-slate-500">{children}</p>; }
 
 export default function AdminDashboard() {
@@ -115,6 +139,8 @@ export default function AdminDashboard() {
   const isAdmin = ['admin', 'school_admin', 'administrator'].includes(role);
   const [dashboard, setDashboard] = useState(EMPTY_DASHBOARD);
   const [settings, setSettings] = useState(null);
+  const [subscription, setSubscription] = useState(null);
+  const [clock, setClock] = useState(Date.now());
   const [announcements, setAnnouncements] = useState([]);
   const [assignments, setAssignments] = useState([]);
   const [year, setYear] = useState('');
@@ -147,8 +173,11 @@ export default function AdminDashboard() {
           gradeDistribution: Array.isArray(summary.gradeDistribution) ? summary.gradeDistribution : GRADE_ROWS,
           recentActivities: Array.isArray(summary.recentActivities) ? summary.recentActivities : [],
           recentAssessments: Array.isArray(summary.recentAssessments) ? summary.recentAssessments : [],
+          attendanceToday: summary.attendanceToday && typeof summary.attendanceToday === 'object' ? summary.attendanceToday : EMPTY_DASHBOARD.attendanceToday,
+          attendanceTrend: Array.isArray(summary.attendanceTrend) ? summary.attendanceTrend : [],
         });
         setAssignments(Array.isArray(summary.assignments) ? summary.assignments : []);
+        setSubscription(summary.subscription || null);
       } else {
         failures.push('The dashboard API returned an unexpected response.');
       }
@@ -175,12 +204,17 @@ export default function AdminDashboard() {
 
     setError(failures.join(' '));
     setLoading(false);
-  }, []);
+  }, [isAdmin]);
 
   useEffect(() => {
     if (!token() || !user) { navigate('/login', { replace: true }); return; }
     loadDashboard();
   }, [navigate, user, loadDashboard]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   async function saveAcademicSession(event) {
     event.preventDefault();
@@ -205,6 +239,11 @@ export default function AdminDashboard() {
     : [['students', 'My students', 'students', 'blue'], ['classes', 'My classes', 'classes', 'navy'], ['subjects', 'My subjects', 'subjects', 'slate'], ['assessments', 'My assessments', 'assessments', 'sky']]
   ).filter(([key]) => key in stats);
   const attention = dashboard.attention || EMPTY_DASHBOARD.attention;
+  const trialEndsAt = subscription?.status === 'trial' && subscription.trialEndsAt ? new Date(subscription.trialEndsAt).getTime() : null;
+  const trialRemaining = trialEndsAt == null ? null : Math.max(0, trialEndsAt - clock);
+  const trialDays = trialRemaining == null ? 0 : Math.floor(trialRemaining / 86_400_000);
+  const trialHours = trialRemaining == null ? 0 : Math.floor((trialRemaining % 86_400_000) / 3_600_000);
+  const attendanceToday = dashboard.attendanceToday || EMPTY_DASHBOARD.attendanceToday;
   const quickActions = ACTIONS.filter(([, path]) => isAdmin || !['/teachers', '/announcements'].includes(path));
   const teachingCoverage = Array.from(assignments.reduce((map, item) => {
     const name = item.className || 'Assigned class';
@@ -226,6 +265,8 @@ export default function AdminDashboard() {
     </div> : <>
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">{cards.map(([key, label, icon, tone]) => <StatCard key={key} label={label} value={stats[key] ?? 0} icon={icon} tone={tone}/>)}</section>
 
+      {isAdmin && subscription?.status === 'trial' && trialRemaining !== null && <section className="overflow-hidden rounded-2xl border border-blue-200 bg-gradient-to-r from-[#0B2D6B] via-[#17458F] to-[#2563EB] p-5 text-white shadow-sm sm:p-6"><div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between"><div className="max-w-2xl"><div className="flex items-center gap-2 text-sm font-semibold text-blue-100"><Clock3 size={17}/> Free trial in progress</div><h2 className="mt-2 text-xl font-extrabold sm:text-2xl">Make the most of your Nextech trial.</h2><p className="mt-2 text-sm leading-6 text-blue-100">{isAdmin ? 'Choose a plan before your trial ends to keep your school team working without interruption.' : 'Your school is on a free trial. Ask your school administrator to choose a plan before it ends.'}</p></div><div className="flex flex-wrap items-center gap-4"><div className="rounded-xl border border-white/20 bg-white/10 px-5 py-3"><p className="text-xs font-semibold uppercase tracking-wider text-blue-100">Time remaining</p><p className="mt-1 text-2xl font-extrabold tabular-nums">{trialDays}d {trialHours}h</p></div>{isAdmin && <Link to="/subscriptions" className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-extrabold text-[#0B2D6B] transition hover:bg-blue-50">Explore plans <ArrowUpRight size={17}/></Link>}</div></div></section>}
+
       {isAdmin && <section id="attention" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
           ['Pending approvals', attention.pendingApprovals, 'check'],
@@ -234,6 +275,8 @@ export default function AdminDashboard() {
           ['Subjects without teachers', attention.subjectsWithoutTeachers, 'alert'],
         ].map(([label, value, icon]) => <article key={label} className="flex items-center gap-4 rounded-2xl border border-amber-200 bg-amber-50/80 p-4"><span className="grid h-12 w-12 place-items-center rounded-xl bg-white text-amber-800"><Icon name={icon}/></span><div><p className="text-2xl font-extrabold text-slate-900">{Number(value || 0).toLocaleString()}</p><p className="text-sm font-semibold text-slate-600">{label}</p></div></article>)}
       </section>}
+
+      <section className="grid gap-5 xl:grid-cols-[0.8fr_1.2fr]"><Panel title="Today's attendance" subtitle="Present and late students as a share of marked attendance"><div className="flex flex-wrap items-center gap-6"><div className="grid h-36 w-36 shrink-0 place-items-center rounded-full border-[12px] border-blue-100 bg-blue-50 text-center"><div><p className="text-3xl font-extrabold text-[#0B2D6B]">{attendanceToday.rate == null ? '—' : attendanceToday.rate + '%'}</p><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Attendance</p></div></div><div className="grid flex-1 grid-cols-2 gap-3 text-sm"><div><p className="text-xl font-extrabold text-slate-900">{Number(attendanceToday.present || 0).toLocaleString()}</p><p className="text-slate-500">Present</p></div><div><p className="text-xl font-extrabold text-slate-900">{Number(attendanceToday.late || 0).toLocaleString()}</p><p className="text-slate-500">Late</p></div><div><p className="text-xl font-extrabold text-slate-900">{Number(attendanceToday.absent || 0).toLocaleString()}</p><p className="text-slate-500">Absent</p></div><div><p className="text-xl font-extrabold text-slate-900">{Number(attendanceToday.marked || 0).toLocaleString()}</p><p className="text-slate-500">Marked</p></div></div></div></Panel><Panel title="Attendance tracking" subtitle="Daily attendance rate over the last seven days"><AttendanceAreaChart data={dashboard.attendanceTrend}/></Panel></section>
 
       <Panel title="Quick access" subtitle="Frequently used school tasks">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-8">{quickActions.map(([label, path, glyph, tone]) => <Link key={label} to={path} className="group flex min-h-28 flex-col items-center justify-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-4 text-center transition hover:-translate-y-0.5 hover:border-blue-300 hover:bg-blue-50"><span className={'grid h-11 w-11 place-items-center rounded-xl text-2xl font-bold ' + (tone === 'navy' ? 'bg-[#E8EEF8] text-[#0B2D6B]' : tone === 'sky' ? 'bg-sky-100 text-sky-800' : 'bg-blue-100 text-blue-800')}><Icon name={glyph} size={22}/></span><span className="text-sm font-bold leading-5 text-slate-700 group-hover:text-[#0B2D6B]">{label}</span></Link>)}</div>
