@@ -1,7 +1,7 @@
 import { isSchoolAdmin } from '../roles.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { clearSession, savedUser, token, get, post, del, apiUpload, apiBlob } from '../../../js/api.js';
+import { savedUser, token, get, post, del, apiUpload, apiBlob } from '../../../js/api.js';
 
 const AUDIENCES = [
   ['staff', 'All staff'], ['teachers', 'Teachers only'], ['admins', 'Admins only'],
@@ -64,10 +64,6 @@ export default function AnnouncementsPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  async function signOut() {
-    try { await post('/auth/logout'); } catch {}
-    clearSession(); navigate('/login', { replace: true });
-  }
 
   async function updatePreview(next = form) {
     setPreview(null);
