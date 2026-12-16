@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { clearSession, savedUser, token } from '../../../js/api.js';
+import NextechSymbol from '../nextech-symbol.svg';
 
 const GROUPS = [
   { title: 'Overview', links: [['Dashboard', '/dashboard', 'grid'], ['School overview', '/overview', 'chart']] },
@@ -70,22 +71,22 @@ export default function SchoolWorkspaceLayout() {
     {menuOpen && <button type="button" aria-label="Close navigation" onClick={() => setMenuOpen(false)} className="fixed inset-0 z-30 bg-slate-950/55 lg:hidden"/>}
     <aside className={'fixed inset-y-0 left-0 z-40 flex w-[272px] flex-col bg-[#0B2D6B] text-white shadow-xl transition-transform duration-300 ' + (menuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0')}>
       <div className="flex h-[76px] items-center gap-3 border-b border-white/10 px-5">
-        <span className="grid h-11 w-11 place-items-center rounded-xl bg-white/10 text-xl font-extrabold">N</span>
-        <div className="min-w-0"><strong className="block truncate text-base tracking-wide">NEXTECH SMS</strong><span className="block truncate text-xs text-emerald-200">{user.schoolName || 'School workspace'}</span></div>
+        <span className="grid h-11 w-11 place-items-center rounded-xl bg-white p-1.5 shadow-sm"><img src={NextechSymbol} alt="NEXTECH" className="h-full w-full object-contain"/></span>
+        <div className="min-w-0"><strong className="block truncate text-base tracking-wide">NEXTECH SMS</strong><span className="block truncate text-xs text-sky-200">{user.schoolName || 'School workspace'}</span></div>
         <button type="button" onClick={() => setMenuOpen(false)} className="ml-auto rounded-lg p-2 text-white/75 hover:bg-white/10 lg:hidden" aria-label="Close menu"><Icon name="close"/></button>
       </div>
       <nav aria-label="School navigation" className="min-h-0 flex-1 space-y-6 overflow-y-auto px-3 py-5">
         {groups.map((group) => <section key={group.title}>
-          <h2 className="mb-2 px-3 text-xs font-bold uppercase tracking-[.14em] text-emerald-200/75">{group.title}</h2>
-          <div className="space-y-1">{group.links.map(([label, path, icon]) => <NavLink key={path} to={path} onClick={() => setMenuOpen(false)} className={({ isActive }) => 'flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-base font-semibold transition-colors ' + (isActive ? 'bg-emerald-600 text-white shadow-sm ring-1 ring-emerald-300/20' : 'text-white/80 hover:bg-white/10 hover:text-white')}><Icon name={icon}/><span>{label}</span></NavLink>)}</div>
+          <h2 className="mb-2 px-3 text-xs font-bold uppercase tracking-[.14em] text-sky-200/80">{group.title}</h2>
+          <div className="space-y-1">{group.links.map(([label, path, icon]) => <NavLink key={path} to={path} onClick={() => setMenuOpen(false)} className={({ isActive }) => 'flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-base font-semibold transition-colors ' + (isActive ? 'bg-[#2563EB] text-white shadow-sm ring-1 ring-[#38BDF8]/50' : 'text-white/80 hover:bg-[#173F83] hover:text-white')}><Icon name={icon}/><span>{label}</span></NavLink>)}</div>
         </section>)}
       </nav>
       <div className="border-t border-white/10 p-4">
         <p className="truncate text-sm font-semibold">{user.name || 'User'}</p>
-        <p className="mt-0.5 text-xs capitalize text-emerald-200/80">{user.role || 'Member'}</p>
+        <p className="mt-0.5 text-xs capitalize text-sky-200/80">{user.role || 'Member'}</p>
         <div className="mt-3 flex gap-2">
-          <button type="button" onClick={() => setDark((value) => !value)} className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-white/10 px-3 py-2.5 text-sm text-white hover:bg-white/15"><Icon name={dark ? 'sun' : 'moon'} size={17}/>{dark ? 'Light theme' : 'Dark theme'}</button>
-          <button type="button" onClick={signOut} aria-label="Sign out" className="rounded-lg bg-white/10 px-3 py-2.5 text-white hover:bg-white/15"><Icon name="logout" size={18}/></button>
+          <button type="button" onClick={() => setDark((value) => !value)} className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-white/10 px-3 py-2.5 text-sm text-white hover:bg-white/20"><Icon name={dark ? 'sun' : 'moon'} size={17}/>{dark ? 'Light theme' : 'Dark theme'}</button>
+          <button type="button" onClick={signOut} aria-label="Sign out" className="rounded-lg bg-white/10 px-3 py-2.5 text-white hover:bg-white/20"><Icon name="logout" size={18}/></button>
         </div>
       </div>
     </aside>
