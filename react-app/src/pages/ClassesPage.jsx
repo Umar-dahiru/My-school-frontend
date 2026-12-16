@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { get, post, put, del, token, savedUser } from '../../../js/api.js';
 import { useConfirmDialog } from '../components/ConfirmDialog.jsx';
+import ToggleSwitch from '../components/ToggleSwitch.jsx';
 
 const blankClass = { name: '', level: '', classTeacherId: '', status: 'active' };
 const blankSection = { name: '', sortOrder: 10, status: 'active', electivesEnabled: false };
@@ -223,7 +224,7 @@ export default function ClassesPage() {
         <Field label="Section name"><Input required maxLength={60} value={sectionDialog.values.name} onChange={e => setSectionDialog(d => ({ ...d, values: { ...d.values, name: e.target.value } }))} placeholder="e.g. Early Years, Basic, Senior Secondary" /></Field>
         <Field label="Display order"><Input required type="number" min="0" max="10000" value={sectionDialog.values.sortOrder} onChange={e => setSectionDialog(d => ({ ...d, values: { ...d.values, sortOrder: e.target.value } }))} /></Field>
         <Field label="Section status"><Select value={sectionDialog.values.status} onChange={e => setSectionDialog(d => ({ ...d, values: { ...d.values, status: e.target.value } }))}><option value="active">Active</option><option value="inactive">Inactive</option></Select></Field>
-        <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-4"><input type="checkbox" className="mt-1 h-4 w-4" checked={sectionDialog.values.electivesEnabled} onChange={e => setSectionDialog(d => ({ ...d, values: { ...d.values, electivesEnabled: e.target.checked } }))} /><span><strong className="block text-sm">Allow elective subjects</strong><span className="mt-1 block text-xs text-slate-500">When enabled, classes in this section can offer elective subjects to students.</span></span></label>
+        <div className="rounded-xl border border-slate-200 p-4"><ToggleSwitch checked={sectionDialog.values.electivesEnabled} onChange={value => setSectionDialog(d => ({ ...d, values: { ...d.values, electivesEnabled: value } }))} label="Allow elective subjects" description="When enabled, classes in this section can offer elective subjects to students." /></div>
         {sectionDialog.row && <p className="rounded-lg bg-blue-50 p-3 text-sm text-blue-800">Renaming a section updates its class and section-setting references within this school. Deactivation is blocked while the section still has active classes.</p>}
         <div className="flex justify-end gap-2 pt-3"><button type="button" onClick={() => setSectionDialog(null)} className="rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold">Cancel</button><button disabled={saving} className="rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white disabled:opacity-50">{saving ? 'Saving…' : 'Save section'}</button></div>
       </form>
