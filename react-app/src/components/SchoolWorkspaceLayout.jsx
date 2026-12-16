@@ -43,6 +43,8 @@ function Icon({ name, size = 19 }) {
 export default function SchoolWorkspaceLayout() {
   const navigate = useNavigate();
   const user = useMemo(() => savedUser(), []);
+  const role = String(user?.role || '').trim().toLowerCase().replace(/[ -]+/g, '_');
+  const isAdmin = ['admin', 'school_admin', 'administrator'].includes(role);
   const [menuOpen, setMenuOpen] = useState(false);
   const [dark, setDark] = useState(() => localStorage.getItem('ss_theme') === 'dark');
 
@@ -57,7 +59,7 @@ export default function SchoolWorkspaceLayout() {
   const adminOnlyLinks = new Set(['Teachers', 'Promotions', 'SMS', 'Administrators', 'Settings', 'Subscriptions', 'Parent link requests', 'Grading settings']);
   const groups = GROUPS.map((group) => ({
     ...group,
-    links: user.role === 'admin'
+    links: isAdmin
       ? group.links
       : group.links.filter(([label]) => !adminOnlyLinks.has(label)),
   })).filter((group) => group.links.length > 0);
