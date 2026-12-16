@@ -2,6 +2,7 @@ import { isSchoolAdmin } from '../roles.js';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { get, post, token, savedUser } from '../../../js/api.js';
+import { useConfirmDialog } from '../components/ConfirmDialog.jsx';
 
 const TERMS = ['First Term', 'Second Term', 'Third Term'];
 const cls = 'rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100';
@@ -10,6 +11,7 @@ function Field({ label, children }) { return <label className="block text-sm fon
 export default function ResultsReviewPage() {
   const navigate = useNavigate();
   const user = useMemo(() => savedUser(), []);
+  const { confirm: confirmAction, prompt: promptText } = useConfirmDialog();
   const [year, setYear] = useState('');
   const [term, setTerm] = useState('First Term');
   const [sheets, setSheets] = useState([]);
@@ -48,9 +50,11 @@ export default function ResultsReviewPage() {
   async function review(row, decision) {
     let note = '';
     if (decision === 'return') {
-      note = window.prompt('Explain what the teacher must correct (at least 3 characters):') || '';
-      if (note.trim().length < 3) return;
+      note = await promptText({ title: 'Return results to the teacher', message: 'Explain what needs to be corrected. The teacher will see this note when reopening the score sheet.', label: 'Correction instructions', placeholder: 'Describe the scores or entries that need attention…', requiredMinLength: 3, validationMessage: 'Please provide at least 3 characters.' });
+      if (note === null) return;
     }
+    const approved = decision === 'approve';
+    if (!(await confirmAction({ title: approved ? 'Approve these results?' : 'Return these results?', message: approved ? 'Approved results become final and can appear on report cards.' : 'The score sheet will be reopened for the teacher with your correction note.', confirmLabel: approved ? 'Approve results' : 'Return to teacher', tone: approved ? 'success' : 'danger' }))) return;
     const key = row.classId + ':' + row.subjectId;
     setBusyKey(key); setError(''); setNotice('');
     try {
