@@ -2,6 +2,7 @@ import { isSchoolAdmin } from '../roles.js';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { savedUser, token, get, put } from '../../../js/api.js';
+import ToggleSwitch from '../components/ToggleSwitch.jsx';
 
 const TERMS = ['First Term', 'Second Term', 'Third Term'];
 const field = 'mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100';
@@ -121,7 +122,7 @@ export default function SchoolSettingsPage() {
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <h3 className="font-bold">Results, attendance and promotion policies</h3>
           <div className="mt-4 space-y-4">
-            <label className="flex items-start gap-3 text-sm"><input type="checkbox" checked={Boolean(settings.requireApproval)} onChange={(e) => update('requireApproval', e.target.checked)} className="mt-1" /><span><b>Require result approval</b><span className="block text-slate-500">Submitted scores must be reviewed before appearing on report cards.</span></span></label>
+            <ToggleSwitch checked={Boolean(settings.requireApproval)} onChange={value => update('requireApproval', value)} label="Require result approval" description="Submitted scores must be reviewed before appearing on report cards." />
             <div className="grid gap-4 sm:grid-cols-3">
               <label className="text-sm font-medium">Attendance edit window (days)<input type="number" min="0" max="60" className={field} value={settings.attendanceEditDays} onChange={(e) => update('attendanceEditDays', e.target.value)} /></label>
               <label className="text-sm font-medium">Promotion pass mark<input type="number" min="0" max="100" className={field} value={settings.promotionPassMark} onChange={(e) => update('promotionPassMark', e.target.value)} /></label>
