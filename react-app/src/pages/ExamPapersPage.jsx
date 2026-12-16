@@ -1,3 +1,4 @@
+import { isSchoolAdmin } from '../roles.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { get, post, put, del, apiBlob, token, savedUser } from '../../../js/api.js';
@@ -13,7 +14,7 @@ function downloadBlob(blob, name) { const url = URL.createObjectURL(blob); const
 export default function ExamPapersPage() {
   const navigate = useNavigate();
   const user = useMemo(() => savedUser(), []);
-  const admin = user?.role === 'admin';
+  const admin = isSchoolAdmin(user);
   const [settings, setSettings] = useState({});
   const [classes, setClasses] = useState([]);
   const [mine, setMine] = useState([]);
