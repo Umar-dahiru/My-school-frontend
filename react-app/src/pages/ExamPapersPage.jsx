@@ -1,4 +1,5 @@
 import { isSchoolAdmin } from '../roles.js';
+import { useConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { get, post, put, del, apiBlob, token, savedUser } from '../../../js/api.js';
@@ -12,6 +13,7 @@ function Select(props) { return <select {...props} className="mt-1.5 w-full roun
 function downloadBlob(blob, name) { const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = name.replace(/[\\/:*?"<>|]/g, '-'); document.body.append(link); link.click(); link.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 10000); }
 
 export default function ExamPapersPage() {
+  const { confirm: confirmAction } = useConfirmDialog();
   const navigate = useNavigate();
   const user = useMemo(() => savedUser(), []);
   const admin = isSchoolAdmin(user);
@@ -114,7 +116,7 @@ export default function ExamPapersPage() {
     finally { setBusy(false); }
   }
   async function submitPaper() {
-    if (!window.confirm('Submit this paper to the administrator? You will not be able to edit it afterwards unless an administrator reopens it.')) return;
+    if (!(await confirmAction({ title: 'Submit this exam paper?', message: 'You will not be able to edit it afterwards unless an administrator reopens it.', confirmLabel: 'Submit paper', tone: 'success' }))) return;
     setBusy(true); setError('');
     try {
       const id = await savePaper();
@@ -124,12 +126,12 @@ export default function ExamPapersPage() {
     finally { setBusy(false); }
   }
   async function reopenPaper(row) {
-    if (!window.confirm('Reopen this submitted paper so its teacher can edit it?')) return;
+    if (!(await confirmAction({ title: 'Reopen this exam paper?', message: 'The teacher will be able to edit this submitted paper again.', confirmLabel: 'Reopen paper', tone: 'success' }))) return;
     try { await post('/exam-papers/' + row.id + '/reopen'); setNotice('Paper reopened for the teacher.'); await loadList(); }
     catch (e) { setError(e.message || 'Unable to reopen this paper.'); }
   }
   async function deletePaper(row) {
-    if (!window.confirm('Delete this exam paper and all its questions?')) return;
+    if (!(await confirmAction({ title: 'Delete this exam paper?', message: 'This will permanently delete the paper and all its questions.', confirmLabel: 'Delete paper', tone: 'danger' }))) return;
     try { await del('/exam-papers/' + row.id); setNotice('Exam paper deleted.'); await loadList(); }
     catch (e) { setError(e.message || 'Unable to delete this paper.'); }
   }
