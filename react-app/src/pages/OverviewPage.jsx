@@ -1,6 +1,6 @@
 import { isSchoolAdmin } from '../roles.js';
 import { useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { savedUser, token } from '../../../js/api.js';
 
 export default function OverviewPage() {
@@ -11,8 +11,8 @@ export default function OverviewPage() {
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4"><div><p className="text-xs font-bold uppercase tracking-widest text-blue-700">Nextech SMS</p><h1 className="text-lg font-bold">School analytics</h1></div><Link to="/dashboard" className="text-sm font-semibold text-blue-700">Back to dashboard</Link></div></header>
       <section className="mx-auto max-w-3xl px-4 py-16">
+        <h1 className="mb-6 text-3xl font-extrabold tracking-tight">School analytics</h1>
         <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
           <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-blue-50 text-xl font-bold text-blue-700">N</span>
           <p className="mt-5 text-xs font-bold uppercase tracking-widest text-blue-700">Tier 3 capability</p>

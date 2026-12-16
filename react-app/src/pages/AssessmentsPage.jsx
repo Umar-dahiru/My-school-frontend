@@ -1,6 +1,7 @@
 import { isSchoolAdmin } from '../roles.js';
+import * as XLSX from 'xlsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { get, post, put, token, savedUser } from '../../../js/api.js';
 
 const TERMS = ['First Term', 'Second Term', 'Third Term'];
@@ -39,6 +40,11 @@ export default function AssessmentsPage() {
   const [reviewNote, setReviewNote] = useState('');
   const [correctionReason, setCorrectionReason] = useState('');
   const [correcting, setCorrecting] = useState(false);
+  const [autoAdvance, setAutoAdvance] = useState(() => localStorage.getItem('ss_assessment_auto_advance') !== 'off');
+  const [advanceMode, setAdvanceMode] = useState(() => localStorage.getItem('ss_assessment_advance_mode') || 'vertical');
+  const [activeDraftKey, setActiveDraftKey] = useState('');
+  const [localDirty, setLocalDirty] = useState(false);
+  const [localDraftRecovered, setLocalDraftRecovered] = useState(false);
 
   const selectedClass = classes.find(item => String(item.id) === String(classId));
   const gradingConfig = selectedClass?.level ? gradingLevels[selectedClass.level] : null;
@@ -87,19 +93,89 @@ export default function AssessmentsPage() {
     } catch (e) { setSubjects([]); setError(e.message || 'Unable to load class subjects.'); }
   }, [admin, assignments]);
 
+  function makeDraftKey(pick) {
+    const owner = user?.id || user?.email || user?.name || 'user';
+    return 'ss_assessment_unsaved:' + encodeURIComponent(owner) + ':' +
+      [pick.year, pick.term, pick.classId, pick.subjectId].map(encodeURIComponent).join(':');
+  }
+
+  function clearLocalDraft() {
+    if (activeDraftKey) localStorage.removeItem(activeDraftKey);
+    setLocalDirty(false);
+    setLocalDraftRecovered(false);
+  }
+
+  function advanceScoreFocus(input, key) {
+    if (!autoAdvance || !input) return;
+    const row = input.closest('tr');
+    const nextRow = row?.nextElementSibling;
+    let next = null;
+    if (advanceMode === 'horizontal') {
+      const nextKey = activeFields[activeFields.indexOf(key) + 1];
+      next = nextKey ? row?.querySelector('[data-score-key="' + nextKey + '"]') : nextRow?.querySelector('[data-score-key="' + activeFields[0] + '"]');
+    } else {
+      next = nextRow?.querySelector('[data-score-key="' + key + '"]');
+    }
+    if (next) {
+      next.focus({ preventScroll: true });
+      next.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  }
+
+  useEffect(() => {
+    if (!localDirty || !activeDraftKey || !rows.length || !(sheet?.canEdit || (admin && correcting))) return;
+    const hasScores = rows.some(row => activeFields.some(key => row[key] !== ''));
+    if (!hasScores) {
+      localStorage.removeItem(activeDraftKey);
+      return;
+    }
+    try {
+      const records = rows.map(row => ({
+        studentId: row.studentId,
+        ...Object.fromEntries(SCORE_KEYS.map(key => [key, row[key] === '' ? null : (row[key] == null ? null : Number(row[key]))]))
+      }));
+      localStorage.setItem(activeDraftKey, JSON.stringify({ savedAt: new Date().toISOString(), records }));
+    } catch {
+      setNotice('Could not save a local recovery copy. Check available device storage.');
+    }
+  }, [activeDraftKey, activeFields, admin, correcting, localDirty, rows, sheet]);
+
   const loadSheet = useCallback(async () => {
     if (!classId || !subjectId || !year || !term) return;
     setBusy(true); setError(''); setBrowse(false); setCorrecting(false);
     try {
       const result = await get('/assessments/sheet', { classId, subjectId, year, term });
-      setSheet(result.sheet);
-      setRows((result.data || []).map(student => ({
+      const pick = { year, term, classId, subjectId };
+      const draftKey = makeDraftKey(pick);
+      setActiveDraftKey(draftKey);
+      let nextRows = (result.data || []).map(student => ({
         ...student,
         ca1: student.ca1 ?? '',
         ca2: student.ca2 ?? '',
         ca3: student.ca3 ?? '',
         exam: student.exam ?? ''
-      })));
+      }));
+      let recovered = false;
+      try {
+        const local = JSON.parse(localStorage.getItem(draftKey) || 'null');
+        if (Array.isArray(local?.records)) {
+          const saved = new Map(local.records.map(record => [record.studentId, record]));
+          nextRows = nextRows.map(student => {
+            const localRow = saved.get(student.studentId);
+            if (!localRow) return student;
+            const merged = { ...student };
+            SCORE_KEYS.forEach(key => {
+              if (Object.prototype.hasOwnProperty.call(localRow, key)) merged[key] = localRow[key] ?? '';
+            });
+            return merged;
+          });
+          recovered = true;
+        }
+      } catch {}
+      setLocalDraftRecovered(recovered);
+      setLocalDirty(recovered);
+      setSheet(result.sheet);
+      setRows(nextRows);
     } catch (e) { setError(e.message || 'Unable to open score sheet.'); setSheet(null); setRows([]); }
     finally { setBusy(false); }
   }, [classId, subjectId, year, term]);
@@ -114,6 +190,7 @@ export default function AssessmentsPage() {
   }
 
   function updateScore(studentId, key, value) {
+    setLocalDirty(true);
     setRows(current => current.map(row => row.studentId === studentId ? { ...row, [key]: value } : row));
   }
 
@@ -143,6 +220,7 @@ export default function AssessmentsPage() {
     try {
       const result = await put('/results/draft', { classId, subjectId, year, term, records: payloadRecords() });
       setNotice('Draft saved. ' + result.saved + ' student record(s) contain scores.');
+      clearLocalDraft();
       await loadSheet();
     } catch (e) { setError(e.message || 'Unable to save assessment draft.'); }
     finally { setBusy(false); }
@@ -150,11 +228,14 @@ export default function AssessmentsPage() {
 
   async function submitScores() {
     const issue = validate(); if (issue) { setError(issue); return; }
-    if (!window.confirm('Submit scores for ' + rows.length + ' student(s)? Submitted scores are locked until reviewed.')) return;
+    const missingCount = rows.filter(row => activeFields.some(key => row[key] === '')).length;
+    const warning = missingCount ? ' ' + missingCount + ' student(s) have missing score components. Review the missing-score list before submitting.' : ' All student score entries are complete.';
+    if (!window.confirm('Submit scores for ' + rows.length + ' student(s)?' + warning + ' Submitted scores are locked until reviewed.')) return;
     setBusy(true); setError(''); setNotice('');
     try {
       const result = await post('/results/submit', { classId, subjectId, year, term, records: payloadRecords() });
       setNotice(result.status === 'approved' ? 'Results submitted and approved.' : 'Results submitted for administrator review.');
+      clearLocalDraft();
       await loadSheet();
     } catch (e) { setError(e.message || 'Unable to submit scores.'); }
     finally { setBusy(false); }
@@ -181,20 +262,78 @@ export default function AssessmentsPage() {
     try {
       const result = await post('/results/correct', { classId, subjectId, year, term, reason: correctionReason.trim(), records: payloadRecords() });
       setNotice('Correction saved. ' + result.corrected + ' score value(s) changed.');
+      clearLocalDraft();
       setCorrectionReason(''); setCorrecting(false);
       await loadSheet();
     } catch (e) { setError(e.message || 'Unable to save correction.'); }
     finally { setBusy(false); }
   }
 
+  function downloadTemplate() {
+    if (!rows.length) return;
+    const scoreRows = [
+      ['S/N', 'Admission No', 'Student name', ...activeFields.map(key => key.toUpperCase() + ' (' + maxima[key] + ')')],
+      ...rows.map((row, index) => [index + 1, row.admissionNo, row.name, ...activeFields.map(key => row[key] ?? '')])
+    ];
+    const scoreSheet = XLSX.utils.aoa_to_sheet(scoreRows);
+    scoreSheet['!cols'] = [{ wch: 6 }, { wch: 24 }, { wch: 34 }, ...activeFields.map(() => ({ wch: 12 }))];
+    const infoSheet = XLSX.utils.aoa_to_sheet([['Class', selectedClass?.name || ''], ['Subject', subjects.find(item => String(item.id) === String(subjectId))?.name || ''], ['Term', term], ['Academic year', year], ['How to fill', 'Enter whole-number scores within the maximum shown in each column. Do not change Admission No or the header row.']]);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, scoreSheet, 'Scores');
+    XLSX.utils.book_append_sheet(workbook, infoSheet, 'Info');
+    const safeName = (selectedClass?.name || 'Class').replace(/[\\/:*?"<>|]/g, '-');
+    XLSX.writeFile(workbook, 'Scores - ' + safeName + ' - ' + term + '.xlsx');
+  }
+
+  async function importTemplate(file) {
+    if (!file || !rows.length) return;
+    try {
+      const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      const worksheet = workbook.Sheets.Scores || workbook.Sheets[workbook.SheetNames[0]];
+      const imported = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+      const readCell = (record, name) => {
+        const key = Object.keys(record).find(value => value.toLowerCase().replace(/[^a-z0-9]/g, '').startsWith(name));
+        return key === undefined ? '' : record[key];
+      };
+      const byAdmission = new Map(rows.map(row => [String(row.admissionNo).trim(), row.studentId]));
+      const updates = new Map();
+      const problems = [];
+      imported.forEach((record, index) => {
+        const admission = String(readCell(record, 'admissionno')).trim();
+        if (!admission) return;
+        const studentId = byAdmission.get(admission);
+        if (!studentId) { problems.push('Row ' + (index + 2) + ': ' + admission + ' is not in this class.'); return; }
+        const values = Object.fromEntries(activeFields.map(key => [key, readCell(record, key)]));
+        const invalid = activeFields.filter(key => {
+          const value = String(values[key]).trim();
+          return value !== '' && (!Number.isInteger(Number(value)) || Number(value) < 0 || Number(value) > maxima[key]);
+        });
+        if (invalid.length) { problems.push('Row ' + (index + 2) + ' (' + admission + '): check ' + invalid.map(key => key.toUpperCase()).join(', ') + '.'); return; }
+        updates.set(studentId, values);
+      });
+      if (!updates.size && problems.length) { setError(problems.slice(0, 4).join(' ')); return; }
+      setRows(current => current.map(row => {
+        const values = updates.get(row.studentId);
+        return values ? { ...row, ...Object.fromEntries(activeFields.map(key => [key, String(values[key]).trim() === '' ? row[key] : String(Number(values[key]))])) } : row;
+      }));
+      setLocalDirty(true);
+      setLocalDraftRecovered(false);
+      setNotice(updates.size + ' student row(s) imported.' + (problems.length ? ' ' + problems.length + ' row(s) need attention.' : ' Review the scores, then save a draft or submit.'));
+      setError(problems.slice(0, 4).join(' '));
+    } catch (e) {
+      setError(e.message || 'Unable to read this Excel template.');
+    }
+  }
+
   const completeCount = rows.filter(row => activeFields.every(key => row[key] !== '')).length;
+  const missingRows = rows.map(row => ({ ...row, missing: activeFields.filter(key => row[key] === '') })).filter(row => row.missing.length > 0);
   const years = Array.from(new Set([settings.academicYear, year].filter(Boolean)));
 
   if (!token() || !user) return null;
   if (loading) return <main className="min-h-screen bg-slate-50 p-8 text-slate-500">Loading assessments…</main>;
 
   return <main className="min-h-screen bg-slate-50 px-4 py-7 text-slate-900 sm:px-6 lg:px-8"><div className="mx-auto max-w-7xl">
-    <header className="mb-7 flex flex-wrap items-center justify-between gap-4"><div><p className="text-sm font-semibold text-blue-700">Academic management</p><h1 className="mt-1 text-3xl font-bold">Assessments</h1><p className="mt-2 text-sm text-slate-500">Enter scores, save drafts and submit results for review.</p></div><div className="flex flex-wrap gap-2"><Link to="/dashboard" className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">Dashboard</Link><Link to="/exam-papers" className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">Exam papers</Link>{admin && <button onClick={browseResults} disabled={busy} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">Browse results</button>}</div></header>
+    <header className="mb-7 flex flex-wrap items-center justify-between gap-4"><div><p className="text-sm font-semibold text-blue-700">Academic management</p><h1 className="mt-1 text-3xl font-bold">Assessments</h1><p className="mt-2 text-sm text-slate-500">Enter scores, save drafts and submit results for review.</p></div><div className="flex flex-wrap gap-2">{admin && <button onClick={browseResults} disabled={busy} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">Browse results</button>}</div></header>
     {notice && <p role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}{error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     <section className="mb-5 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
       <Field label="Academic year"><select className={cls} value={year} onChange={e => setYear(e.target.value)}>{years.map(y => <option key={y}>{y}</option>)}</select></Field>
@@ -208,7 +347,10 @@ export default function AssessmentsPage() {
     {browse ? <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="border-b border-slate-100 px-5 py-4"><h2 className="font-bold">Saved assessment records</h2><p className="mt-1 text-xs text-slate-500">{records.length} records · first 100 shown</p></div><div className="overflow-x-auto"><table className="w-full min-w-[1000px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>{['Student','Class','Subject','Teacher','CA1','CA2','CA3','Exam','Total','Grade','Sheet status'].map(h => <th key={h} className="px-3 py-3">{h}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{records.map(r => <tr key={r.id}>{[r.studentName,r.className,r.subjectName,r.teacherName || '-',r.ca1,r.ca2,r.ca3,r.exam,r.total,r.grade,r.sheetStatus || '-'].map((v,i) => <td key={i} className="px-3 py-3">{v ?? '-'}</td>)}</tr>)}</tbody></table>{!records.length && <p className="p-8 text-center text-sm text-slate-500">No results found for these filters.</p>}</div></section> : sheet && <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4"><div><h2 className="font-bold">{selectedClass?.name} · {subjects.find(s => String(s.id) === String(subjectId))?.name}</h2><p className="mt-1 text-xs text-slate-500">{term} {year} · Status: <span className="font-semibold">{sheet.status}</span></p></div><p className="text-sm text-slate-500">{completeCount} / {rows.length} students complete</p></div>
       {sheet.status === 'returned' && sheet.reviewNote && <p className="border-b border-amber-100 bg-amber-50 px-5 py-3 text-sm text-amber-800">Administrator note: {sheet.reviewNote}</p>}
-      <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-3 py-3">Student</th>{activeFields.map(key => <th key={key} className="px-3 py-3">{key.toUpperCase()} / {maxima[key]}</th>)}<th className="px-3 py-3">Total</th><th className="px-3 py-3">Grade</th><th className="px-3 py-3">Remark</th></tr></thead><tbody className="divide-y divide-slate-100">{rows.map(row => { const complete = activeFields.every(key => row[key] !== ''); const total = complete ? activeFields.reduce((sum,key) => sum + Number(row[key]),0) : null; const grade = total == null ? {grade:'-',remark:'-'} : gradeFor(total,gradingConfig); const editable = (sheet.canEdit || correcting) && (!sheet.canEdit ? admin : true); return <tr key={row.studentId}><td className="px-3 py-3 font-medium">{row.name}<p className="text-xs font-normal text-slate-500">{row.admissionNo}</p></td>{activeFields.map(key => <td key={key} className="px-3 py-2"><input aria-label={row.name + ' ' + key} type="number" min="0" max={maxima[key]} step="1" disabled={!editable} value={row[key]} onChange={e => updateScore(row.studentId,key,e.target.value)} className="w-24 rounded-lg border border-slate-300 px-2.5 py-2 disabled:bg-slate-100" /></td>)}<td className="px-3 py-3 font-semibold">{total ?? '-'}</td><td className="px-3 py-3">{grade.grade}</td><td className="px-3 py-3">{grade.remark}</td></tr>; })}</tbody></table></div>
+      {localDraftRecovered && <div className="border-b border-blue-100 bg-blue-50 px-5 py-3 text-sm text-blue-900"><strong>Recovered unsaved entries.</strong> Scores saved on this device have been restored. Save a draft or submit to store them on the school server. <button type="button" onClick={clearLocalDraft} className="ml-2 font-bold underline">Discard recovery copy</button></div>}
+      {(sheet.canEdit || (admin && correcting)) && <div className="flex flex-wrap items-center gap-4 border-b border-slate-100 px-5 py-3 text-sm"><label className="flex items-center gap-2 font-medium text-slate-700"><input type="checkbox" checked={autoAdvance} onChange={e => { const value=e.target.checked; setAutoAdvance(value); localStorage.setItem('ss_assessment_auto_advance', value ? 'on' : 'off'); }} className="h-4 w-4 rounded border-slate-300 text-blue-700"/> Automatically move to the next score</label><label className="flex items-center gap-2 text-slate-600">Movement<select value={advanceMode} onChange={e => { const value=e.target.value; setAdvanceMode(value); localStorage.setItem('ss_assessment_advance_mode', value); }} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"><option value="vertical">Vertical — next student</option><option value="horizontal">Horizontal — next score</option></select></label><button type="button" onClick={downloadTemplate} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold">Download Excel template</button><label className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold hover:bg-slate-50">Upload filled template<input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={e => { importTemplate(e.target.files?.[0]); e.target.value=''; }}/></label></div>}
+      <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-3 py-3">Student</th>{activeFields.map(key => <th key={key} className="px-3 py-3">{key.toUpperCase()} / {maxima[key]}</th>)}<th className="px-3 py-3">Total</th><th className="px-3 py-3">Grade</th><th className="px-3 py-3">Remark</th></tr></thead><tbody className="divide-y divide-slate-100">{rows.map(row => { const complete = activeFields.every(key => row[key] !== ''); const total = complete ? activeFields.reduce((sum,key) => sum + Number(row[key]),0) : null; const grade = total == null ? {grade:'-',remark:'-'} : gradeFor(total,gradingConfig); const editable = (sheet.canEdit || correcting) && (!sheet.canEdit ? admin : true); return <tr key={row.studentId} className={complete ? '' : 'bg-amber-50/40'}><td className="px-3 py-3 font-medium">{row.name}<p className="text-xs font-normal text-slate-500">{row.admissionNo}</p></td>{activeFields.map(key => <td key={key} className="px-3 py-2"><input aria-label={row.name + ' ' + key} data-score-key={key} type="text" inputMode="numeric" maxLength="2" disabled={!editable} value={row[key]} onChange={e => { const value=e.target.value.replace(/\D/g,'').slice(0,2); updateScore(row.studentId,key,value); if (value.length === 2 && Number(value) <= maxima[key]) advanceScoreFocus(e.currentTarget,key); }} className="w-24 rounded-lg border border-slate-300 px-2.5 py-2 disabled:bg-slate-100" /></td>)}<td className="px-3 py-3 font-semibold">{total ?? '-'}</td><td className="px-3 py-3">{grade.grade}</td><td className="px-3 py-3">{grade.remark}</td></tr>; })}</tbody></table></div>
+      {missingRows.length > 0 && <div className="border-t border-amber-100 bg-amber-50/70 px-5 py-4 text-sm text-amber-900"><strong>Missing score tracking · {missingRows.length} student(s)</strong><ul className="mt-2 grid gap-1 sm:grid-cols-2">{missingRows.slice(0,8).map(row => <li key={row.studentId}>{row.name}: {row.missing.map(key => key.toUpperCase()).join(', ')}</li>)}</ul>{missingRows.length > 8 && <p className="mt-1 text-xs">And {missingRows.length - 8} more student(s).</p>}<p className="mt-2 text-xs text-amber-800">Blank score components remain blank in the draft and are shown as missing for review.</p></div>}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 p-4">
         <div className="flex flex-wrap gap-2">{sheet.canEdit && <><button disabled={busy} onClick={saveDraft} className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold">Save draft</button><button disabled={busy || !rows.length} onClick={submitScores} className="rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white">Submit results</button></>}{admin && sheet.status === 'submitted' && <><button disabled={busy} onClick={() => review('approve')} className="rounded-xl bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1D4ED8]">Approve results</button><button disabled={busy} onClick={() => review('return')} className="rounded-xl border border-amber-300 px-4 py-2 text-sm font-semibold text-amber-800">Return to teacher</button></>}{admin && ['submitted','approved','returned'].includes(sheet.status) && !correcting && <button onClick={() => setCorrecting(true)} className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold">Correct scores</button>}</div>
         {correcting && <div className="flex w-full flex-wrap items-end gap-2"><Field label="Reason for correction"><input value={correctionReason} onChange={e => setCorrectionReason(e.target.value)} className={cls + ' min-w-72'} placeholder="Explain why the scores are changing" /></Field><button disabled={busy} onClick={saveCorrection} className="rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white">Save correction</button><button onClick={() => setCorrecting(false)} className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold">Cancel</button></div>}

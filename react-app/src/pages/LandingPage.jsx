@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { API_URL } from '../../../js/config.js';
+import { token } from '../../../js/api.js';
 
 const money = (kobo) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(Number(kobo || 0) / 100);
 const highlights = [
@@ -17,6 +18,7 @@ const benefits = {
 };
 
 export default function LandingPage() {
+  const loginPath = token() ? '/dashboard' : '/login';
   const [tiers, setTiers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [pricingError, setPricingError] = useState('');
@@ -42,7 +44,7 @@ export default function LandingPage() {
           <nav className="flex items-center gap-3">
             <a href="#features" className="hidden text-sm font-semibold text-slate-600 hover:text-blue-700 sm:inline">Features</a>
             <a href="#pricing" className="hidden text-sm font-semibold text-slate-600 hover:text-blue-700 sm:inline">Pricing</a>
-            <Link to="/login" className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Sign in</Link>
+            <Link to={loginPath} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Sign in</Link>
             <Link to="/register-school" className="rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800">Get started</Link>
           </nav>
         </div>
@@ -96,7 +98,7 @@ export default function LandingPage() {
       </section>
 
       <section className="bg-blue-700 py-16 text-white"><div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-5 md:flex-row md:items-center"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-blue-200">Start with your school</p><h2 className="mt-2 text-3xl font-extrabold">Ready to bring your school together?</h2><p className="mt-2 max-w-xl text-sm leading-6 text-blue-100">Submit your school details. Our platform team will review your application and guide you through onboarding.</p></div><Link to="/register-school" className="shrink-0 rounded-xl bg-white px-6 py-3 font-bold text-blue-800 hover:bg-blue-50">Get started</Link></div></section>
-      <footer className="border-t border-slate-200 bg-white"><div className="mx-auto flex max-w-7xl flex-col justify-between gap-3 px-5 py-7 text-xs text-slate-500 sm:flex-row"><span className="font-bold text-slate-700">Nextech SMS</span><span>School management, made clearer.</span><div className="flex gap-4"><Link to="/login" className="hover:text-blue-700">Sign in</Link><Link to="/register-school" className="hover:text-blue-700">Register school</Link></div></div></footer>
+      <footer className="border-t border-slate-200 bg-white"><div className="mx-auto flex max-w-7xl flex-col justify-between gap-3 px-5 py-7 text-xs text-slate-500 sm:flex-row"><span className="font-bold text-slate-700">Nextech SMS</span><span>School management, made clearer.</span><div className="flex gap-4"><Link to={loginPath} className="hover:text-blue-700">Sign in</Link><Link to="/register-school" className="hover:text-blue-700">Register school</Link></div></div></footer>
     </main>
   );
 }
