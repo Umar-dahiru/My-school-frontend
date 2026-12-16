@@ -1,4 +1,5 @@
 import { isSchoolAdmin } from '../roles.js';
+import { useConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { savedUser, token, get, post } from '../../../js/api.js';
@@ -11,6 +12,7 @@ const secondary=btn+' border border-slate-300 bg-white text-slate-700';
 const naira=v=>'₦'+Number(v||0).toLocaleString('en-NG',{minimumFractionDigits:2,maximumFractionDigits:2});
 
 export default function SmsPage(){
+  const { confirm: confirmAction } = useConfirmDialog();
  const navigate=useNavigate(),user=useMemo(()=>savedUser(),[]);
  const [classes,setClasses]=useState([]),[sections,setSections]=useState([]),[account,setAccount]=useState(null),[stats,setStats]=useState(null);
  const [history,setHistory]=useState([]),[page,setPage]=useState(1),[total,setTotal]=useState(0);
@@ -24,7 +26,7 @@ export default function SmsPage(){
  useEffect(()=>{if(!token()||!user){navigate('/login',{replace:true});return;}if(!isSchoolAdmin(user)){navigate('/dashboard',{replace:true});return;}Promise.all([get('/classes'),get('/sections'),load()]).then(([c,s])=>{setClasses(c.data||[]);const available=s.data||[];setSections(available);setLevel(available.find(item=>item.status==='active')?.name||'');}).catch(e=>setError(e.message));},[]);
  useEffect(()=>{if(token()&&isSchoolAdmin(user))loadHistory().catch(e=>setError(e.message));},[page]);
  useEffect(()=>{if(!message.trim()||(target==='parents_class'&&!classId)||(target==='numbers'&&!numbers.trim())){setEstimate(null);return;}let live=true;const timer=setTimeout(()=>post('/sms/estimate',{target,...(target==='parents_level'?{level}:{}),...(target==='parents_class'?{classId}:{}),...(target==='numbers'?{numbers}:{}),message}).then(r=>{if(live)setEstimate(r)}).catch(e=>{if(live){setEstimate(null);setError(e.message)}}),350);return()=>{live=false;clearTimeout(timer)};},[target,level,classId,numbers,message]);
- async function send(){if(!account?.configured){setError('SMS provider is not configured.');return;}if(!estimate?.recipients)return;if(!window.confirm('Send to '+estimate.recipients+' recipients? Estimated cost: '+naira(estimate.cost)+'. This may charge the TextFlow wallet.'))return;setSending(true);setError('');setNotice('');try{const r=await post('/sms/send',{target,...(target==='parents_level'?{level}:{}),...(target==='parents_class'?{classId}:{}),...(target==='numbers'?{numbers}:{}),message});setNotice(r.queued+' SMS messages queued.');setMessage('');setNumbers('');setPage(1);await Promise.all([loadAccount(),loadHistory()]);}catch(e){setError(e.message)}finally{setSending(false)}}
+ async function send(){if(!account?.configured){setError('SMS provider is not configured.');return;}if(!estimate?.recipients)return;if(!(await confirmAction({title:'Send this SMS campaign?',message:'Send to '+estimate.recipients+' recipients? Estimated cost: '+naira(estimate.cost)+'. This may charge the TextFlow wallet.',confirmLabel:'Send SMS',tone:'success'})))return;setSending(true);setError('');setNotice('');try{const r=await post('/sms/send',{target,...(target==='parents_level'?{level}:{}),...(target==='parents_class'?{classId}:{}),...(target==='numbers'?{numbers}:{}),message});setNotice(r.queued+' SMS messages queued.');setMessage('');setNumbers('');setPage(1);await Promise.all([loadAccount(),loadHistory()]);}catch(e){setError(e.message)}finally{setSending(false)}}
  async function openDetails(id){try{setDetail(await get('/sms/messages/'+id));}catch(e){setError(e.message)}}
  async function retry(){try{await post('/sms/messages/'+detail.message.id+'/retry',{});setNotice('SMS retry started.');await openDetails(detail.message.id);await loadHistory()}catch(e){setError(e.message)}}
  async function test(){try{const r=await post('/sms/test',{phone});setNotice('Test SMS sent to '+r.sentTo);setPhone('');await loadAccount()}catch(e){setError(e.message)}}
