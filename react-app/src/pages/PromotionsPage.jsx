@@ -131,7 +131,6 @@ export default function PromotionsPage() {
 
   if (!token() || !user || !isSchoolAdmin(user)) return null;
 
-  const defaultDestination = info?.suggestedClass?.id || '';
   const bulkOptions = [
     <option key="keep" value="__keep">Set all students to...</option>,
     ...activeNextLevel.map(item => <option key={item.id} value={item.id}>Move all to {item.name}</option>),
