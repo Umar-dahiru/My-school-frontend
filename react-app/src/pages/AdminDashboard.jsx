@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { AlertTriangle, BarChart3, BookOpen, CalendarDays, CheckCircle2, ClipboardList, FileText, GraduationCap, Megaphone, School, Users } from 'lucide-react';
 import { savedUser, token, get, put } from '../../../js/api.js';
 
 const GRADE_ROWS = ['A', 'B', 'C', 'D', 'E', 'F'].map(grade => ({ grade, count: 0 }));
@@ -25,21 +26,23 @@ const ACTIONS = [
   ['View reports', '/reports', 'chart', 'sky'],
 ];
 
+const ICONS = {
+  students: Users,
+  teachers: GraduationCap,
+  classes: School,
+  subjects: BookOpen,
+  assessments: ClipboardList,
+  chart: BarChart3,
+  check: CheckCircle2,
+  alert: AlertTriangle,
+  calendar: CalendarDays,
+  file: FileText,
+  megaphone: Megaphone,
+};
+
 function Icon({ name, size = 20 }) {
-  const shapes = {
-    students: <><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M16 4a4 4 0 0 1 0 8m2 3a5 5 0 0 1 4 5v1"/></>,
-    teachers: <><circle cx="12" cy="7" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2M19 8h3m-1.5-1.5v3"/></>,
-    classes: <><path d="m3 6 9-4 9 4v12l-9 4-9-4z"/><path d="m3 6 9 4 9-4M12 10v12"/></>,
-    subjects: <><path d="M4 4a2 2 0 0 1 2-2h14v18H6a2 2 0 0 0-2 2z"/><path d="M4 4v18m4-14h8"/></>,
-    assessments: <><path d="M12 20h9"/><path d="m16 4 4 4L8 20l-4 1 1-4z"/></>,
-    chart: <><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 6-7"/></>,
-    check: <><circle cx="12" cy="12" r="10"/><path d="m7 12 3 3 7-7"/></>,
-    alert: <><path d="M12 9v4m0 4h.01"/><path d="m10.3 3.9-7.7 13.3A2 2 0 0 0 4.3 20h15.4a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z"/></>,
-    calendar: <><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></>,
-    file: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8m-8 4h8"/></>,
-    megaphone: <><path d="m3 11 18-5v12L3 13z"/><path d="m8 14 2 7h4l-2-8"/></>,
-  };
-  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{shapes[name] || shapes.chart}</svg>;
+  const IconComponent = ICONS[name] || BarChart3;
+  return <IconComponent aria-hidden="true" size={size} strokeWidth={1.8}/>;
 }
 
 function StatCard({ label, value, icon, tone = 'blue' }) {
