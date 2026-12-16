@@ -1,6 +1,6 @@
 import { isSchoolAdmin } from '../roles.js';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { get, post, savedUser, token } from '../../../js/api.js';
 
 const panel = 'rounded-2xl border border-slate-200 bg-white p-5 shadow-sm';
