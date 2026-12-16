@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Activity, BarChart3, BookOpen, CalendarDays, CheckCircle2, FileText, GraduationCap, Layers, LayoutDashboard, LogOut, Megaphone, Menu, Moon, School, Settings, ShieldCheck, Sun, TrendingUp, UserRound, Users, X, ClipboardPenLine } from 'lucide-react';
 import { clearSession, savedUser, token } from '../../../js/api.js';
 import NextechSymbol from '../nextech-symbol.svg';
 
@@ -12,32 +13,33 @@ const GROUPS = [
 ];
 
 const ICONS = {
-  grid: <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,
-  chart: <><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 6-7"/></>,
-  users: <><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M16 4a4 4 0 0 1 0 8m2 3a5 5 0 0 1 4 5v1"/></>,
-  teacher: <><circle cx="12" cy="7" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2M19 8h3m-1.5-1.5v3"/></>,
-  class: <><path d="m3 6 9-4 9 4v12l-9 4-9-4z"/><path d="m3 6 9 4 9-4M12 10v12"/></>,
-  book: <><path d="M4 4a2 2 0 0 1 2-2h14v18H6a2 2 0 0 0-2 2z"/><path d="M4 4v18m4-14h8"/></>,
-  trend: <><path d="m3 17 6-6 4 4 8-9"/><path d="M15 6h6v6"/></>,
-  calendar: <><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></>,
-  edit: <><path d="M12 20h9"/><path d="m16 4 4 4L8 20l-4 1 1-4z"/></>,
-  check: <><circle cx="12" cy="12" r="10"/><path d="m7 12 3 3 7-7"/></>,
-  file: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8m-8 4h8"/></>,
-  megaphone: <><path d="m3 11 18-5v12L3 13z"/><path d="m8 14 2 7h4l-2-8"/></>,
-  activity: <path d="M3 12h4l3-8 4 16 3-8h4"/>,
-  shield: <><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></>,
-  settings: <><circle cx="12" cy="12" r="3"/><path d="m19 13 2 1-2 4-2-1-2 1v2h-5v-2l-2-1-2 1-2-4 2-1v-2l-2-1 2-4 2 1 2-1V4h5v2l2 1 2-1 2 4-2 1z"/></>,
-  layers: <><path d="m12 2 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5m-18 5 9 5 9-5"/></>,
-  user: <><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></>,
-  menu: <path d="M4 6h16M4 12h16M4 18h16"/>,
-  close: <path d="m18 6-12 12M6 6l12 12"/>,
-  moon: <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>,
-  sun: <><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4 1.4-1.4"/></>,
-  logout: <><path d="m10 17 5-5-5-5m5 5H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></>,
+  grid: LayoutDashboard,
+  chart: BarChart3,
+  users: Users,
+  teacher: GraduationCap,
+  class: School,
+  book: BookOpen,
+  trend: TrendingUp,
+  calendar: CalendarDays,
+  edit: ClipboardPenLine,
+  check: CheckCircle2,
+  file: FileText,
+  megaphone: Megaphone,
+  activity: Activity,
+  shield: ShieldCheck,
+  settings: Settings,
+  layers: Layers,
+  user: UserRound,
+  menu: Menu,
+  close: X,
+  moon: Moon,
+  sun: Sun,
+  logout: LogOut,
 };
 
 function Icon({ name, size = 19 }) {
-  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{ICONS[name] || ICONS.grid}</svg>;
+  const IconComponent = ICONS[name] || LayoutDashboard;
+  return <IconComponent aria-hidden="true" size={size} strokeWidth={1.8}/>;
 }
 
 export default function SchoolWorkspaceLayout() {
