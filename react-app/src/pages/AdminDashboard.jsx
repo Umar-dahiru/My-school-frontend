@@ -112,12 +112,13 @@ function AttendanceAreaChart({ data }) {
   const rows = (Array.isArray(data) ? data : []).map(item => ({
     date: item.date,
     label: item.date ? new Date(item.date + 'T12:00:00').toLocaleDateString('en-NG', { weekday: 'short' }) : '',
-    rate: Math.max(0, Math.min(100, Number(item.rate) || 0)),
+    rate: item.rate == null ? null : Math.max(0, Math.min(100, Number(item.rate) || 0)),
   }));
-  if (!rows.length || rows.every(item => item.rate === 0)) return <ChartEmpty message="Daily attendance trends will appear after attendance has been recorded." />;
-  const points = rows.map((item, index) => ({ ...item, x: 28 + (index * 664 / Math.max(1, rows.length - 1)), y: 188 - (item.rate * 1.55) }));
-  const line = points.map((point, index) => (index ? 'L' : 'M') + point.x + ' ' + point.y).join(' ');
-  const area = line + ' L ' + points[points.length - 1].x + ' 190 L ' + points[0].x + ' 190 Z';
+  if (!rows.length || rows.every(item => item.rate == null)) return <ChartEmpty message="Daily attendance trends will appear after attendance has been recorded." />;
+  const points = rows.map((item, index) => ({ ...item, x: 28 + (index * 664 / Math.max(1, rows.length - 1)), y: item.rate == null ? null : 188 - (item.rate * 1.55) }));
+  const plotted = points.filter(point => point.rate != null);
+  const line = plotted.map((point, index) => (index ? 'L' : 'M') + point.x + ' ' + point.y).join(' ');
+  const area = line + ' L ' + plotted[plotted.length - 1].x + ' 190 L ' + plotted[0].x + ' 190 Z';
   return <div className="w-full">
     <div className="mb-3 flex items-center justify-between text-xs text-slate-500"><span>Attendance rate</span><span>0–100%</span></div>
     <svg viewBox="0 0 720 238" role="img" aria-label="Attendance rate over the last seven days" className="h-auto w-full overflow-visible">
@@ -125,7 +126,7 @@ function AttendanceAreaChart({ data }) {
       {[0,25,50,75,100].map(value => <g key={value}><line x1="28" x2="692" y1={188 - value * 1.55} y2={188 - value * 1.55} stroke="#E2E8F0" strokeDasharray="4 5"/><text x="20" y={192 - value * 1.55} textAnchor="end" fontSize="10" fill="#94A3B8">{value}</text></g>)}
       <path d={area} fill="url(#attendance-area-fill)"/>
       <path d={line} fill="none" stroke="#2563EB" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"/>
-      {points.map((point, index) => <g key={point.date || index}><circle cx={point.x} cy={point.y} r="5" fill="#fff" stroke="#2563EB" strokeWidth="3"/><text x={point.x} y="215" textAnchor="middle" fontSize="11" fill="#64748B">{point.label}</text><title>{point.date}: {point.rate}%</title></g>)}
+      {points.map((point, index) => <g key={point.date || index}>{point.rate != null && <><circle cx={point.x} cy={point.y} r="5" fill="#fff" stroke="#2563EB" strokeWidth="3"/><title>{point.date}: {point.rate}%</title></> }<text x={point.x} y="215" textAnchor="middle" fontSize="11" fill="#64748B">{point.label}</text></g>)}
     </svg>
   </div>;
 }
