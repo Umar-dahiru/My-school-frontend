@@ -1,3 +1,4 @@
+import { isSchoolAdmin } from '../roles.js';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { clearSession, savedUser, token, get, post } from '../../../js/api.js';
@@ -20,15 +21,15 @@ export default function SmsPage(){
  async function loadAccount(){const [a,s]=await Promise.all([get('/sms/account'),get('/sms/stats').catch(()=>null)]);setAccount(a);setStats(s);}
  async function loadHistory(){const r=await get('/sms/history',{page,limit:10});setHistory(r.data||[]);setTotal(r.total||0);}
  async function load(){setLoading(true);setError('');try{await loadAccount();}catch(e){setError(e.message);}finally{setLoading(false);}}
- useEffect(()=>{if(!token()||!user){navigate('/login',{replace:true});return;}if(user.role!=='admin'){navigate('/dashboard',{replace:true});return;}Promise.all([get('/classes'),get('/sections'),load()]).then(([c,s])=>{setClasses(c.data||[]);const available=s.data||[];setSections(available);setLevel(available.find(item=>item.status==='active')?.name||'');}).catch(e=>setError(e.message));},[]);
- useEffect(()=>{if(token()&&user?.role==='admin')loadHistory().catch(e=>setError(e.message));},[page]);
+ useEffect(()=>{if(!token()||!user){navigate('/login',{replace:true});return;}if(!isSchoolAdmin(user)){navigate('/dashboard',{replace:true});return;}Promise.all([get('/classes'),get('/sections'),load()]).then(([c,s])=>{setClasses(c.data||[]);const available=s.data||[];setSections(available);setLevel(available.find(item=>item.status==='active')?.name||'');}).catch(e=>setError(e.message));},[]);
+ useEffect(()=>{if(token()&&isSchoolAdmin(user))loadHistory().catch(e=>setError(e.message));},[page]);
  useEffect(()=>{if(!message.trim()||(target==='parents_class'&&!classId)||(target==='numbers'&&!numbers.trim())){setEstimate(null);return;}let live=true;const timer=setTimeout(()=>post('/sms/estimate',{target,...(target==='parents_level'?{level}:{}),...(target==='parents_class'?{classId}:{}),...(target==='numbers'?{numbers}:{}),message}).then(r=>{if(live)setEstimate(r)}).catch(e=>{if(live){setEstimate(null);setError(e.message)}}),350);return()=>{live=false;clearTimeout(timer)};},[target,level,classId,numbers,message]);
  async function send(){if(!account?.configured){setError('SMS provider is not configured.');return;}if(!estimate?.recipients)return;if(!window.confirm('Send to '+estimate.recipients+' recipients? Estimated cost: '+naira(estimate.cost)+'. This may charge the TextFlow wallet.'))return;setSending(true);setError('');setNotice('');try{const r=await post('/sms/send',{target,...(target==='parents_level'?{level}:{}),...(target==='parents_class'?{classId}:{}),...(target==='numbers'?{numbers}:{}),message});setNotice(r.queued+' SMS messages queued.');setMessage('');setNumbers('');setPage(1);await Promise.all([loadAccount(),loadHistory()]);}catch(e){setError(e.message)}finally{setSending(false)}}
  async function openDetails(id){try{setDetail(await get('/sms/messages/'+id));}catch(e){setError(e.message)}}
  async function retry(){try{await post('/sms/messages/'+detail.message.id+'/retry',{});setNotice('SMS retry started.');await openDetails(detail.message.id);await loadHistory()}catch(e){setError(e.message)}}
  async function test(){try{const r=await post('/sms/test',{phone});setNotice('Test SMS sent to '+r.sentTo);setPhone('');await loadAccount()}catch(e){setError(e.message)}}
  async function logout(){try{await post('/auth/logout')}catch{}clearSession();navigate('/login',{replace:true})}
- if(!token()||!user||user.role!=='admin')return null;
+ if(!token()||!user||!isSchoolAdmin(user))return null;
  const pages=Math.max(1,Math.ceil(total/10));
  return <main className="min-h-screen bg-slate-50 text-slate-900"><header className="border-b bg-white"><div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4"><div><p className="text-xs font-bold uppercase tracking-widest text-blue-700">Nextech SMS</p><h1 className="text-lg font-bold">SMS centre</h1></div><div className="flex gap-3"><Link to="/dashboard" className="py-2 text-sm font-semibold">Dashboard</Link><button onClick={logout} className={secondary}>Sign out</button></div></div></header>
  <section className="mx-auto max-w-7xl space-y-6 px-4 py-8"><div><h2 className="text-2xl font-bold">TextFlow account and messaging</h2><p className="text-sm text-slate-500">Check your provider wallet, estimate message cost and track deliveries.</p></div>
