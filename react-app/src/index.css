@@ -308,3 +308,19 @@ html[data-theme="dark"] .text-blue-800 { color: #9bcaff !important; }
 html[data-theme="dark"] .text-sky-700,
 html[data-theme="dark"] .text-sky-800 { color: #7dd3fc !important; }
 html[data-theme="dark"] .skeleton-shimmer { background: #1a2b42; }
+
+
+/* Keep workspace pages within the viewport; wide data tables scroll inside their own panels. */
+html, body, #root {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+body {
+  overflow-x: clip;
+}
+.school-workspace {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
