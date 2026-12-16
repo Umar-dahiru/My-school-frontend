@@ -1,5 +1,5 @@
 import { isSchoolAdmin } from '../roles.js';
-import { Eye, Pencil, Trash2, School } from 'lucide-react';
+import { Pencil, Trash2, School } from 'lucide-react';
 import { useConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
