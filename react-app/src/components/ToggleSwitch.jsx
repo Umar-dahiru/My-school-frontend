@@ -1,6 +1,6 @@
 export default function ToggleSwitch({ checked, onChange, label, description, disabled = false, className = '' }) {
   return (
-    <label className={'inline-flex min-w-0 items-center gap-3 ' + (disabled ? 'cursor-not-allowed opacity-60 ' : 'cursor-pointer ') + className}>
+    <div className={'inline-flex min-w-0 items-center gap-3 ' + (disabled ? 'cursor-not-allowed opacity-60 ' : 'cursor-pointer ') + className}>
       <button
         type="button"
         role="switch"
@@ -19,6 +19,6 @@ export default function ToggleSwitch({ checked, onChange, label, description, di
         <span className="font-medium text-slate-700">{label}</span>
         {description && <span className="mt-0.5 block text-xs font-normal leading-5 text-slate-500">{description}</span>}
       </span>
-    </label>
+    </div>
   );
 }
