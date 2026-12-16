@@ -250,7 +250,7 @@ export default function AssessmentsPage() {
       const result = await put('/results/draft', { classId, subjectId, year, term, records: payloadRecords() });
       setNotice('Draft saved. ' + result.saved + ' student record(s) contain scores.');
       clearLocalDraft();
-      await loadSheet();
+      await Promise.all([loadSheet(), loadMySheets()]);
     } catch (e) { setError(e.message || 'Unable to save assessment draft.'); }
     finally { setBusy(false); }
   }
