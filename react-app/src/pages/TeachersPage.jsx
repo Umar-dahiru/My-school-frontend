@@ -1,4 +1,5 @@
 import { isSchoolAdmin } from '../roles.js';
+import { useConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { get, post, put, patch, del, token, savedUser } from '../../../js/api.js';
@@ -9,6 +10,7 @@ const dateText = value => value ? new Date(String(value).slice(0, 10) + 'T00:00:
 const blank = { name: '', email: '', phone: '', gender: 'Male', qualification: '', employmentDate: '', status: 'active', password: '' };
 
 export default function TeachersPage() {
+  const { confirm: confirmAction } = useConfirmDialog();
   const navigate = useNavigate();
   const user = useMemo(() => savedUser(), []);
   const admin = isSchoolAdmin(user);
@@ -80,12 +82,12 @@ export default function TeachersPage() {
     catch (e) { setError(e.message || 'Unable to update teacher status.'); }
   }
   async function removeTeacher(teacher) {
-    if (!window.confirm('Remove ' + teacher.name + ' from this school? This removes this school membership and its assignments only. The global sign-in identity and other school memberships are preserved; past assessment scores are kept.')) return;
+    if (!(await confirmAction({ title: 'Remove this teacher?', message: 'Remove ' + teacher.name + ' from this school? This removes this school membership and its assignments only. The global sign-in identity and other school memberships are preserved; past assessment scores are kept.', confirmLabel: 'Remove teacher', tone: 'danger' }))) return;
     try { await del('/teachers/' + teacher.id); setProfile(null); setNotice('Teacher removed from this school.'); await load(); }
     catch (e) { setError(e.message || 'Unable to remove teacher.'); }
   }
   async function removeAssignment(assignment) {
-    if (!window.confirm('Remove this teaching assignment?')) return;
+    if (!(await confirmAction({ title: 'Remove teaching assignment?', message: 'This teacher will no longer be assigned to this class and subject.', confirmLabel: 'Remove assignment', tone: 'danger' }))) return;
     try { await del('/assignments/' + assignment.id); await viewProfile(profile.id); setNotice('Teaching assignment removed.'); await load(); }
     catch (e) { setError(e.message || 'Unable to remove assignment.'); }
   }
