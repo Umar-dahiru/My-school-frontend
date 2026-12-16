@@ -3,6 +3,7 @@ import { useConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { savedUser, token, get, post, del, apiUpload, apiBlob } from '../../../js/api.js';
+import ToggleSwitch from '../components/ToggleSwitch.jsx';
 
 const AUDIENCES = [
   ['staff', 'All staff'], ['teachers', 'Teachers only'], ['admins', 'Admins only'],
@@ -164,11 +165,11 @@ export default function AnnouncementsPage() {
             {form.audience === 'parents_class' && <label className="block text-sm font-medium">Class<select className={input} required value={form.classId} onChange={(e) => { const next = { ...form, classId: e.target.value }; setForm(next); updatePreview(next); }}><option value="">Choose class</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
             {preview && <p className="rounded-xl bg-blue-50 px-3 py-2 text-sm text-blue-800">Audience preview: {preview.people} people · {preview.withEmail} email addresses</p>}
             <label className="block text-sm font-medium">Message<textarea className={input + ' min-h-36'} required maxLength={5000} value={form.body} onChange={(e) => setForm((v) => ({ ...v, body: e.target.value }))} /></label>
-            <div className="grid gap-3 sm:grid-cols-2"><label className="block text-sm font-medium">Hide after (optional)<input type="date" className={input} value={form.expiresAt} onChange={(e) => setForm((v) => ({ ...v, expiresAt: e.target.value }))} /></label><label className="flex items-center gap-2 self-end pb-3 text-sm"><input type="checkbox" checked={form.pinned} onChange={(e) => setForm((v) => ({ ...v, pinned: e.target.checked }))} /> Pin announcement</label></div>
+            <div className="grid gap-3 sm:grid-cols-2"><label className="block text-sm font-medium">Hide after (optional)<input type="date" className={input} value={form.expiresAt} onChange={(e) => setForm((v) => ({ ...v, expiresAt: e.target.value }))} /></label><ToggleSwitch checked={form.pinned} onChange={value => setForm(v => ({ ...v, pinned: value }))} label="Pin announcement" className="self-end pb-3" /></div>
             <div className="rounded-xl border border-slate-200 p-3">
               <p className="text-sm font-semibold">Additional delivery channels</p>
               <button type="button" className={secondary} onClick={async()=>{setError('');try{const result=await post('/announcements/email-test',{});setNotice('Test email sent to '+result.sentTo+'.')}catch(err){setError(err.message)}}}>Send test email to my account {channels?.email?.configured ? '(provider ready)' : '(not configured)'}</button>
-              <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={form.email} onChange={(e) => setForm((v) => ({ ...v, email: e.target.checked }))} /> Send by email {channels?.email?.configured ? <span className="text-emerald-700">(provider ready)</span> : <span className="text-slate-400">(not configured)</span>}</label>
+              <ToggleSwitch checked={form.email} onChange={value => setForm(v => ({ ...v, email: value }))} label="Send by email" description={channels?.email?.configured ? 'Email provider ready.' : 'Email provider is not configured.'} className="mt-3" />
             </div>
             <label className="block text-sm font-medium">Attachments (up to 3 PDFs or images, 4 MB each)
               <input className={input} type="file" multiple accept="application/pdf,image/png,image/jpeg,image/gif,image/webp" onChange={e => { const files=Array.from(e.target.files||[]); if(files.length>3){setError('Choose no more than 3 files.');return;} const invalid=files.find(file=>file.size>4*1024*1024||!['application/pdf','image/png','image/jpeg','image/gif','image/webp'].includes(file.type)); if(invalid){setError('Each attachment must be a PDF or image no larger than 4 MB.');return;} setError('');setAttachments(files); }} />

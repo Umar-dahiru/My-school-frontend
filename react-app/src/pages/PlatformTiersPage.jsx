@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { clearPlatformSession, platformRequest, platformToken, platformUser } from '../services/platformApi.js';
+import ToggleSwitch from '../components/ToggleSwitch.jsx';
 
 const inputClass = 'mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100';
 const primary = 'rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50';
@@ -107,7 +108,7 @@ export default function PlatformTiersPage() {
               <div className="flex items-start justify-between gap-2"><div><p className="text-xs font-bold uppercase tracking-wider text-blue-700">{tier.code.replaceAll('_', ' ')}</p><h3 className="mt-1 text-lg font-bold">{tier.name}</h3></div><span className={'rounded-full px-3 py-1 text-xs font-semibold ' + (comingSoon ? 'bg-slate-100 text-slate-600' : tier.isAvailable ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800')}>{comingSoon ? 'Coming soon' : tier.isAvailable ? 'Available' : 'Unavailable'}</span></div>
               <label className="block text-sm font-medium">Price per student / term (₦)<input className={inputClass} type="number" min="0" step="0.01" value={draft.pricePerStudent ?? ''} onChange={e => update(tier.id, 'pricePerStudent', e.target.value)} /></label>
               <label className="block text-sm font-medium">Minimum invoice / term (₦)<input className={inputClass} type="number" min="0" step="0.01" value={draft.minimumInvoice ?? ''} onChange={e => update(tier.id, 'minimumInvoice', e.target.value)} /></label>
-              {!comingSoon && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(draft.isAvailable)} onChange={e => update(tier.id, 'isAvailable', e.target.checked)} />Available for new subscriptions</label>}
+              {!comingSoon && <ToggleSwitch checked={Boolean(draft.isAvailable)} onChange={value => update(tier.id, 'isAvailable', value)} label="Available for new subscriptions" />}
               {comingSoon && <p className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">Tier 3 remains unavailable to schools. The backend rejects any attempt to activate it.</p>}
               <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-500"><p>Current per-student price: <strong>{naira(tier.pricePerStudentKobo)}</strong></p><p className="mt-1">Current minimum invoice: <strong>{naira(tier.minimumInvoiceKobo)}</strong></p></div>
               <button className={primary + ' w-full'} disabled={saving === tier.id} onClick={() => save(tier)}>{saving === tier.id ? 'Saving…' : 'Save pricing'}</button>
