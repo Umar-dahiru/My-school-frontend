@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { get, post, put, token, savedUser } from '../../../js/api.js';
+import { useConfirmDialog } from '../components/ConfirmDialog.jsx';
 
 const TERMS = ['First Term', 'Second Term', 'Third Term'];
 const SCORE_KEYS = ['ca1', 'ca2', 'ca3', 'exam'];
@@ -18,6 +19,7 @@ export default function AssessmentsPage() {
   const navigate = useNavigate();
   const user = useMemo(() => savedUser(), []);
   const admin = isSchoolAdmin(user);
+  const { confirm: confirmAction, prompt: promptText } = useConfirmDialog();
   const [settings, setSettings] = useState({});
   const [classes, setClasses] = useState([]);
   const [assignments, setAssignments] = useState([]);
@@ -31,13 +33,13 @@ export default function AssessmentsPage() {
   const [rows, setRows] = useState([]);
   const [browse, setBrowse] = useState(false);
   const [records, setRecords] = useState([]);
+  const [mySheets, setMySheets] = useState([]);
   const [teacherId, setTeacherId] = useState('');
   const [teachers, setTeachers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [reviewNote, setReviewNote] = useState('');
   const [correctionReason, setCorrectionReason] = useState('');
   const [correcting, setCorrecting] = useState(false);
   const [autoAdvance, setAutoAdvance] = useState(() => localStorage.getItem('ss_assessment_auto_advance') !== 'off');
@@ -71,24 +73,26 @@ export default function AssessmentsPage() {
       setSettings(s);
       setYear(s.academicYear || '');
       setTerm(s.currentTerm || 'First Term');
-      setClasses(c.data || []);
+      const teacherAssignments = admin ? [] : (people.data || []);
+      setAssignments(teacherAssignments);
+      setClasses(admin ? (c.data || []) : (c.data || []).filter(item => teacherAssignments.some(a => String(a.classId) === String(item.id))));
       setGradingLevels(g.levels || {});
       if (admin) setTeachers(people.data || []);
-      else setAssignments(people.data || []);
     }).catch(e => setError(e.message || 'Unable to load assessment setup.'))
       .finally(() => setLoading(false));
   }, [admin, navigate, user]);
 
   const loadSubjects = useCallback(async (id) => {
     setSubjectId('');
+    setSheet(null); setRows([]); setBrowse(false);
     if (!id) { setSubjects([]); return; }
     try {
       if (admin) {
         const result = await get('/classes/' + id);
         setSubjects(result.subjects || []);
       } else {
-        setSubjects(assignments.filter(a => String(a.classId) === String(id))
-          .map(a => ({ id: a.subjectId, name: a.subjectName })));
+        const assigned = assignments.filter(a => String(a.classId) === String(id));
+        setSubjects([...new Map(assigned.map(a => [String(a.subjectId), { id: a.subjectId, name: a.subjectName }])).values()]);
       }
     } catch (e) { setSubjects([]); setError(e.message || 'Unable to load class subjects.'); }
   }, [admin, assignments]);
@@ -180,6 +184,31 @@ export default function AssessmentsPage() {
     finally { setBusy(false); }
   }, [classId, subjectId, year, term]);
 
+  const loadMySheets = useCallback(async () => {
+    if (admin || !year || !term) return;
+    try {
+      const result = await get('/results/status', { year, term });
+      setMySheets(Array.isArray(result.data) ? result.data : []);
+    } catch (e) {
+      setError(e.message || 'Unable to load your result submission status.');
+    }
+  }, [admin, year, term]);
+
+  useEffect(() => {
+    if (!admin && year && term) loadMySheets();
+  }, [admin, year, term, loadMySheets]);
+
+  useEffect(() => {
+    if (!browse && !loading && classId && subjectId && year && term) loadSheet();
+  }, [browse, classId, subjectId, year, term, loading, loadSheet]);
+
+  async function openAssignedSheet(row) {
+    setBrowse(false);
+    setClassId(String(row.classId));
+    await loadSubjects(row.classId);
+    setSubjectId(String(row.subjectId));
+  }
+
   async function browseResults() {
     setBusy(true); setError(''); setNotice('');
     try {
@@ -230,26 +259,31 @@ export default function AssessmentsPage() {
     const issue = validate(); if (issue) { setError(issue); return; }
     const missingCount = rows.filter(row => activeFields.some(key => row[key] === '')).length;
     const warning = missingCount ? ' ' + missingCount + ' student(s) have missing score components. Review the missing-score list before submitting.' : ' All student score entries are complete.';
-    if (!window.confirm('Submit scores for ' + rows.length + ' student(s)?' + warning + ' Submitted scores are locked until reviewed.')) return;
+    const approvalMessage = admin || !settings.requireApproval ? ' These results will be final after submission.' : ' Submitted scores will be locked while they wait for administrator review.';
+    if (!(await confirmAction({ title: 'Submit assessment results?', message: 'Submit scores for ' + rows.length + ' student(s)?' + warning + approvalMessage, confirmLabel: 'Submit results', tone: 'success' }))) return;
     setBusy(true); setError(''); setNotice('');
     try {
       const result = await post('/results/submit', { classId, subjectId, year, term, records: payloadRecords() });
       setNotice(result.status === 'approved' ? 'Results submitted and approved.' : 'Results submitted for administrator review.');
       clearLocalDraft();
-      await loadSheet();
+      await Promise.all([loadSheet(), loadMySheets()]);
     } catch (e) { setError(e.message || 'Unable to submit scores.'); }
     finally { setBusy(false); }
   }
 
   async function review(decision) {
-    if (decision === 'return' && reviewNote.trim().length < 3) { setError('Add a note of at least 3 characters before returning scores.'); return; }
-    if (!window.confirm(decision === 'approve' ? 'Approve these results? Approved results become final and appear on report cards.' : 'Return these results to the teacher for correction?')) return;
+    let note = '';
+    if (decision === 'return') {
+      note = await promptText({ title: 'Return results to the teacher', message: 'Explain what needs to be corrected. The teacher will see this note when reopening the score sheet.', label: 'Correction instructions', placeholder: 'Describe the scores or entries that need attention…', requiredMinLength: 3, validationMessage: 'Please provide at least 3 characters.' });
+      if (note === null) return;
+    }
+    const approved = decision === 'approve';
+    if (!(await confirmAction({ title: approved ? 'Approve these results?' : 'Return these results?', message: approved ? 'Approved results become final and can appear on report cards.' : 'The score sheet will be reopened for the teacher with your correction note.', confirmLabel: approved ? 'Approve results' : 'Return to teacher', tone: approved ? 'success' : 'danger' }))) return;
     setBusy(true); setError(''); setNotice('');
     try {
-      await post('/results/review', { classId, subjectId, year, term, decision, note: reviewNote.trim() });
+      await post('/results/review', { classId, subjectId, year, term, decision, note });
       setNotice(decision === 'approve' ? 'Results approved.' : 'Results returned to the teacher.');
-      setReviewNote('');
-      await loadSheet();
+      await Promise.all([loadSheet(), loadMySheets()]);
     } catch (e) { setError(e.message || 'Unable to review results.'); }
     finally { setBusy(false); }
   }
@@ -257,7 +291,7 @@ export default function AssessmentsPage() {
   async function saveCorrection() {
     if (correctionReason.trim().length < 5) { setError('Explain the correction in at least 5 characters.'); return; }
     const issue = validate(); if (issue) { setError(issue); return; }
-    if (!window.confirm('Save this correction? The old and new scores and your reason will be recorded in the audit history.')) return;
+    if (!(await confirmAction({ title: 'Save score correction?', message: 'The old and new scores and your reason will be recorded in the audit history.', confirmLabel: 'Save correction', tone: 'success' }))) return;
     setBusy(true); setError(''); setNotice('');
     try {
       const result = await post('/results/correct', { classId, subjectId, year, term, reason: correctionReason.trim(), records: payloadRecords() });
@@ -267,6 +301,15 @@ export default function AssessmentsPage() {
       await loadSheet();
     } catch (e) { setError(e.message || 'Unable to save correction.'); }
     finally { setBusy(false); }
+  }
+
+  async function clearScores() {
+    if (!(await confirmAction({ title: 'Clear scores on this sheet?', message: 'This clears the scores currently shown on this device. The saved server draft remains unchanged until you save the cleared sheet.', confirmLabel: 'Clear scores', tone: 'danger' }))) return;
+    setRows(current => current.map(row => ({ ...row, ...Object.fromEntries(activeFields.map(key => [key, ''])) })));
+    setLocalDirty(true);
+    setLocalDraftRecovered(false);
+    setError('');
+    setNotice('Scores cleared from the sheet. Save the draft or submit when you are ready to update the server.');
   }
 
   function downloadTemplate() {
@@ -333,26 +376,26 @@ export default function AssessmentsPage() {
   if (loading) return <main className="min-h-screen bg-slate-50 p-8 text-slate-500">Loading assessments…</main>;
 
   return <main className="min-h-screen bg-slate-50 px-4 py-7 text-slate-900 sm:px-6 lg:px-8"><div className="mx-auto max-w-7xl">
-    <header className="mb-7 flex flex-wrap items-center justify-between gap-4"><div><p className="text-sm font-semibold text-blue-700">Academic management</p><h1 className="mt-1 text-3xl font-bold">Assessments</h1><p className="mt-2 text-sm text-slate-500">Enter scores, save drafts and submit results for review.</p></div><div className="flex flex-wrap gap-2">{admin && <button onClick={browseResults} disabled={busy} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">Browse results</button>}</div></header>
+    <header className="mb-7 flex flex-wrap items-center justify-between gap-4"><div><p className="text-sm font-semibold text-blue-700">Academic management</p><h1 className="mt-1 text-3xl font-bold">Assessments</h1><p className="mt-2 text-sm text-slate-500">Enter scores, save drafts and submit results for review.</p></div><div className="flex flex-wrap gap-2">{admin && <><button onClick={browseResults} disabled={busy} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">Browse results</button><button onClick={() => navigate('/results-review')} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">Results review</button></>}</div></header>
     {notice && <p role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}{error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-    <section className="mb-5 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
-      <Field label="Academic year"><select className={cls} value={year} onChange={e => setYear(e.target.value)}>{years.map(y => <option key={y}>{y}</option>)}</select></Field>
-      <Field label="Term"><select className={cls} value={term} onChange={e => setTerm(e.target.value)}>{TERMS.map(t => <option key={t}>{t}</option>)}</select></Field>
-      <Field label="Class"><select className={cls} value={classId} onChange={e => { setClassId(e.target.value); loadSubjects(e.target.value); }}><option value="">Select class</option>{classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
-      <Field label="Subject"><select className={cls} value={subjectId} onChange={e => setSubjectId(e.target.value)} disabled={!classId}><option value="">Select subject</option>{subjects.map(s => <option key={s.id} value={s.id}>{s.name}{s.type ? ' (' + s.type + ')' : ''}</option>)}</select></Field>
-      {admin && <Field label="Teacher filter"><select className={cls} value={teacherId} onChange={e => setTeacherId(e.target.value)}><option value="">All teachers</option>{teachers.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></Field>}
-      <div className="flex items-end gap-2"><button onClick={loadSheet} disabled={!classId || !subjectId || busy} className="w-full rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Loading…' : 'Open score sheet'}</button></div>
+    <section className="mb-5 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
+      <Field label="Academic year"><select className={cls + ' mt-1 w-full'} value={year} onChange={e => setYear(e.target.value)}>{years.map(y => <option key={y}>{y}</option>)}</select></Field>
+      <Field label="Term"><select className={cls + ' mt-1 w-full'} value={term} onChange={e => setTerm(e.target.value)}>{TERMS.map(t => <option key={t}>{t}</option>)}</select></Field>
+      <Field label="Class"><select className={cls + ' mt-1 w-full'} value={classId} onChange={e => { setBrowse(false); setClassId(e.target.value); loadSubjects(e.target.value); }}><option value="">Select class</option>{classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+      <Field label="Subject"><select className={cls + ' mt-1 w-full'} value={subjectId} onChange={e => { setBrowse(false); setSubjectId(e.target.value); }} disabled={!classId}><option value="">Select subject</option>{subjects.map(s => <option key={s.id} value={s.id}>{s.name}{s.type ? ' (' + s.type + ')' : ''}</option>)}</select></Field>
+      {admin && browse && <Field label="Teacher filter"><select className={cls + ' mt-1 w-full'} value={teacherId} onChange={e => setTeacherId(e.target.value)}><option value="">All teachers</option>{teachers.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></Field>}
     </section>
+    {!admin && mySheets.length > 0 && <section className="mb-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="border-b border-slate-100 px-5 py-4"><h2 className="font-bold">My result submissions</h2><p className="mt-1 text-xs text-slate-500">Track drafts, returned sheets and results awaiting administrator approval.</p></div><div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>{['Class','Subject','Scores entered','Status','Action'].map(label => <th key={label} className="px-4 py-3">{label}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{mySheets.map(row => <tr key={row.classId + ':' + row.subjectId}><td className="px-4 py-3 font-semibold">{row.className}</td><td className="px-4 py-3">{row.subjectName}</td><td className="px-4 py-3">{Math.max(row.entered || 0, row.drafted || 0)} / {row.students || 0}</td><td className="px-4 py-3"><span className={'rounded-full px-2.5 py-1 text-xs font-semibold ' + (row.status === 'approved' ? 'bg-emerald-50 text-emerald-700' : row.status === 'submitted' ? 'bg-blue-50 text-blue-700' : row.status === 'returned' ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-600')}>{String(row.status || 'not_started').replace('_', ' ')}</span>{row.status === 'returned' && row.reviewNote && <p className="mt-1 max-w-xs text-xs text-amber-800">{row.reviewNote}</p>}</td><td className="px-4 py-3"><button type="button" onClick={() => openAssignedSheet(row)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold hover:bg-slate-50">Open sheet</button></td></tr>)}</tbody></table></div></section>}
 
     {browse ? <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="border-b border-slate-100 px-5 py-4"><h2 className="font-bold">Saved assessment records</h2><p className="mt-1 text-xs text-slate-500">{records.length} records · first 100 shown</p></div><div className="overflow-x-auto"><table className="w-full min-w-[1000px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>{['Student','Class','Subject','Teacher','CA1','CA2','CA3','Exam','Total','Grade','Sheet status'].map(h => <th key={h} className="px-3 py-3">{h}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{records.map(r => <tr key={r.id}>{[r.studentName,r.className,r.subjectName,r.teacherName || '-',r.ca1,r.ca2,r.ca3,r.exam,r.total,r.grade,r.sheetStatus || '-'].map((v,i) => <td key={i} className="px-3 py-3">{v ?? '-'}</td>)}</tr>)}</tbody></table>{!records.length && <p className="p-8 text-center text-sm text-slate-500">No results found for these filters.</p>}</div></section> : sheet && <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4"><div><h2 className="font-bold">{selectedClass?.name} · {subjects.find(s => String(s.id) === String(subjectId))?.name}</h2><p className="mt-1 text-xs text-slate-500">{term} {year} · Status: <span className="font-semibold">{sheet.status}</span></p></div><p className="text-sm text-slate-500">{completeCount} / {rows.length} students complete</p></div>
       {sheet.status === 'returned' && sheet.reviewNote && <p className="border-b border-amber-100 bg-amber-50 px-5 py-3 text-sm text-amber-800">Administrator note: {sheet.reviewNote}</p>}
       {localDraftRecovered && <div className="border-b border-blue-100 bg-blue-50 px-5 py-3 text-sm text-blue-900"><strong>Recovered unsaved entries.</strong> Scores saved on this device have been restored. Save a draft or submit to store them on the school server. <button type="button" onClick={clearLocalDraft} className="ml-2 font-bold underline">Discard recovery copy</button></div>}
-      {(sheet.canEdit || (admin && correcting)) && <div className="flex flex-wrap items-center gap-4 border-b border-slate-100 px-5 py-3 text-sm"><label className="flex items-center gap-2 font-medium text-slate-700"><input type="checkbox" checked={autoAdvance} onChange={e => { const value=e.target.checked; setAutoAdvance(value); localStorage.setItem('ss_assessment_auto_advance', value ? 'on' : 'off'); }} className="h-4 w-4 rounded border-slate-300 text-blue-700"/> Automatically move to the next score</label><label className="flex items-center gap-2 text-slate-600">Movement<select value={advanceMode} onChange={e => { const value=e.target.value; setAdvanceMode(value); localStorage.setItem('ss_assessment_advance_mode', value); }} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"><option value="vertical">Vertical — next student</option><option value="horizontal">Horizontal — next score</option></select></label><button type="button" onClick={downloadTemplate} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold">Download Excel template</button><label className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold hover:bg-slate-50">Upload filled template<input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={e => { importTemplate(e.target.files?.[0]); e.target.value=''; }}/></label></div>}
-      <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-3 py-3">Student</th>{activeFields.map(key => <th key={key} className="px-3 py-3">{key.toUpperCase()} / {maxima[key]}</th>)}<th className="px-3 py-3">Total</th><th className="px-3 py-3">Grade</th><th className="px-3 py-3">Remark</th></tr></thead><tbody className="divide-y divide-slate-100">{rows.map(row => { const complete = activeFields.every(key => row[key] !== ''); const total = complete ? activeFields.reduce((sum,key) => sum + Number(row[key]),0) : null; const grade = total == null ? {grade:'-',remark:'-'} : gradeFor(total,gradingConfig); const editable = (sheet.canEdit || correcting) && (!sheet.canEdit ? admin : true); return <tr key={row.studentId} className={complete ? '' : 'bg-amber-50/40'}><td className="px-3 py-3 font-medium">{row.name}<p className="text-xs font-normal text-slate-500">{row.admissionNo}</p></td>{activeFields.map(key => <td key={key} className="px-3 py-2"><input aria-label={row.name + ' ' + key} data-score-key={key} type="text" inputMode="numeric" maxLength={String(Math.max(0, Number(maxima[key]) || 0)).length} disabled={!editable} value={row[key]} onChange={e => { const digits=e.target.value.replace(/\D/g,''); const value=digits.slice(0,String(Math.max(0, Number(maxima[key]) || 0)).length); updateScore(row.studentId,key,value); if (value.length === String(Math.max(0, Number(maxima[key]) || 0)).length && Number(value) <= maxima[key]) advanceScoreFocus(e.currentTarget,key); }} className="w-24 rounded-lg border border-slate-300 px-2.5 py-2 disabled:bg-slate-100" /></td>)}<td className="px-3 py-3 font-semibold">{total ?? '-'}</td><td className="px-3 py-3">{grade.grade}</td><td className="px-3 py-3">{grade.remark}</td></tr>; })}</tbody></table></div>
+      {(sheet.canEdit || (admin && correcting)) && <div className="flex flex-wrap items-center gap-4 border-b border-slate-100 px-5 py-3 text-sm"><button type="button" role="switch" aria-checked={autoAdvance} onClick={() => { const value = !autoAdvance; setAutoAdvance(value); localStorage.setItem('ss_assessment_auto_advance', value ? 'on' : 'off'); }} className={'inline-flex items-center gap-2 rounded-full px-2 py-1.5 text-xs font-semibold transition ' + (autoAdvance ? 'bg-blue-50 text-blue-800' : 'bg-slate-100 text-slate-600')}><span className={'relative h-5 w-9 rounded-full transition ' + (autoAdvance ? 'bg-blue-700' : 'bg-slate-400')}><span className={'absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ' + (autoAdvance ? 'translate-x-4' : 'translate-x-0.5')}/></span>Auto-advance</button><label className="flex items-center gap-2 text-slate-600">Direction<select value={advanceMode} onChange={e => { const value=e.target.value; setAdvanceMode(value); localStorage.setItem('ss_assessment_advance_mode', value); }} className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm"><option value="vertical">Vertical — next student</option><option value="horizontal">Horizontal — next score</option></select></label><button type="button" onClick={downloadTemplate} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold">Download Excel template</button><label className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold hover:bg-slate-50">Upload filled template<input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={e => { importTemplate(e.target.files?.[0]); e.target.value=''; }}/></label></div>}
+      <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-3 py-3">Student</th>{activeFields.map(key => <th key={key} className="px-3 py-3">{key.toUpperCase()} / {maxima[key]}</th>)}<th className="px-3 py-3">Total</th><th className="px-3 py-3">Grade</th><th className="px-3 py-3">Remark</th></tr></thead><tbody className="divide-y divide-slate-100">{rows.map(row => { const complete = activeFields.every(key => row[key] !== ''); const total = complete ? activeFields.reduce((sum,key) => sum + Number(row[key]),0) : null; const grade = total == null ? {grade:'-',remark:'-'} : gradeFor(total,gradingConfig); const editable = (sheet.canEdit || correcting) && (!sheet.canEdit ? admin : true); return <tr key={row.studentId} className={complete ? '' : 'bg-amber-50/40'}><td className="px-3 py-3 font-medium">{row.name}<p className="text-xs font-normal text-slate-500">{row.admissionNo}</p></td>{activeFields.map(key => { const invalid = row[key] !== '' && (!Number.isInteger(Number(row[key])) || Number(row[key]) < 0 || Number(row[key]) > maxima[key]); return <td key={key} className="px-3 py-2"><input aria-label={row.name + ' ' + key} aria-invalid={invalid} data-score-key={key} type="number" inputMode="numeric" min="0" max={maxima[key]} step="1" disabled={!editable} value={row[key]} onChange={e => { const value=e.target.value; updateScore(row.studentId,key,value); if (value !== '' && Number.isInteger(Number(value)) && Number(value) <= maxima[key] && value.length >= String(Math.max(0, Number(maxima[key]) || 0)).length) advanceScoreFocus(e.currentTarget,key); }} className={'w-20 rounded-lg border px-2.5 py-2 outline-none transition disabled:bg-slate-100 ' + (invalid ? 'border-red-500 bg-red-50 text-red-700 focus:border-red-600 focus:ring-2 focus:ring-red-100' : 'border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-100')} /></td>; })}<td className="px-3 py-3 font-semibold">{total ?? '-'}</td><td className="px-3 py-3">{grade.grade}</td><td className="px-3 py-3">{grade.remark}</td></tr>; })}</tbody></table></div>
       {missingRows.length > 0 && <div className="border-t border-amber-100 bg-amber-50/70 px-5 py-4 text-sm text-amber-900"><strong>Missing score tracking · {missingRows.length} student(s)</strong><ul className="mt-2 grid gap-1 sm:grid-cols-2">{missingRows.slice(0,8).map(row => <li key={row.studentId}>{row.name}: {row.missing.map(key => key.toUpperCase()).join(', ')}</li>)}</ul>{missingRows.length > 8 && <p className="mt-1 text-xs">And {missingRows.length - 8} more student(s).</p>}<p className="mt-2 text-xs text-amber-800">Blank score components remain blank in the draft and are shown as missing for review.</p></div>}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 p-4">
-        <div className="flex flex-wrap gap-2">{sheet.canEdit && <><button disabled={busy} onClick={saveDraft} className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold">Save draft</button><button disabled={busy || !rows.length} onClick={submitScores} className="rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white">Submit results</button></>}{admin && sheet.status === 'submitted' && <><button disabled={busy} onClick={() => review('approve')} className="rounded-xl bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1D4ED8]">Approve results</button><button disabled={busy} onClick={() => review('return')} className="rounded-xl border border-amber-300 px-4 py-2 text-sm font-semibold text-amber-800">Return to teacher</button></>}{admin && ['submitted','approved','returned'].includes(sheet.status) && !correcting && <button onClick={() => setCorrecting(true)} className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold">Correct scores</button>}</div>
+        <div className="flex flex-wrap gap-2">{sheet.canEdit && <><button disabled={busy} onClick={saveDraft} className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold">Save draft</button><button disabled={busy || !rows.length} onClick={submitScores} className="rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white">{admin || !settings.requireApproval ? 'Submit results' : 'Submit for approval'}</button>{['draft','returned'].includes(sheet.status) && <button disabled={busy} onClick={clearScores} className="rounded-xl border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">Clear scores</button>}</>}{admin && sheet.status === 'submitted' && <><button disabled={busy} onClick={() => review('approve')} className="rounded-xl bg-[#2563EB] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1D4ED8]">Approve results</button><button disabled={busy} onClick={() => review('return')} className="rounded-xl border border-amber-300 px-4 py-2 text-sm font-semibold text-amber-800">Return to teacher</button></>}{admin && ['submitted','approved','returned'].includes(sheet.status) && !correcting && <button onClick={() => setCorrecting(true)} className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold">Correct scores</button>}</div>
         {correcting && <div className="flex w-full flex-wrap items-end gap-2"><Field label="Reason for correction"><input value={correctionReason} onChange={e => setCorrectionReason(e.target.value)} className={cls + ' min-w-72'} placeholder="Explain why the scores are changing" /></Field><button disabled={busy} onClick={saveCorrection} className="rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white">Save correction</button><button onClick={() => setCorrecting(false)} className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold">Cancel</button></div>}
       </div>
     </section>}
