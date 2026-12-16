@@ -1,3 +1,4 @@
+import { isSchoolAdmin } from '../roles.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { get, post, put, token, savedUser } from '../../../js/api.js';
@@ -15,7 +16,7 @@ function gradeFor(total, config) {
 export default function AssessmentsPage() {
   const navigate = useNavigate();
   const user = useMemo(() => savedUser(), []);
-  const admin = user?.role === 'admin';
+  const admin = isSchoolAdmin(user);
   const [settings, setSettings] = useState({});
   const [classes, setClasses] = useState([]);
   const [assignments, setAssignments] = useState([]);
