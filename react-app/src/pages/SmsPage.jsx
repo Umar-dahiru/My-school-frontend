@@ -1,7 +1,7 @@
 import { isSchoolAdmin } from '../roles.js';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { clearSession, savedUser, token, get, post } from '../../../js/api.js';
+import { savedUser, token, get, post } from '../../../js/api.js';
 import { smsInfo, MAX_SMS_CHARS } from '../../../js/sms.js';
 
 const field='mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm';
@@ -28,7 +28,6 @@ export default function SmsPage(){
  async function openDetails(id){try{setDetail(await get('/sms/messages/'+id));}catch(e){setError(e.message)}}
  async function retry(){try{await post('/sms/messages/'+detail.message.id+'/retry',{});setNotice('SMS retry started.');await openDetails(detail.message.id);await loadHistory()}catch(e){setError(e.message)}}
  async function test(){try{const r=await post('/sms/test',{phone});setNotice('Test SMS sent to '+r.sentTo);setPhone('');await loadAccount()}catch(e){setError(e.message)}}
- async function logout(){try{await post('/auth/logout')}catch{}clearSession();navigate('/login',{replace:true})}
  if(!token()||!user||!isSchoolAdmin(user))return null;
  const pages=Math.max(1,Math.ceil(total/10));
  return <main className="min-h-screen bg-slate-50 text-slate-900"><section className="mx-auto max-w-7xl space-y-6 px-4 py-8"><div><p className="text-sm font-semibold text-blue-700">School communication</p><h1 className="text-3xl font-extrabold">SMS centre</h1><p className="text-sm text-slate-500">Check your provider wallet, estimate message cost and track deliveries.</p></div>
