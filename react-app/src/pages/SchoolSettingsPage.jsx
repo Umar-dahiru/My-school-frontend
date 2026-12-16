@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { clearSession, savedUser, token, get, post, put } from '../../../js/api.js';
+import { savedUser, token, get, put } from '../../../js/api.js';
 
-const LEVELS = ['Nursery', 'Primary', 'JSS', 'SSS'];
 const TERMS = ['First Term', 'Second Term', 'Third Term'];
 const field = 'mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100';
 const btn = 'rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-50';
@@ -29,9 +28,9 @@ function resizeImage(file) {
 
 const initial = {
   schoolName: '', shortName: '', address: '', principal: '', academicYear: '',
-  currentTerm: 'First Term', admissionSectionPrefixes: {},
+  currentTerm: 'First Term',
   requireApproval: true, attendanceEditDays: 3, promotionPassMark: 40,
-  promotionMinAttendance: 0, educationSections: {},
+  promotionMinAttendance: 0,
 };
 
 export default function SchoolSettingsPage() {
@@ -61,9 +60,6 @@ export default function SchoolSettingsPage() {
   }, [navigate, user]);
 
   function update(key, value) { setSettings((current) => ({ ...current, [key]: value })); }
-  function updateLevel(key, level, value) {
-    setSettings((current) => ({ ...current, [key]: { ...(current[key] || {}), [level]: value } }));
-  }
   async function chooseLogo(event) {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -82,13 +78,10 @@ export default function SchoolSettingsPage() {
         principal: settings.principal.trim(),
         academicYear: settings.academicYear.trim(),
         currentTerm: settings.currentTerm,
-        admissionPrefix: settings.admissionPrefix || '',
-        admissionSectionPrefixes: Object.fromEntries(LEVELS.map((level) => [level, settings.admissionSectionPrefixes?.[level] ?? settings.admissionPrefix ?? ''])),
         requireApproval: Boolean(settings.requireApproval),
         attendanceEditDays: Number(settings.attendanceEditDays),
         promotionPassMark: Number(settings.promotionPassMark),
         promotionMinAttendance: Number(settings.promotionMinAttendance),
-        educationSections: Object.fromEntries(LEVELS.map((level) => [level, { electivesEnabled: Boolean(settings.educationSections?.[level]?.electivesEnabled) }])),
       };
       if (logo !== undefined) payload.logo = logo;
       await put('/settings', payload);
@@ -97,18 +90,9 @@ export default function SchoolSettingsPage() {
     } catch (err) { setError(err.message || 'Could not save school settings.'); }
     finally { setSaving(false); }
   }
-  async function signOut() {
-    try { await post('/auth/logout'); } catch {}
-    clearSession(); navigate('/login', { replace: true });
-  }
-
   if (!token() || !user || user.role !== 'admin') return null;
-  return <main className="min-h-screen bg-slate-50 text-slate-900">
-    <header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
-      <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-700">Nextech SMS</p><h1 className="text-lg font-bold">School settings</h1></div>
-      <div className="flex items-center gap-3"><Link to="/dashboard" className="text-sm font-semibold text-slate-600 hover:text-blue-700">Dashboard</Link><button onClick={signOut} className={secondary}>Sign out</button></div>
-    </div></header>
-    <section className="mx-auto max-w-5xl space-y-5 px-4 py-8 sm:px-6">
+  return <main className="mx-auto max-w-5xl space-y-5 px-4 py-6 text-slate-900 sm:px-6 lg:px-8">
+    <section className="space-y-5">
       <div><h2 className="text-2xl font-bold">Configure your school</h2><p className="mt-1 text-sm text-slate-500">These settings are saved to your school's existing backend record.</p></div>
       {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
       {notice && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}
@@ -120,18 +104,17 @@ export default function SchoolSettingsPage() {
             <div><label className="block text-sm font-medium">School logo<input type="file" accept="image/png,image/jpeg" onChange={chooseLogo} className="mt-2 block max-w-full text-sm" /></label><button type="button" className="mt-2 text-sm font-semibold text-red-700" onClick={() => { setLogo(''); setLogoPreview(''); }}>Remove logo</button><p className="mt-1 text-xs text-slate-500">PNG or JPEG; resized to a maximum of 256 pixels.</p></div>
           </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <label className="text-sm font-medium">Full school name<input required maxLength={150} className={field} value={settings.schoolName} onChange={(e) => update('schoolName', e.target.value)} /></label>
+            <label className="text-sm font-medium">Full school name<input required maxLength={150} className={field} value={settings.schoolName} onChange={(e) => update('schoolName', e.target.value)} /><span className="mt-1 block text-xs text-slate-500">Defaults to the official school name saved during registration.</span></label>
             <label className="text-sm font-medium">Short name<input required maxLength={40} className={field} value={settings.shortName} onChange={(e) => update('shortName', e.target.value)} /></label>
             <label className="text-sm font-medium">Principal<input className={field} value={settings.principal} onChange={(e) => update('principal', e.target.value)} /></label>
             <label className="text-sm font-medium sm:col-span-2">School address<textarea rows={2} className={field} value={settings.address} onChange={(e) => update('address', e.target.value)} /></label>
           </div>
         </section>
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h3 className="font-bold">Academic session and admission numbers</h3>
+          <h3 className="font-bold">Academic session</h3>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <label className="text-sm font-medium">Academic year<input required pattern="\\d{4}/\\d{4}" placeholder="2026/2027" className={field} value={settings.academicYear} onChange={(e) => update('academicYear', e.target.value)} /></label>
             <label className="text-sm font-medium">Current term<select className={field} value={settings.currentTerm} onChange={(e) => update('currentTerm', e.target.value)}>{TERMS.map((term) => <option key={term}>{term}</option>)}</select></label>
-            {LEVELS.map((level) => <label key={level} className="text-sm font-medium">{level} admission prefix<input maxLength={30} className={field} value={settings.admissionSectionPrefixes?.[level] ?? settings.admissionPrefix ?? ''} onChange={(e) => updateLevel('admissionSectionPrefixes', level, e.target.value)} /><span className="mt-1 block text-xs text-slate-500">Example: {settings.admissionSectionPrefixes?.[level] ?? settings.admissionPrefix ?? ''}0001</span></label>)}
           </div>
         </section>
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -145,9 +128,10 @@ export default function SchoolSettingsPage() {
             </div>
           </div>
         </section>
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h3 className="font-bold">Education section policies</h3><p className="mt-1 text-sm text-slate-500">Disable electives only after removing elective subject assignments from that level.</p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">{LEVELS.map((level) => <label key={level} className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 text-sm"><input type="checkbox" checked={Boolean(settings.educationSections?.[level]?.electivesEnabled)} onChange={(e) => updateLevel('educationSections', level, { electivesEnabled: e.target.checked })} /><span><b>{level}</b><span className="block text-slate-500">Elective courses enabled</span></span></label>)}</div>
+        <section className="rounded-2xl border border-blue-200 bg-blue-50 p-5">
+          <h3 className="font-bold text-blue-900">Manage education sections</h3>
+          <p className="mt-1 text-sm text-blue-800">Create and configure your school's own education sections, elective policies and section order from Class management.</p>
+          <Link to="/classes" className="mt-3 inline-flex rounded-lg bg-blue-800 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-900">Open classes & sections</Link>
         </section>
         <div className="flex justify-end"><button disabled={saving} className={primary}>{saving ? 'Saving settings…' : 'Save all settings'}</button></div>
       </form>}

@@ -4,7 +4,6 @@ import { apiBlob, get, put, savedUser, token } from '../../../js/api.js';
 import ReportCardSettings from '../components/ReportCardSettings.jsx';
 
 const TERMS = ['First Term', 'Second Term', 'Third Term'];
-const LEVELS = ['Nursery', 'Primary', 'JSS', 'SSS'];
 const field = 'mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100';
 const panel = 'rounded-2xl border border-slate-200 bg-white p-5 shadow-sm';
 

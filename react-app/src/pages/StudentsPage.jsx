@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { get, post, put, del, token, savedUser } from '../../../js/api.js';
 
 const STATUSES = ['Active', 'Inactive', 'Graduated', 'Withdrawn'];
-const LEVELS = ['Nursery', 'Primary', 'JSS', 'SSS'];
 const COLUMNS = ['AdmissionNo', 'Name', 'Gender', 'DOB', 'Class', 'ElectiveSubjectCode', 'GuardianName', 'GuardianPhone', 'GuardianEmail', 'AdmissionDate', 'Status'];
 
 function Field({ label, children, className = '' }) {
@@ -21,6 +20,7 @@ export default function StudentsPage() {
   const user = useMemo(() => savedUser(), []);
   const isAdmin = user?.role === 'admin';
   const [classes, setClasses] = useState([]);
+  const [sections, setSections] = useState([]);
   const [settings, setSettings] = useState({});
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
@@ -38,9 +38,10 @@ export default function StudentsPage() {
   const pageSize = 20;
 
   const loadReferenceData = useCallback(async () => {
-    const [classResult, schoolSettings] = await Promise.all([get('/classes'), get('/settings')]);
+    const [classResult, schoolSettings, sectionResult] = await Promise.all([get('/classes'), get('/settings'), get('/sections')]);
     setClasses(classResult.data || []);
     setSettings(schoolSettings || {});
+    setSections(sectionResult.data || []);
   }, []);
 
   const loadStudents = useCallback(async () => {
@@ -214,10 +215,7 @@ export default function StudentsPage() {
   }
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  const prefixForClass = (classId) => {
-    const selected = classes.find(c => c.id === classId);
-    return settings.admissionSectionPrefixes?.[selected?.level] ?? settings.admissionPrefix ?? '';
-  };
+
 
   return <main className="min-h-screen bg-slate-50 px-4 py-7 text-slate-900 sm:px-6 lg:px-8">
     <div className="mx-auto max-w-7xl">
@@ -231,12 +229,12 @@ export default function StudentsPage() {
 
       {notice && <div role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}
       {error && <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
-      {isAdmin && nextAdmission && <div className="mb-5 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-900">Latest admission: <strong>{nextAdmission.lastAdmissionNo || 'None yet'}</strong> · Next number: <strong>{nextAdmission.prefix}{nextAdmission.nextNumber}</strong> · Academic year: {settings.academicYear || 'Not set'}</div>}
+      {isAdmin && nextAdmission && <div className="mb-5 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-900">Latest admission: <strong>{nextAdmission.lastAdmissionNo || 'None yet'}</strong> · Next number: <strong>{nextAdmission.nextNumber}</strong> · Academic year: {settings.academicYear || 'Not set'}</div>}
 
       <section className="mb-5 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-4">
         <Field label="Search by name or admission number"><Input value={filters.q} placeholder="Search students…" onChange={e => { setPage(1); setFilters(f => ({ ...f, q: e.target.value })); }} /></Field>
         <Field label="Class"><Select value={filters.classId} onChange={e => { setPage(1); setFilters(f => ({ ...f, classId: e.target.value })); }}><option value="">All classes</option>{classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
-        <Field label="Education level"><Select value={filters.level} onChange={e => { setPage(1); setFilters(f => ({ ...f, level: e.target.value })); }}><option value="">All levels</option>{LEVELS.map(level => <option key={level}>{level}</option>)}</Select></Field>
+        <Field label="School section"><Select value={filters.level} onChange={e => { setPage(1); setFilters(f => ({ ...f, level: e.target.value })); }}><option value="">All levels</option>{sections.filter(section => section.status === 'active').map(section => <option key={section.id} value={section.name}>{section.name}</option>)}</Select></Field>
         <Field label="Student status"><Select value={filters.status} onChange={e => { setPage(1); setFilters(f => ({ ...f, status: e.target.value })); }}><option value="">All statuses</option>{STATUSES.map(status => <option key={status}>{status}</option>)}</Select></Field>
       </section>
 
@@ -253,7 +251,7 @@ export default function StudentsPage() {
         <section role="dialog" aria-modal="true" aria-labelledby="student-dialog-title" className="my-auto max-h-[95vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-7">
           <div className="mb-5 flex items-start justify-between"><div><h2 id="student-dialog-title" className="text-xl font-bold">{dialog.mode === 'view' ? 'Student details' : dialog.mode === 'edit' ? 'Edit student' : 'Add student'}</h2><p className="mt-1 text-sm text-slate-500">{dialog.mode === 'view' ? 'Student profile and guardian information.' : 'Complete the required student information.'}</p></div><button onClick={() => setDialog(null)} aria-label="Close" className="rounded-lg px-2 py-1 text-xl text-slate-400 hover:bg-slate-100">×</button></div>
           {dialog.mode === 'view' ? <dl className="grid gap-4 sm:grid-cols-2">{[['Admission number',dialog.student.admissionNo],['Full name',dialog.student.name],['Gender',dialog.student.gender],['Date of birth',dateText(dialog.student.dob)],['Class',dialog.student.className],['Elective subject',dialog.student.electiveSubjectName || '—'],['Status',dialog.student.status],['Guardian name',dialog.student.guardianName || '—'],['Guardian phone',dialog.student.guardianPhone || '—'],['Guardian email',dialog.student.guardianEmail || '—'],['Admission date',dateText(dialog.student.admissionDate)]].map(([k,v])=><div key={k}><dt className="text-xs font-medium text-slate-500">{k}</dt><dd className="mt-1 text-sm font-semibold">{v || '—'}</dd></div>)}</dl> : <form onSubmit={saveStudent} className="grid gap-4 sm:grid-cols-2">
-            {dialog.mode === 'create' ? <Field label="Admission number"><div className="mt-1.5 flex"><span className="inline-flex items-center rounded-l-xl border border-r-0 border-slate-300 bg-slate-50 px-3 text-sm text-slate-600">{prefixForClass(dialog.values.classId)}</span><Input className="mt-0 rounded-l-none" required value={dialog.values.admissionNumber || ''} onChange={e => changeFormField('admissionNumber',e.target.value)} /></div></Field> : <Field label="Admission number"><Input required value={dialog.values.admissionNo || ''} onChange={e => changeFormField('admissionNo',e.target.value)} /></Field>}
+            {dialog.mode === 'create' ? <Field label="Admission number"><Input required value={dialog.values.admissionNumber || ''} onChange={e => changeFormField('admissionNumber', e.target.value)} placeholder="Enter admission number" /></Field> : <Field label="Admission number"><Input required value={dialog.values.admissionNo || ''} onChange={e => changeFormField('admissionNo',e.target.value)} /></Field>}
             <Field label="Full name"><Input required minLength={2} value={dialog.values.name || ''} onChange={e => changeFormField('name',e.target.value)} placeholder="Surname and other names" /></Field>
             <Field label="Gender"><Select value={dialog.values.gender || 'Male'} onChange={e => changeFormField('gender',e.target.value)}><option>Male</option><option>Female</option></Select></Field>
             <Field label="Date of birth"><Input type="date" value={dialog.values.dob || ''} onChange={e => changeFormField('dob',e.target.value)} /></Field>

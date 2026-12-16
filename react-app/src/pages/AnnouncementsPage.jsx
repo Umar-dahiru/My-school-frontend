@@ -6,7 +6,6 @@ const AUDIENCES = [
   ['staff', 'All staff'], ['teachers', 'Teachers only'], ['admins', 'Admins only'],
   ['parents_all', 'All parents'], ['parents_level', 'Parents by level'], ['parents_class', 'Parents by class'],
 ];
-const LEVELS = ['Nursery', 'Primary', 'JSS', 'SSS'];
 const TERMS = ['First Term', 'Second Term', 'Third Term'];
 const input = 'mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100';
 const button = 'rounded-xl px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50';
@@ -27,6 +26,7 @@ export default function AnnouncementsPage() {
   const isAdmin = user?.role === 'admin';
   const [rows, setRows] = useState([]);
   const [classes, setClasses] = useState([]);
+  const [sections, setSections] = useState([]);
   const [attachments, setAttachments] = useState([]);
   const [channels, setChannels] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -37,7 +37,7 @@ export default function AnnouncementsPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [delivery, setDelivery] = useState(null);
-  const [form, setForm] = useState({ title: '', body: '', audience: 'staff', level: 'Primary', classId: '', pinned: false, expiresAt: '', email: false });
+  const [form, setForm] = useState({ title: '', body: '', audience: 'staff', level: '', classId: '', pinned: false, expiresAt: '', email: false });
 
 
   const load = useCallback(async () => {
@@ -52,9 +52,10 @@ export default function AnnouncementsPage() {
   useEffect(() => {
     if (!token() || !user) { navigate('/login', { replace: true }); return; }
     let active = true;
-    Promise.all([get('/classes').catch(() => ({ data: [] })), isAdmin ? get('/announcements/channels').catch(() => null) : Promise.resolve(null)]).then(([classResult, channelResult]) => {
+    Promise.all([get('/classes').catch(() => ({ data: [] })), get('/sections').catch(() => ({ data: [] })), isAdmin ? get('/announcements/channels').catch(() => null) : Promise.resolve(null)]).then(([classResult, sectionResult, channelResult]) => {
       if (!active) return;
       setClasses(classResult.data || classResult.classes || []);
+      setSections(sectionResult.data || []);
       setChannels(channelResult);
     });
     return () => { active = false; };
@@ -94,7 +95,7 @@ export default function AnnouncementsPage() {
       }
       const counts = result.recipients || {};
       setNotice('Announcement posted. ' + (counts.parents != null ? counts.parents + ' parent recipients.' : counts.staff + ' staff recipients.'));
-      setForm({ title: '', body: '', audience: 'staff', level: 'Primary', classId: '', pinned: false, expiresAt: '', email: false });
+      setForm({ title: '', body: '', audience: 'staff', level: sections.find(section => section.status === 'active')?.name || '', classId: '', pinned: false, expiresAt: '', email: false });
       setAttachments([]); setPage(1);
       if (page !== 1) setPage(1); else await load();
     } catch (err) { setError(err.message || 'Could not post announcement.'); }
@@ -166,7 +167,7 @@ export default function AnnouncementsPage() {
           <form onSubmit={submit} className="mt-5 space-y-4">
             <label className="block text-sm font-medium">Title<input className={input} maxLength={150} required value={form.title} onChange={(e) => setForm((v) => ({ ...v, title: e.target.value }))} /></label>
             <label className="block text-sm font-medium">Audience<select className={input} value={form.audience} onChange={(e) => { const next = { ...form, audience: e.target.value }; setForm(next); updatePreview(next); }} >{AUDIENCES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-            {form.audience === 'parents_level' && <label className="block text-sm font-medium">Education level<select className={input} value={form.level} onChange={(e) => { const next = { ...form, level: e.target.value }; setForm(next); updatePreview(next); }}>{LEVELS.map((level) => <option key={level}>{level}</option>)}</select></label>}
+            {form.audience === 'parents_level' && <label className="block text-sm font-medium">Education level<select className={input} value={form.level} onChange={(e) => { const next = { ...form, level: e.target.value }; setForm(next); updatePreview(next); }}>{sections.filter(section => section.status === 'active').map(section => <option key={section.id} value={section.name}>{section.name}</option>)}</select></label>}
             {form.audience === 'parents_class' && <label className="block text-sm font-medium">Class<select className={input} required value={form.classId} onChange={(e) => { const next = { ...form, classId: e.target.value }; setForm(next); updatePreview(next); }}><option value="">Choose class</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
             {preview && <p className="rounded-xl bg-blue-50 px-3 py-2 text-sm text-blue-800">Audience preview: {preview.people} people · {preview.withEmail} email addresses</p>}
             <label className="block text-sm font-medium">Message<textarea className={input + ' min-h-36'} required maxLength={5000} value={form.body} onChange={(e) => setForm((v) => ({ ...v, body: e.target.value }))} /></label>
