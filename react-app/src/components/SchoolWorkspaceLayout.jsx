@@ -71,7 +71,7 @@ export default function SchoolWorkspaceLayout() {
     navigate('/login', { replace: true });
   }
 
-  return <div className="school-workspace min-h-screen bg-slate-50 text-slate-900">
+  return <div className="school-workspace min-h-screen w-full min-w-0 max-w-full overflow-x-clip bg-slate-50 text-slate-900">
     {menuOpen && <button type="button" aria-label="Close navigation" onClick={() => setMenuOpen(false)} className="fixed inset-0 z-30 bg-slate-950/55 lg:hidden"/>}
     <aside className={'fixed inset-y-0 left-0 z-40 flex w-[272px] flex-col bg-[#0B2D6B] text-white shadow-xl transition-transform duration-300 ' + (menuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0')}>
       <div className="flex h-[76px] items-center gap-3 border-b border-white/10 px-5">
@@ -94,11 +94,11 @@ export default function SchoolWorkspaceLayout() {
         </div>
       </div>
     </aside>
-    <div className="min-h-screen lg:pl-[272px]">
+    <div className="min-h-screen min-w-0 max-w-full lg:pl-[272px]">
       <header className="sticky top-0 z-20 flex h-14 items-center border-b border-slate-200 bg-white/95 px-4 backdrop-blur lg:hidden">
         <button type="button" onClick={() => setMenuOpen(true)} aria-label="Open navigation" className="rounded-xl border border-slate-200 p-2.5 text-slate-700 hover:bg-slate-50"><Icon name="menu"/></button>
       </header>
-      <div className="min-h-[calc(100vh-56px)] lg:min-h-screen"><Outlet/></div>
+      <div className="min-h-[calc(100vh-56px)] min-w-0 max-w-full overflow-x-clip lg:min-h-screen"><Outlet/></div>
     </div>
   </div>;
 }
