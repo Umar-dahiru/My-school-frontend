@@ -1,5 +1,5 @@
 import { isSchoolAdmin } from '../roles.js';
-import { BookOpen, Eye, Pencil, Trash2 } from 'lucide-react';
+import { BookOpen, Eye, Pencil, Trash2, Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { get, post, put, del, token, savedUser } from '../../../js/api.js';
@@ -7,7 +7,7 @@ import { useConfirmDialog } from '../components/ConfirmDialog.jsx';
 import ToggleSwitch from '../components/ToggleSwitch.jsx';
 
 const blankClass = { name: '', level: '', classTeacherId: '', status: 'active' };
-const blankSection = { name: '', sortOrder: 10, status: 'active', electivesEnabled: false };
+const blankSection = { name: '', sortOrder: 10, status: 'active', electivesEnabled: false }; // New sections default to No for elective subjects.
 
 function Field({ label, children }) {
   return <label className="block text-sm font-semibold text-slate-700">{label}{children}</label>;
@@ -102,7 +102,7 @@ export default function ClassesPage() {
     setSectionDialog({
       row,
       values: row
-        ? { name: row.name, sortOrder: row.sortOrder, status: row.status, electivesEnabled: row.electivesEnabled }
+        ? { name: row.name, sortOrder: row.sortOrder, status: row.status, electivesEnabled: Boolean(row.electivesEnabled) }
         : { ...blankSection, sortOrder: (sections.reduce((max, item) => Math.max(max, item.sortOrder || 0), 0) + 10) },
     });
   }
@@ -177,14 +177,14 @@ export default function ClassesPage() {
     <div className="mx-auto max-w-7xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div><p className="text-sm font-bold uppercase tracking-wide text-blue-700">School structure</p><h1 className="mt-1 text-3xl font-extrabold sm:text-4xl">Classes & sections</h1><p className="mt-2 text-base text-slate-600">Create the education sections your school uses, configure their policies, and organise classes.</p></div>
-        {admin && <div className="flex flex-wrap gap-2"><button onClick={() => openSectionForm()} className="rounded-xl border border-blue-700 bg-white px-4 py-3 text-base font-bold text-blue-800 hover:bg-blue-50">Add section</button><button onClick={() => openClassForm()} disabled={!activeSections.length} className="rounded-xl bg-blue-700 px-4 py-3 text-base font-bold text-white hover:bg-blue-800 disabled:opacity-50">Add class</button></div>}
+        {admin && <div className="flex flex-wrap gap-2"><button onClick={() => openSectionForm()} className="inline-flex items-center gap-2 rounded-xl border border-blue-700 bg-white px-4 py-3 text-base font-bold text-blue-800 hover:bg-blue-50"><Plus size={18}/>Add section</button><button onClick={() => openClassForm()} disabled={!activeSections.length} className="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-3 text-base font-bold text-white hover:bg-blue-800 disabled:opacity-50"><Plus size={18}/>Add class</button></div>}
       </header>
 
       {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-base text-emerald-800">{notice}</p>}
       {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-base text-red-700">{error}</p>}
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-bold">Your school sections</h2><p className="mt-1 text-sm text-slate-500">Section names and policies are private to this school.</p></div>{admin && <button onClick={() => openSectionForm()} className="rounded-lg bg-[#2563EB] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#1D4ED8]">+ New section</button>}</div>
+        <div className="mb-4"><h2 className="text-xl font-bold">Your school sections</h2><p className="mt-1 text-sm text-slate-500">Section names and policies are private to this school.</p></div>
         {loading ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{[1,2,3,4].map(x => <div key={x} className="h-28 animate-pulse rounded-xl bg-slate-100"/>)}</div>
           : sections.length ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{sections.map(section => <article key={section.id} className="rounded-xl border border-slate-200 p-4">
             <div className="flex items-start justify-between gap-2"><h3 className="text-lg font-bold">{section.name}</h3><span className={section.status === 'active' ? 'rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800' : 'rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600'}>{section.status}</span></div>

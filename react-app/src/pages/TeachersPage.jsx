@@ -81,6 +81,13 @@ export default function TeachersPage() {
   }
   async function changeStatus(teacher) {
     const next = teacher.status === 'active' ? 'disabled' : 'active';
+    const enabling = next === 'active';
+    if (!(await confirmAction({
+      title: enabling ? 'Enable this teacher?' : 'Disable this teacher?',
+      message: (enabling ? 'Enable ' : 'Disable ') + teacher.name + ' for this school?',
+      confirmLabel: enabling ? 'Enable teacher' : 'Disable teacher',
+      tone: enabling ? 'success' : 'danger',
+    }))) return;
     try { await patch('/teachers/' + teacher.id + '/status', { status: next }); setNotice('Teacher ' + (next === 'active' ? 'enabled' : 'disabled') + ' for this school.'); await load(); if (profile?.id === teacher.id) await viewProfile(teacher.id); }
     catch (e) { setError(e.message || 'Unable to update teacher status.'); }
   }
