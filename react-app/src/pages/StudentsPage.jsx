@@ -19,8 +19,6 @@ function Select(props) {
 }
 const dateText = (value) => value ? new Date(value + (String(value).length === 10 ? 'T00:00:00' : '')).toLocaleDateString() : '—';
 
-const dateText = (value) => value ? new Date(value + (String(value).length === 10 ? 'T00:00:00' : '')).toLocaleDateString() : '—';
-
 const IMPORT_REQUIRED = ['AdmissionNo', 'Gender', 'Class'];
 const IMPORT_ALIASES = {
   AdmissionNo: ['admissionno', 'admissionnumber', 'admno', 'admissionnum', 'regno'],
