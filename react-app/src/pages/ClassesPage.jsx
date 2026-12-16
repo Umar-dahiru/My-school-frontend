@@ -1,3 +1,4 @@
+import { isSchoolAdmin } from '../roles.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { get, post, put, del, token, savedUser } from '../../../js/api.js';
@@ -26,7 +27,7 @@ function Modal({ title, onClose, children }) {
 export default function ClassesPage() {
   const navigate = useNavigate();
   const user = useMemo(() => savedUser(), []);
-  const admin = user?.role === 'admin';
+  const admin = isSchoolAdmin(user);
   const [rows, setRows] = useState([]);
   const [sections, setSections] = useState([]);
   const [teachers, setTeachers] = useState([]);
