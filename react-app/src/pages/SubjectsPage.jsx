@@ -4,13 +4,13 @@ import { useConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { get, post, put, del, token, savedUser } from '../../../js/api.js';
-import { useConfirmDialog } from '../components/ConfirmDialog.jsx';
+
 
 function Field({ label, children }) { return <label className="block text-sm font-medium text-slate-700">{label}{children}</label>; }
 function Input(props) { return <input {...props} className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100" />; }
 export default function SubjectsPage() {
   const { confirm: confirmAction } = useConfirmDialog();
-  const { confirm: confirmAction } = useConfirmDialog();
+
   const navigate = useNavigate();
   const user = useMemo(() => savedUser(), []);
   const admin = isSchoolAdmin(user);
