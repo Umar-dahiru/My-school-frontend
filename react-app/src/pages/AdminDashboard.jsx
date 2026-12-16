@@ -153,7 +153,7 @@ export default function AdminDashboard() {
   const loadDashboard = useCallback(async ({ quiet = false } = {}) => {
     if (!quiet) setLoading(true);
     setError('');
-    const [summaryResult, settingsResult, announcementsResult] = await Promise.allSettled([
+    const [summaryResult, settingsResult, announcementsResult, subscriptionResult] = await Promise.allSettled([
       get('/dashboard/'),
       get('/settings'),
       get('/announcements', { limit: 5 }),
