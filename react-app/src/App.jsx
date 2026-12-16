@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { ConfirmDialogProvider } from './components/ConfirmDialog.jsx';
 import Login from './pages/Login.jsx';
 import ForgotSchoolPassword from './pages/ForgotSchoolPassword.jsx';
 import AdminDashboard from './pages/AdminDashboard.jsx';
@@ -44,6 +45,7 @@ import ParentLinkRequestsPage from './pages/ParentLinkRequestsPage.jsx';
 
 export default function App() {
   return (
+    <ConfirmDialogProvider>
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/parent" element={<ParentLayout />}>
@@ -92,5 +94,6 @@ export default function App() {
       <Route path="/platform/enrollment-snapshots" element={<PlatformEnrollmentSnapshotsPage />} />
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
+    </ConfirmDialogProvider>
   );
 }
