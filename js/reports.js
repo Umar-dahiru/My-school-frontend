@@ -66,6 +66,7 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
 
     const params = { year: $('#y').value, term: $('#t').value, ...(studentId ? { classId } : {}) };
     const label = studentId ? optionText('s') : optionText('c');
+    $('#dl').textContent = studentId ? 'Download this student' : 'Download whole class';
 
     return {
       path: studentId ? `/reports/student/${studentId}/pdf` : `/reports/class/${classId}/pdf`,
@@ -230,6 +231,7 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
 
     if (!pdf) return;
 
+    if (previewObserver) previewObserver.disconnect();
     $('#pdfbox').innerHTML = `
       <iframe class="pdf-frame" src="${pdf.url}" title="Report card preview"></iframe>
       <p class="mu small">Preview blank on your phone? <a href="${pdf.url}" target="_blank" rel="noopener">Open the PDF</a> or use Download.</p>`;
