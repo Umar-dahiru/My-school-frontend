@@ -358,8 +358,8 @@ html, body, #root {
 }
 
 /* One consistent, fixed notification treatment for all school workspace pages. */
-.school-workspace main [role="alert"],
-.school-workspace main [role="status"] {
+#root [role="alert"],
+#root [role="status"] {
   position: fixed !important;
   z-index: 100 !important;
   top: max(4.5rem, env(safe-area-inset-top) + 1rem) !important;
@@ -379,7 +379,7 @@ html, body, #root {
   overflow-wrap: anywhere;
   animation: workspace-toast-life 4.5s ease-in-out forwards;
 }
-.school-workspace main [role="alert"] {
+#root [role="alert"] {
   border-color: #fecaca !important;
   color: #991b1b !important;
 }
@@ -393,19 +393,19 @@ html, body, #root {
   8%, 78% { opacity: 1; transform: translate(-50%, 0); }
   100% { opacity: 0; visibility: hidden; transform: translate(-50%, -8px); }
 }
-html[data-theme="dark"] .school-workspace main [role="status"] {
+html[data-theme="dark"] #root [role="status"] {
   background: rgba(20,36,58,.98) !important;
   border-color: #166534 !important;
   color: #86efac !important;
 }
-html[data-theme="dark"] .school-workspace main [role="alert"] {
+html[data-theme="dark"] #root [role="alert"] {
   background: rgba(20,36,58,.98) !important;
   border-color: #991b1b !important;
   color: #fca5a5 !important;
 }
 @media (max-width: 640px) {
-  .school-workspace main [role="alert"],
-  .school-workspace main [role="status"] {
+  #root [role="alert"],
+  #root [role="status"] {
     top: max(4rem, env(safe-area-inset-top) + .75rem) !important;
     width: calc(100vw - 1rem) !important;
     max-width: calc(100vw - 1rem) !important;
@@ -413,6 +413,6 @@ html[data-theme="dark"] .school-workspace main [role="alert"] {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .school-workspace main [role="alert"],
-  .school-workspace main [role="status"] { animation: none; }
+  #root [role="alert"],
+  #root [role="status"] { animation-duration: 4.5s; animation-timing-function: linear; }
 }
