@@ -46,6 +46,7 @@ export default function ReportCardPdfPreview({ classId, studentId, studentName, 
     setLoading(true);
     setError('');
     setPdf(null);
+    setBlob(null);
     setPageNumber(1);
     if (renderTaskRef.current) renderTaskRef.current.cancel();
     try {
@@ -78,6 +79,8 @@ export default function ReportCardPdfPreview({ classId, studentId, studentName, 
       if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
     };
   }, [loadPdf, studentId]);
+
+  useEffect(() => () => { if (pdf) pdf.destroy(); }, [pdf]);
 
   const renderPage = useCallback(async () => {
     if (!pdf || !canvasRef.current || !containerRef.current) return;
