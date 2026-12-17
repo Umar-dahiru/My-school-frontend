@@ -29,6 +29,7 @@ export default function ReportsPage() {
   const [classId, setClassId] = useState('');
   const [studentId, setStudentId] = useState('');
   const [students, setStudents] = useState([]);
+  const [reportLayout, setReportLayout] = useState({ template: 'classic', density: 'comfortable' });
   const [studentsLoading, setStudentsLoading] = useState(false);
   const [pdfOpen, setPdfOpen] = useState(false);
   const [cumulative, setCumulative] = useState(null);
@@ -51,12 +52,13 @@ export default function ReportsPage() {
   }, [navigate, user]);
 
   const loadClassStudents = useCallback(async () => {
-    if (!classId) { setStudents([]); setStudentId(''); setStudentsLoading(false); return; }
+    if (!classId) { setStudents([]); setStudentId(''); setReportLayout({ template: 'classic', density: 'comfortable' }); setStudentsLoading(false); return; }
     setStudents([]);
     setStudentsLoading(true);
     try {
       const result = await get(`/reports/class/${classId}/students`, { year, term });
       setStudents(result.data || []);
+      setReportLayout(result.layout || { template: 'classic', density: 'comfortable' });
       setStudentId('');
     } catch (e) { setError(e.message || 'Unable to load class report details.'); }
     finally { setStudentsLoading(false); }
@@ -181,6 +183,8 @@ export default function ReportsPage() {
       className={classes.find(item => item.id === classId)?.name}
       year={year}
       term={term}
+      template={reportLayout.template}
+      density={reportLayout.density}
     />}
 
     {cumulative && <section className={panel + ' mt-6'}><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-bold">Cumulative broadsheet · {cumulative.class.name}</h2><p className="mt-1 text-sm text-slate-500">{year} · {cumulative.summary.complete} complete of {cumulative.summary.students} students</p></div><button onClick={downloadCumulativeCsv} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">Download CSV</button></div><div className="mt-4 overflow-x-auto"><div id="cumulative-broadsheet-sheet" className="bg-white p-3" style={{ width: "max-content", minWidth: "100%" }}><h3 className="mb-2 text-center text-sm font-bold">Cumulative Broadsheet · {cumulative.class.name} · {year}</h3><table className="min-w-full text-left text-xs"><thead className="bg-slate-50"><tr><th className="p-2">Student</th>{cumulative.subjects.map(s => <th key={s.id} className="p-2">{s.subject}<span className="block font-normal text-slate-500">T1 · T2 · T3 · Avg</span></th>)}<th className="p-2">Annual avg.</th><th className="p-2">Position</th><th className="p-2">Status</th></tr></thead><tbody className="divide-y divide-slate-100">{cumulative.students.map(row => <tr key={row.student.id}><td className="whitespace-nowrap p-2 font-semibold">{row.student.name}<span className="block font-normal text-slate-500">{row.student.admissionNo}</span></td>{row.subjects.map(s => <td key={s.subjectId} className="whitespace-nowrap p-2">{['First Term','Second Term','Third Term'].map(t => s.terms[t] ?? '—').join(' / ')} / {s.average ?? '—'}</td>)}<td className="p-2">{row.annualAverage ?? '—'}</td><td className="p-2">{row.position ? `${row.position}/${row.of}` : '—'}</td><td className="p-2">{row.complete ? 'Complete' : `${row.missingCount} missing`}</td></tr>)}</tbody></table></div></div><p className="mt-3 text-xs text-slate-500">Unapproved or missing scores remain blank; they are not calculated as zero.</p><button onClick={downloadCumulativePdf} disabled={!!busy} className="mt-3 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">Download results-sheet PDF</button></section>}

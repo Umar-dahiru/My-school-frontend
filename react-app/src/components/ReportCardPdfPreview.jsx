@@ -19,8 +19,12 @@ function saveBlob(blob, filename) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-export default function ReportCardPdfPreview({ classId, studentId, studentName, className, year, term }) {
-  const [template, setTemplate] = useState('classic');
+const TEMPLATE_LABELS = {
+  classic: 'Classic', modern: 'Modern', minimal: 'Minimal', compact: 'Compact',
+  ledger: 'Ruled Ledger', heritage: 'Navy & Gold', nursery: 'Early Years',
+};
+
+export default function ReportCardPdfPreview({ classId, studentId, studentName, className, year, term, template = 'classic', density = 'comfortable' }) {
   const [blob, setBlob] = useState(null);
   const [pdf, setPdf] = useState(null);
   const [pageNumber, setPageNumber] = useState(1);
@@ -53,7 +57,7 @@ export default function ReportCardPdfPreview({ classId, studentId, studentName, 
       const path = scope === 'student'
         ? `/reports/student/${studentId}/pdf`
         : `/reports/class/${classId}/pdf`;
-      const params = { year, term, template, ...(scope === 'student' ? { classId } : {}) };
+      const params = { year, term, ...(scope === 'student' ? { classId } : {}) };
       const nextBlob = await apiBlob(path, params);
       if (requestId !== requestRef.current) return;
       const url = URL.createObjectURL(nextBlob);
@@ -125,9 +129,9 @@ export default function ReportCardPdfPreview({ classId, studentId, studentName, 
       const isStudent = scope === 'student';
       if (isStudent && !studentId) throw new Error('Select a student first.');
       if (scope === 'class' && studentId) {
-        file = await apiBlob(`/reports/class/${classId}/pdf`, { year, term, template });
+        file = await apiBlob(`/reports/class/${classId}/pdf`, { year, term });
       } else if (isStudent && !blob) {
-        file = await apiBlob(`/reports/student/${studentId}/pdf`, { year, term, template, classId });
+        file = await apiBlob(`/reports/student/${studentId}/pdf`, { year, term, classId });
       }
       if (!file) throw new Error('The PDF is not ready yet.');
       saveBlob(file, filename(isStudent));
@@ -139,11 +143,7 @@ export default function ReportCardPdfPreview({ classId, studentId, studentName, 
   return <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="text-lg font-bold">PDF report preview</h2><p className="text-sm text-slate-500">Preview and download the same server-generated PDF.</p></div>
-      <label className="min-w-36 text-sm font-medium">Template
-        <select value={template} onChange={event => setTemplate(event.target.value)} className="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3">
-          <option value="classic">Classic</option><option value="compact">Compact</option>
-        </select>
-      </label>
+      <div className="min-w-36 text-sm"><span className="font-medium">Section template</span><p className="mt-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-semibold">{TEMPLATE_LABELS[template] || TEMPLATE_LABELS.classic}</p><p className="mt-1 text-xs text-slate-500">{density} spacing · configured in Report-card Settings</p></div>
     </div>
     <div className="mt-3 flex flex-wrap gap-2">
       <button type="button" disabled={loading || pageNumber <= 1} onClick={() => setPageNumber(value => Math.max(1, value - 1))} className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold disabled:opacity-40">Previous page</button>
