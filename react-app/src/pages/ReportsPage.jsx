@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { apiBlob, get, savedUser, token } from '../../../js/api.js';
 import ReportCardPreview from '../components/ReportCardPreview.jsx';
 import { downloadA4Pdf } from '../utils/a4PdfExport.js';
+import { downloadReportCardPdf } from '../utils/reportCardPdf.js';
 
 const TERMS = ['First Term', 'Second Term', 'Third Term'];
 const field = 'mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100';
@@ -87,7 +88,7 @@ export default function ReportsPage() {
       const pages = Array.from(document.querySelectorAll('.report-card-sheet'));
       if (!pages.length) throw new Error('Preview the report cards before downloading the PDF.');
       const label = classes.find(c => c.id === classId)?.name || 'Class';
-      await downloadA4Pdf({ elements: pages, filename: (label + ' - ' + term + ' ' + year + ' - Report Cards.pdf').replace(/[\\/:*?"<>|]/g, '-') });
+      await downloadReportCardPdf({ elements: pages, filename: (label + ' - ' + term + ' ' + year + ' - Report Cards.pdf').replace(/[\\/:*?"<>|]/g, '-') });
       setNotice('Report-card PDF downloaded.');
     });
   }
