@@ -15,9 +15,9 @@ export async function downloadA4Pdf({ elements, filename, orientation = 'portrai
   overlay.textContent = 'Generating PDF…';
   overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#fff;color:#172033;font:600 16px Arial,sans-serif';
   document.body.append(overlay);
-  const saved = targets.map(element => ({ element, transform: element.style.transform, origin: element.style.transformOrigin }));
+  const saved = targets.map(element => ({ element, transform: element.style.transform, origin: element.style.transformOrigin, zoom: element.style.zoom }));
   try {
-    saved.forEach(({ element }) => { element.style.transform = 'none'; element.style.transformOrigin = 'top left'; });
+    saved.forEach(({ element }) => { element.style.transform = 'none'; element.style.transformOrigin = 'top left'; element.style.zoom = '1'; });
     await document.fonts?.ready;
     await nextFrame();
     for (let index = 0; index < targets.length; index += 1) {
@@ -43,7 +43,7 @@ export async function downloadA4Pdf({ elements, filename, orientation = 'portrai
     }
     pdf.save(filename);
   } finally {
-    saved.forEach(({ element, transform, origin }) => { element.style.transform = transform; element.style.transformOrigin = origin; });
+    saved.forEach(({ element, transform, origin, zoom }) => { element.style.transform = transform; element.style.transformOrigin = origin; element.style.zoom = zoom; });
     overlay.remove();
   }
 }
