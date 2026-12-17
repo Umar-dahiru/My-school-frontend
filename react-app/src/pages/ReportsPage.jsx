@@ -170,7 +170,7 @@ export default function ReportsPage() {
     <section className={panel}><h2 className="font-bold">Report selection</h2><div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <label className="text-sm font-medium">Academic year<input className={field} value={year} onChange={e => { setYear(e.target.value); setPrintData(null); setCumulative(null); setMissingRows(null); }} /></label>
       <label className="text-sm font-medium">Term<select className={field} value={term} onChange={e => { setTerm(e.target.value); setPrintData(null); setCumulative(null); setMissingRows(null); }}>{TERMS.map(t => <option key={t}>{t}</option>)}</select></label>
-      <label className="text-sm font-medium">Class<select className={field} value={classId} onChange={e => { setClassId(e.target.value); setStudentId(''); setPrintData(null); setCumulative(null); setMissingRows(null); setPrintData(null); }}><option value="">Select class</option>{classes.map(c => <option key={c.id} value={c.id}>{c.name} · {c.level}</option>)}</select></label>
+      <label className="text-sm font-medium">Class<select className={field} value={classId} onChange={e => { setClassId(e.target.value); setStudentId(''); setPrintData(null); setCumulative(null); setMissingRows(null); }}><option value="">Select class</option>{classes.map(c => <option key={c.id} value={c.id}>{c.name} · {c.level}</option>)}</select></label>
 
     </div>
     <div className="mt-4 flex flex-wrap gap-2">
