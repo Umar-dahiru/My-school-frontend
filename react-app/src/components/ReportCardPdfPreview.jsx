@@ -73,6 +73,8 @@ export default function ReportCardPdfPreview({
   const studentFileName = safePart(studentName || className) + '-' + periodPart + '-' + yearPart + '.pdf';
   const classFileName = safePart(className) + '-' + periodPart + '-' + yearPart + '.pdf';
 
+  const orderedStudents = useMemo(() => [...(students || [])].sort((a, b) => String(a?.name || '').localeCompare(String(b?.name || ''))), [students]);
+
   const pageNumbers = useMemo(() => {
     if (!pdf) return [];
     return [pageNumber - 1, pageNumber, pageNumber + 1]
@@ -291,7 +293,11 @@ export default function ReportCardPdfPreview({
     const isStudent = scope === 'student';
     let targetStudentId = studentId;
     if (isStudent && !targetStudentId) {
-      targetStudentId = students?.[pageNumber - 1]?.id || '';
+      if (loadedScopeRef.current === 'class' && pdf && pdf.numPages !== orderedStudents.length) {
+        setError('This class PDF contains continuation pages. Open the individual student preview to download a single student report.');
+        return;
+      }
+      targetStudentId = orderedStudents?.[pageNumber - 1]?.id || '';
     }
     if (isStudent && !targetStudentId) {
       setError('Select a student page before downloading an individual report.');
@@ -328,7 +334,7 @@ export default function ReportCardPdfPreview({
 
   const currentStudentName = studentId
     ? (studentName || 'Student report')
-    : (students?.[pageNumber - 1]?.name || className || 'Class report');
+    : (orderedStudents?.[pageNumber - 1]?.name || className || 'Class report');
   const totalPages = pdf?.numPages || 0;
   const pageCountLabel = pdf ? 'Page ' + pageNumber + ' / ' + pdf.numPages : 'Preparing pages…';
   const progressLabel = studentId
@@ -363,7 +369,7 @@ export default function ReportCardPdfPreview({
         </header>
 
         <div className="flex shrink-0 flex-wrap gap-2 border-b border-slate-700 bg-slate-800 px-3 py-2 sm:px-4">
-          <button type="button" onClick={() => download('student')} disabled={loading || !!downloading || (!studentId && !students?.length)}
+          <button type="button" onClick={() => download('student')} disabled={loading || !!downloading || (!studentId && (!orderedStudents?.length || (pdf && totalPages !== orderedStudents.length)))}
             className="min-h-11 rounded-lg border border-blue-400/50 bg-blue-950 px-3 text-xs font-semibold text-blue-100 disabled:opacity-40">
             Download this student
           </button>
