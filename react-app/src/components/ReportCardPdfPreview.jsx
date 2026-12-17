@@ -444,9 +444,16 @@ export default function ReportCardPdfPreview({
               className="min-h-11 min-w-11 rounded-lg border border-slate-600 px-3 text-lg font-semibold text-slate-200 disabled:opacity-40">+</button>
             <button type="button" disabled={!pdf} onClick={() => setZoom('fit')}
               className={'min-h-11 rounded-lg border px-3 text-xs font-semibold ' + (zoom === 'fit' ? 'border-blue-400 bg-blue-950 text-blue-100' : 'border-slate-600 text-slate-200')}>
-              Fit width
+              Fit
             </button>
-            <span className="hidden text-xs tabular-nums text-slate-400 sm:inline">{zoom === 'fit' ? '100%' : Math.round(Number(zoom) * 100) + '%'}</span>
+            <button type="button" disabled={!pdf} onClick={() => setZoom(1.25)}
+              className={'min-h-11 rounded-lg border px-3 text-xs font-semibold ' + (zoom === 1.25 ? 'border-blue-400 bg-blue-950 text-blue-100' : 'border-slate-600 text-slate-200')}>
+              125%
+            </button>
+            <button type="button" disabled={!pdf} onClick={() => setZoom(1.5)}
+              className={'min-h-11 rounded-lg border px-3 text-xs font-semibold ' + (zoom === 1.5 ? 'border-blue-400 bg-blue-950 text-blue-100' : 'border-slate-600 text-slate-200')}>
+              150%
+            </button>
           </div>
         </footer>
       </section>
