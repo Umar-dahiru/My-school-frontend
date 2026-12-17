@@ -406,7 +406,7 @@ export default function ReportCardPdfPreview({
             <div key={number} ref={(element) => {
               if (element) pageElementRefs.current.set(number, element);
               else pageElementRefs.current.delete(number);
-            }} data-page-number={number} className="mx-auto mb-5 w-fit max-w-full rounded-sm bg-white p-1 shadow-2xl sm:p-2">
+            }} data-page-number={number} className="mx-auto mb-5 w-fit max-w-full rounded-sm bg-white shadow-2xl">
               <canvas ref={(element) => {
                 if (element) canvasRefs.current.set(number, element);
                 else {
