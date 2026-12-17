@@ -11,6 +11,11 @@ const SECTIONS = [
   ['classTeacherComment', 'Class teacher comment'], ['headTeacherComment', 'Head Teacher comment and signature'],
   ['principalComment', 'Principal comment'], ['principalSignature', 'Principal signature'],
 ];
+const DENSITIES = [
+  ['comfortable', 'Comfortable', 'More breathing room; best when fewer sections are enabled.'],
+  ['compact', 'Compact spacing', 'Reduces section and table spacing while keeping text readable.'],
+  ['condensed', 'Condensed', 'Smallest supported spacing for schools with many enabled sections.'],
+];
 const TEMPLATES = [
   ['classic', 'Classic', 'Traditional school report with green section headings.'],
   ['modern', 'Modern', 'Bold blue headings with a clean contemporary layout.'],
@@ -100,7 +105,7 @@ export default function ReportCardSettings({ year, term }) {
           return [level, {
             amount: fee.amount ?? '', feeNote: fee.note || '',
             principalName: signature.principalName || '',
-            template: layout.template || 'classic',
+            template: layout.template || 'classic', density: layout.density || 'comfortable',
             sections: Object.fromEntries(SECTIONS.map(([key]) => [key, layout[key] !== false])),
             staffTitle: layout.staffTitle || 'Class Teacher',
             customFields: linesToText(layout.customFields, item => `${item.label} | ${item.value || ''}`),
@@ -158,7 +163,7 @@ export default function ReportCardSettings({ year, term }) {
         return { id: `${level.toLowerCase()}-${index + 1}`, label: label.trim(), value: value.join('|').trim(), visible: true };
       }).filter(item => item.label);
       if (customFields.length > 8) throw new Error('A maximum of eight additional fields is allowed.');
-      await put(`/report-settings/layout/${level}`, { ...form.sections, template: form.template || 'classic', staffTitle: form.staffTitle, customFields });
+      await put(`/report-settings/layout/${level}`, { ...form.sections, template: form.template || 'classic', density: form.density || 'comfortable', staffTitle: form.staffTitle, customFields });
       completed = 'development assessment configuration';
       const settings = {
         ratingScale: parseRatingLines(form.ratingScale),
@@ -193,7 +198,7 @@ export default function ReportCardSettings({ year, term }) {
     const dev = development?.[level]?.settings || {};
     setLevelForms(old => ({ ...old, [level]: {
       amount: fee.amount ?? '', feeNote: fee.note || '', principalName: signature.principalName || '',
-      template: layout.template || 'classic',
+      template: layout.template || 'classic', density: layout.density || 'comfortable',
       sections: Object.fromEntries(SECTIONS.map(([key]) => [key, layout[key] !== false])),
       staffTitle: layout.staffTitle || 'Class Teacher',
       customFields: linesToText(layout.customFields, item => `${item.label} | ${item.value || ''}`),
@@ -249,7 +254,7 @@ export default function ReportCardSettings({ year, term }) {
               <div className="mt-3 flex justify-end">{!editingLevels[level] && <button type="button" onClick={() => setEditingLevels(old => ({ ...old, [level]: true }))} className="rounded-lg border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-700">Edit {level} settings</button>}</div>
               <fieldset disabled={!editingLevels[level]} className="mt-4 space-y-3 disabled:opacity-90">
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="text-sm">Next-term fees (NGN)<input type="number" min="0" step="0.01" className={inputClass} value={form.amount ?? ''} onChange={e => updateLevel(level,'amount',e.target.value)}/></label>
+                <label className="text-sm">Next Term School Fees (NGN)<input type="number" min="0" step="0.01" className={inputClass} value={form.amount ?? ''} onChange={e => updateLevel(level,'amount',e.target.value)}/></label>
                 <label className="text-sm">Fee note<input className={inputClass} value={form.feeNote || ''} onChange={e => updateLevel(level,'feeNote',e.target.value)}/></label>
                 <label className="text-sm">Principal name<input className={inputClass} value={form.principalName || ''} onChange={e => updateLevel(level,'principalName',e.target.value)}/></label>
                 <div className="text-sm"><span>Principal signature (PNG)</span><div className="mt-1 flex flex-wrap items-center gap-3">{signature ? <img src={signature} alt={`${level} principal signature`} className="max-h-16 max-w-40 border border-slate-200 object-contain p-1"/> : <span className="text-xs text-slate-500">No signature saved</span>}<label className="cursor-pointer rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">Choose PNG<input className="hidden" type="file" accept="image/png" onChange={async e => { const file = e.target.files?.[0]; if (!file) return; try { const signatureData = await resizePng(file); setPendingSignatures(old => ({ ...old, [level]: signatureData })); } catch (err) { setError(err.message); } e.target.value = ''; }}/></label>{signature && <button type="button" className="text-xs font-semibold text-red-700" onClick={() => setPendingSignatures(old => ({ ...old, [level]: '' }))}>Remove</button>}</div></div>
@@ -263,6 +268,8 @@ export default function ReportCardSettings({ year, term }) {
                     <span><strong className="block text-sm">{title}</strong><span className="mt-1 block text-xs text-slate-500">{description}</span></span>
                   </label>)}
                 </div>
+                <label className="mt-4 block text-sm font-semibold">Page density and spacing<select className={inputClass} value={form.density || 'comfortable'} onChange={e => updateLevel(level, 'density', e.target.value)}>{DENSITIES.map(([value,title,description]) => <option key={value} value={value}>{title} — {description}</option>)}</select></label>
+                <p className="mt-2 text-xs text-slate-500">The preview keeps an A4 page ratio on small screens. Print uses the selected spacing; sections that cannot fit legibly continue onto another page rather than being clipped.</p>
               </div>
               <h4 className="mt-5 text-sm font-semibold">Report-card section visibility</h4>
               <div className="mt-2 grid gap-3 sm:grid-cols-2">{SECTIONS.map(([key,label]) => <ToggleSwitch key={key} checked={form.sections?.[key] !== false} onChange={value => updateLevel(level,'sections',{ ...form.sections, [key]: value })} label={label} />)}</div>
