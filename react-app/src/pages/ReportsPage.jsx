@@ -8,6 +8,15 @@ import { downloadA4Pdf } from '../utils/a4PdfExport.js';
 const TERMS = ['First Term', 'Second Term', 'Third Term'];
 const field = 'mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100';
 const panel = 'rounded-2xl border border-slate-200 bg-white p-5 shadow-sm';
+const BROADSHEET_THEMES = {
+  classic: { ink: '#172033', muted: '#647082', border: '#cbd5e1', header: '#2f7a5f', headerText: '#ffffff', stripe: '#f8fafc', accent: '#2f7a5f' },
+  modern: { ink: '#172033', muted: '#647082', border: '#cbd5e1', header: '#1d4ed8', headerText: '#ffffff', stripe: '#eff6ff', accent: '#1d4ed8' },
+  minimal: { ink: '#1f2937', muted: '#64748b', border: '#d1d5db', header: '#f1f5f9', headerText: '#1f2937', stripe: '#fafafa', accent: '#64748b' },
+  compact: { ink: '#172033', muted: '#647082', border: '#cbd5e1', header: '#334155', headerText: '#ffffff', stripe: '#f1f5f9', accent: '#334155' },
+  ledger: { ink: '#172033', muted: '#475569', border: '#94a3b8', header: '#e2e8f0', headerText: '#172033', stripe: '#f8fafc', accent: '#475569' },
+  heritage: { ink: '#172033', muted: '#647082', border: '#cbd5e1', header: '#172554', headerText: '#fef3c7', stripe: '#fffbeb', accent: '#b8860b' },
+  nursery: { ink: '#312e81', muted: '#6366a1', border: '#c7d2fe', header: '#e0e7ff', headerText: '#312e81', stripe: '#f5f3ff', accent: '#818cf8' },
+};
 
 function saveBlob(blob, name) {
   const url = URL.createObjectURL(blob);
@@ -33,6 +42,8 @@ export default function ReportsPage() {
   const [studentsLoading, setStudentsLoading] = useState(false);
   const [pdfOpen, setPdfOpen] = useState(false);
   const [cumulative, setCumulative] = useState(null);
+  const [cumulativeLayout, setCumulativeLayout] = useState({ template: 'classic', density: 'comfortable' });
+  const [cumulativeReportSettings, setCumulativeReportSettings] = useState(null);
   const [missingRows, setMissingRows] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState('');
@@ -126,7 +137,16 @@ export default function ReportsPage() {
   async function loadCumulative() {
     await runTask('cumulative', async () => {
       if (!classId) throw new Error('Select a class first.');
-      const data = await get(`/reports/class/${classId}/cumulative`, { year });
+      const [data, reportSettings] = await Promise.all([
+        get(`/reports/class/${classId}/cumulative`, { year }),
+        get('/report-settings', { year, term }),
+      ]);
+      const sectionLayout = reportSettings.layouts?.[data.class?.level] || {};
+      setCumulativeLayout({
+        template: sectionLayout.template || 'classic',
+        density: sectionLayout.density || 'comfortable',
+      });
+      setCumulativeReportSettings(reportSettings);
       setCumulative(data);
     });
   }
@@ -147,6 +167,13 @@ export default function ReportsPage() {
 
 
   if (!token() || !user) return null;
+  const broadsheetTheme = BROADSHEET_THEMES[cumulativeLayout.template] || BROADSHEET_THEMES.classic;
+  const broadsheetDensity = cumulativeLayout.density === 'condensed' ? 'condensed' : cumulativeLayout.density === 'compact' ? 'compact' : 'comfortable';
+  const broadsheetCellStyle = {
+    border: `1px solid ${broadsheetTheme.border}`,
+    padding: broadsheetDensity === 'condensed' ? '3px 4px' : broadsheetDensity === 'compact' ? '5px 6px' : '8px 9px',
+    verticalAlign: 'top',
+  };
   return <main className="min-h-screen bg-slate-50 px-4 py-7 text-slate-900 sm:px-6 lg:px-8"><div className="mx-auto max-w-7xl">
     <header className="mb-7 flex flex-wrap items-center justify-between gap-4"><div><p className="text-sm font-semibold text-blue-700">Academic records</p><h1 className="mt-1 text-3xl font-bold">Reports and report cards</h1><p className="mt-2 text-sm text-slate-500">Preview and download report cards and prepare cumulative results.</p></div><div className="flex gap-2"><Link to="/results-review" className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">Results review</Link></div></header>
     {error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}{notice && <p role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
@@ -187,7 +214,38 @@ export default function ReportsPage() {
       density={reportLayout.density}
     />}
 
-    {cumulative && <section className={panel + ' mt-6'}><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-bold">Cumulative broadsheet · {cumulative.class.name}</h2><p className="mt-1 text-sm text-slate-500">{year} · {cumulative.summary.complete} complete of {cumulative.summary.students} students</p></div><button onClick={downloadCumulativeCsv} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">Download CSV</button></div><div className="mt-4 overflow-x-auto"><div id="cumulative-broadsheet-sheet" className="bg-white p-3" style={{ width: "max-content", minWidth: "100%" }}><h3 className="mb-2 text-center text-sm font-bold">Cumulative Broadsheet · {cumulative.class.name} · {year}</h3><table className="min-w-full text-left text-xs"><thead className="bg-slate-50"><tr><th className="p-2">Student</th>{cumulative.subjects.map(s => <th key={s.id} className="p-2">{s.subject}<span className="block font-normal text-slate-500">T1 · T2 · T3 · Avg</span></th>)}<th className="p-2">Annual avg.</th><th className="p-2">Position</th><th className="p-2">Status</th></tr></thead><tbody className="divide-y divide-slate-100">{cumulative.students.map(row => <tr key={row.student.id}><td className="whitespace-nowrap p-2 font-semibold">{row.student.name}<span className="block font-normal text-slate-500">{row.student.admissionNo}</span></td>{row.subjects.map(s => <td key={s.subjectId} className="whitespace-nowrap p-2">{['First Term','Second Term','Third Term'].map(t => s.terms[t] ?? '—').join(' / ')} / {s.average ?? '—'}</td>)}<td className="p-2">{row.annualAverage ?? '—'}</td><td className="p-2">{row.position ? `${row.position}/${row.of}` : '—'}</td><td className="p-2">{row.complete ? 'Complete' : `${row.missingCount} missing`}</td></tr>)}</tbody></table></div></div><p className="mt-3 text-xs text-slate-500">Unapproved or missing scores remain blank; they are not calculated as zero.</p><button onClick={downloadCumulativePdf} disabled={!!busy} className="mt-3 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">Download results-sheet PDF</button></section>}
+    {cumulative && <section className={panel + ' mt-6'}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><h2 className="font-bold">Cumulative broadsheet · {cumulative.class.name}</h2><p className="mt-1 text-sm text-slate-500">{year} · {cumulative.summary.complete} complete of {cumulative.summary.students} students</p><p className="mt-1 text-xs text-slate-500">Using the {cumulativeLayout.template} template and {broadsheetDensity} spacing saved for {cumulative.class.level}.</p></div>
+        <button onClick={downloadCumulativeCsv} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">Download CSV</button>
+      </div>
+      <div className="mt-4 overflow-x-auto">
+        <div id="cumulative-broadsheet-sheet" data-report-template={cumulativeLayout.template} data-report-density={broadsheetDensity}
+          className="bg-white p-4" style={{ width: "max-content", minWidth: "100%", color: broadsheetTheme.ink, fontFamily: 'Arial, sans-serif', borderTop: `4px solid ${broadsheetTheme.accent}` }}>
+          <header className="mb-3 text-center" style={{ color: broadsheetTheme.ink }}>
+            <h2 className="text-base font-bold">{cumulative.school?.schoolName || 'School'}</h2>
+            {cumulative.school?.address && <p className="mt-1 text-xs" style={{ color: broadsheetTheme.muted }}>{cumulative.school.address}</p>}
+            <h3 className="mt-2 text-sm font-bold">{cumulativeReportSettings?.header?.title || 'Cumulative Broadsheet'} · {cumulative.class.name} · {year}</h3>
+            {cumulativeReportSettings?.header?.motto && <p className="mt-1 text-xs italic" style={{ color: broadsheetTheme.muted }}>{cumulativeReportSettings.header.motto}</p>}
+            <p className="mt-1 text-xs" style={{ color: broadsheetTheme.muted }}>Annual results · First, Second and Third Term</p>
+          </header>
+          <table className="min-w-full text-left" style={{ borderCollapse: 'collapse', fontSize: broadsheetDensity === 'condensed' ? '8px' : broadsheetDensity === 'compact' ? '9px' : '10px' }}>
+            <thead><tr style={{ background: broadsheetTheme.header, color: broadsheetTheme.headerText }}>
+              <th style={broadsheetCellStyle}>Student</th>
+              {cumulative.subjects.map(s => <th key={s.id} style={broadsheetCellStyle}>{s.name}<span className="block font-normal">T1 · T2 · T3 · Avg</span></th>)}
+              <th style={broadsheetCellStyle}>Annual avg.</th><th style={broadsheetCellStyle}>Position</th><th style={broadsheetCellStyle}>Status</th>
+            </tr></thead>
+            <tbody>{cumulative.students.map((row, rowIndex) => <tr key={row.student.id} style={{ background: rowIndex % 2 === 0 ? '#ffffff' : broadsheetTheme.stripe }}>
+              <td style={{ ...broadsheetCellStyle, fontWeight: 600, whiteSpace: 'nowrap' }}>{row.student.name}<span className="block font-normal" style={{ color: broadsheetTheme.muted }}>{row.student.admissionNo}</span></td>
+              {row.subjects.map(s => <td key={s.subjectId} style={{ ...broadsheetCellStyle, whiteSpace: 'nowrap' }}>{['First Term','Second Term','Third Term'].map(t => s.terms[t] ?? '—').join(' / ')} / {s.average ?? '—'}</td>)}
+              <td style={broadsheetCellStyle}>{row.annualAverage ?? '—'}</td><td style={broadsheetCellStyle}>{row.position ? `${row.position}/${row.of}` : '—'}</td><td style={broadsheetCellStyle}>{row.complete ? 'Complete' : `${row.missingCount} missing`}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>
+      </div>
+      <p className="mt-3 text-xs text-slate-500">Unapproved or missing scores remain blank; they are not calculated as zero. The PDF remains A4 landscape and uses this section's saved template and density.</p>
+      <button onClick={downloadCumulativePdf} disabled={!!busy} className="mt-3 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">Download results-sheet PDF</button>
+    </section>}
 
     {missingRows && <section className={panel + ' mt-6'}><div className="flex items-center justify-between gap-3"><h2 className="font-bold">Missing score review</h2><span className="text-sm text-slate-500">{missingRows.length} student(s)</span></div>{missingRows.length ? <div className="mt-3 overflow-x-auto"><table className="min-w-full text-left text-sm"><thead><tr className="border-b border-slate-200"><th className="p-2">Student</th><th className="p-2">Admission number</th><th className="p-2">Missing subjects</th></tr></thead><tbody>{missingRows.map(row => <tr key={row.student.id} className="border-b border-slate-100"><td className="p-2 font-medium">{row.student.name}</td><td className="p-2">{row.student.admissionNo || '—'}</td><td className="p-2">{row.missing.join(', ')}</td></tr>)}</tbody></table></div> : <p className="mt-3 text-sm text-slate-600">All available student records have complete subject results for this selection.</p>}<p className="mt-3 text-xs text-slate-500">Missing or unapproved scores are reported as missing, never treated as zero.</p></section>}
 
