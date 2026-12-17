@@ -212,6 +212,9 @@ export default function ReportsPage() {
       term={term}
       template={reportLayout.template}
       density={reportLayout.density}
+      students={students}
+      studentCount={students.length}
+      onClose={() => setPdfOpen(false)}
     />}
 
     {cumulative && <section className={panel + ' mt-6'}>
