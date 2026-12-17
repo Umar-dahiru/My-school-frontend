@@ -1,12 +1,23 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { apiBlob } from '../../../js/api.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 
-const safePart = value => String(value || 'Report').normalize('NFKD')
-  .replace(/[^a-zA-Z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32) || 'Report';
+const TEMPLATE_LABELS = {
+  classic: 'Classic',
+  modern: 'Modern',
+  minimal: 'Minimal',
+  compact: 'Compact',
+  ledger: 'Ruled Ledger',
+  heritage: 'Navy & Gold',
+  nursery: 'Early Years',
+};
+const TEMPLATE_OPTIONS = Object.entries(TEMPLATE_LABELS);
+
+const safePart = (value) => String(value || 'Report').normalize('NFKD')
+  .replace(/[^a-zA-Z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'Report';
 
 function saveBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -19,147 +30,423 @@ function saveBlob(blob, filename) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-const TEMPLATE_LABELS = {
-  classic: 'Classic', modern: 'Modern', minimal: 'Minimal', compact: 'Compact',
-  ledger: 'Ruled Ledger', heritage: 'Navy & Gold', nursery: 'Early Years',
-};
+function Spinner() {
+  return <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" aria-hidden="true" />;
+}
 
-export default function ReportCardPdfPreview({ classId, studentId, studentName, className, year, term, template = 'classic', density = 'comfortable' }) {
+export default function ReportCardPdfPreview({
+  classId,
+  studentId,
+  studentName,
+  className,
+  year,
+  term,
+  template = 'classic',
+  density = 'comfortable',
+  students = [],
+  studentCount = 0,
+  onClose,
+}) {
   const [blob, setBlob] = useState(null);
   const [pdf, setPdf] = useState(null);
   const [pageNumber, setPageNumber] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [downloading, setDownloading] = useState('');
   const [error, setError] = useState('');
-  const canvasRef = useRef(null);
-  const containerRef = useRef(null);
-  const renderTaskRef = useRef(null);
-  const objectUrlRef = useRef(null);
-  const requestRef = useRef(0);
+  const [selectedTemplate, setSelectedTemplate] = useState(template);
+  const [zoom, setZoom] = useState('fit');
+  const [containerWidth, setContainerWidth] = useState(0);
 
-  const filename = useCallback((isStudent) => {
-    const session = String(year || '').replace('/', '-');
-    const period = String(term || '').toLowerCase().replace(/\s+/g, '-');
-    return isStudent
-      ? `${safePart(studentName || 'Student')}-${period}-${session}.pdf`
-      : `${safePart(className || 'Class')}-${period}-${session}.pdf`;
-  }, [className, studentName, term, year]);
+  const pageAreaRef = useRef(null);
+  const canvasRefs = useRef(new Map());
+  const pageElementRefs = useRef(new Map());
+  const renderTasksRef = useRef(new Map());
+  const requestRef = useRef(0);
+  const objectUrlRef = useRef(null);
+  const pdfRef = useRef(null);
+  const lastTapRef = useRef(0);
+  const loadedScopeRef = useRef(studentId ? 'student' : 'class');
+  const loadedStudentIdRef = useRef(studentId || '');
+
+  const periodPart = String(term || 'Term').trim().replace(/\s+/g, '-');
+  const yearPart = String(year || '').replace(/[\\/]/g, '-');
+  const studentFileName = safePart(studentName || className) + '-' + periodPart + '-' + yearPart + '.pdf';
+  const classFileName = safePart(className) + '-' + periodPart + '-' + yearPart + '.pdf';
+
+  const pageNumbers = useMemo(() => {
+    if (!pdf) return [];
+    return [pageNumber - 1, pageNumber, pageNumber + 1]
+      .filter((number) => number >= 1 && number <= pdf.numPages);
+  }, [pdf, pageNumber]);
+
+  useEffect(() => {
+    setSelectedTemplate(template || 'classic');
+  }, [template]);
+
+  const cancelRenderTasks = useCallback(() => {
+    for (const task of renderTasksRef.current.values()) {
+      try { task.cancel(); } catch { /* already completed */ }
+    }
+    renderTasksRef.current.clear();
+  }, []);
+
+  const releasePdf = useCallback(() => {
+    cancelRenderTasks();
+    if (pdfRef.current) {
+      try { pdfRef.current.destroy(); } catch { /* already released */ }
+      pdfRef.current = null;
+    }
+    setPdf(null);
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current);
+      objectUrlRef.current = null;
+    }
+  }, [cancelRenderTasks]);
 
   const loadPdf = useCallback(async (scope = studentId ? 'student' : 'class') => {
     if (!classId || !year || !term || (scope === 'student' && !studentId)) return;
     const requestId = ++requestRef.current;
     setLoading(true);
     setError('');
-    setPdf(null);
-    setBlob(null);
     setPageNumber(1);
-    if (renderTaskRef.current) renderTaskRef.current.cancel();
+    setZoom('fit');
+    setBlob(null);
+    releasePdf();
+
     try {
       const path = scope === 'student'
-        ? `/reports/student/${studentId}/pdf`
-        : `/reports/class/${classId}/pdf`;
-      const params = { year, term, ...(scope === 'student' ? { classId } : {}) };
+        ? '/reports/student/' + encodeURIComponent(studentId) + '/pdf'
+        : '/reports/class/' + encodeURIComponent(classId) + '/pdf';
+      const params = {
+        year,
+        term,
+        template: selectedTemplate,
+        ...(scope === 'student' ? { classId } : {}),
+      };
       const nextBlob = await apiBlob(path, params);
       if (requestId !== requestRef.current) return;
+
       const url = URL.createObjectURL(nextBlob);
-      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
       objectUrlRef.current = url;
       setBlob(nextBlob);
-      const bytes = await nextBlob.arrayBuffer();
-      const loaded = await pdfjsLib.getDocument({ data: bytes }).promise;
-      if (requestId !== requestRef.current) { await loaded.destroy(); return; }
+      loadedScopeRef.current = scope;
+      loadedStudentIdRef.current = scope === 'student' ? studentId : '';
+
+      // Let PDF.js load through the one object URL. Avoid retaining a second
+      // ArrayBuffer copy in React state alongside the original Blob.
+      const loaded = await pdfjsLib.getDocument({ url }).promise;
+      if (requestId !== requestRef.current) {
+        await loaded.destroy();
+        return;
+      }
+      pdfRef.current = loaded;
       setPdf(loaded);
     } catch (cause) {
-      if (requestId === requestRef.current) setError(cause?.message || 'Unable to load the report-card PDF.');
+      if (requestId === requestRef.current) {
+        setError(cause?.message || 'Unable to load the report-card PDF.');
+      }
     } finally {
       if (requestId === requestRef.current) setLoading(false);
     }
-  }, [classId, studentId, year, term, template]);
+  }, [classId, studentId, year, term, selectedTemplate, releasePdf]);
 
   useEffect(() => {
     loadPdf(studentId ? 'student' : 'class');
     return () => {
       requestRef.current += 1;
-      if (renderTaskRef.current) renderTaskRef.current.cancel();
-      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+      cancelRenderTasks();
+      if (pdfRef.current) {
+        try { pdfRef.current.destroy(); } catch { /* already released */ }
+        pdfRef.current = null;
+      }
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+        objectUrlRef.current = null;
+      }
     };
-  }, [loadPdf, studentId]);
-
-  useEffect(() => () => { if (pdf) pdf.destroy(); }, [pdf]);
-
-  const renderPage = useCallback(async () => {
-    if (!pdf || !canvasRef.current || !containerRef.current) return;
-    const canvas = canvasRef.current;
-    const containerStyle = window.getComputedStyle(containerRef.current);
-    const containerWidth = containerRef.current.clientWidth - (parseFloat(containerStyle.paddingLeft) || 0) - (parseFloat(containerStyle.paddingRight) || 0);
-    if (!containerWidth) return;
-    if (renderTaskRef.current) renderTaskRef.current.cancel();
-    try {
-      const page = await pdf.getPage(pageNumber);
-      const base = page.getViewport({ scale: 1 });
-      const cssScale = containerWidth / base.width;
-      const dpr = Math.max(1, window.devicePixelRatio || 1);
-      const viewport = page.getViewport({ scale: cssScale * dpr });
-      const context = canvas.getContext('2d', { alpha: false });
-      canvas.width = Math.ceil(viewport.width);
-      canvas.height = Math.ceil(viewport.height);
-      canvas.style.width = '100%';
-      canvas.style.height = 'auto';
-      renderTaskRef.current = page.render({ canvasContext: context, viewport, background: '#ffffff' });
-      await renderTaskRef.current.promise;
-    } catch (cause) {
-      if (cause?.name !== 'RenderingCancelledException') setError('Unable to render this PDF page.');
-    }
-  }, [pdf, pageNumber]);
+  }, [loadPdf, studentId, cancelRenderTasks]);
 
   useEffect(() => {
-    if (!containerRef.current) return undefined;
-    const observer = new ResizeObserver(() => renderPage());
-    observer.observe(containerRef.current);
-    renderPage();
+    const previousOverflow = document.body.style.overflow;
+    const previousOverscroll = document.body.style.overscrollBehavior;
+    document.body.style.overflow = 'hidden';
+    document.body.style.overscrollBehavior = 'none';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.body.style.overscrollBehavior = previousOverscroll;
+    };
+  }, []);
+
+  useEffect(() => {
+    const element = pageAreaRef.current;
+    if (!element) return undefined;
+    const updateWidth = () => {
+      const style = window.getComputedStyle(element);
+      const horizontalPadding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+      setContainerWidth(Math.max(0, element.clientWidth - horizontalPadding));
+    };
+    updateWidth();
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(element);
+    window.addEventListener('orientationchange', updateWidth);
     return () => {
       observer.disconnect();
-      if (renderTaskRef.current) renderTaskRef.current.cancel();
+      window.removeEventListener('orientationchange', updateWidth);
     };
-  }, [renderPage]);
+  }, []);
+
+  useEffect(() => {
+    if (!pdf || !containerWidth || !pageNumbers.length) return undefined;
+    let cancelled = false;
+    const active = new Set(pageNumbers);
+    cancelRenderTasks();
+
+    for (const [number, canvas] of canvasRefs.current.entries()) {
+      if (!active.has(number)) {
+        canvas.width = 0;
+        canvas.height = 0;
+        const element = pageElementRefs.current.get(number);
+        if (element) element.style.minHeight = '0px';
+      }
+    }
+
+    const renderOne = async (number) => {
+      const canvas = canvasRefs.current.get(number);
+      if (!canvas || cancelled) return;
+      try {
+        const page = await pdf.getPage(number);
+        if (cancelled) {
+          page.cleanup();
+          return;
+        }
+        const baseViewport = page.getViewport({ scale: 1 });
+        const zoomFactor = zoom === 'fit' ? 1 : Number(zoom);
+        const cssWidth = containerWidth * zoomFactor;
+        const cssScale = cssWidth / baseViewport.width;
+        const dpr = Math.min(2.5, Math.max(1, window.devicePixelRatio || 1));
+        const viewport = page.getViewport({ scale: cssScale * dpr });
+        const context = canvas.getContext('2d', { alpha: false });
+        if (!context) throw new Error('Your browser could not create a PDF preview canvas.');
+
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        canvas.style.width = cssWidth + 'px';
+        canvas.style.height = (viewport.height / dpr) + 'px';
+        const task = page.render({
+          canvasContext: context,
+          viewport,
+          background: '#ffffff',
+        });
+        renderTasksRef.current.set(number, task);
+        await task.promise;
+        renderTasksRef.current.delete(number);
+        page.cleanup();
+      } catch (cause) {
+        if (cause?.name !== 'RenderingCancelledException' && !cancelled) {
+          setError(cause?.message || 'Unable to render this PDF page.');
+        }
+      }
+    };
+
+    Promise.all(pageNumbers.map(renderOne));
+    return () => {
+      cancelled = true;
+      cancelRenderTasks();
+    };
+  }, [pdf, pageNumber, zoom, containerWidth, pageNumbers, cancelRenderTasks]);
+
+  useEffect(() => {
+    if (!pageAreaRef.current || !pdf) return;
+    const current = pageElementRefs.current.get(pageNumber);
+    if (current) current.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [pageNumber, pdf]);
+
+  function handlePageScroll() {
+    const area = pageAreaRef.current;
+    if (!area) return;
+    const areaRect = area.getBoundingClientRect();
+    const center = areaRect.top + areaRect.height / 2;
+    let closest = pageNumber;
+    let distance = Number.POSITIVE_INFINITY;
+    for (const [number, element] of pageElementRefs.current.entries()) {
+      const rect = element.getBoundingClientRect();
+      const candidate = Math.abs((rect.top + rect.height / 2) - center);
+      if (candidate < distance) {
+        distance = candidate;
+        closest = number;
+      }
+    }
+    if (closest !== pageNumber) setPageNumber(closest);
+  }
+
+  function handleDoubleTap() {
+    const now = Date.now();
+    if (now - lastTapRef.current < 320) {
+      setZoom((current) => current === 'fit' ? 1.5 : 'fit');
+    }
+    lastTapRef.current = now;
+  }
 
   async function download(scope) {
+    const isStudent = scope === 'student';
+    let targetStudentId = studentId;
+    if (isStudent && !targetStudentId) {
+      targetStudentId = students?.[pageNumber - 1]?.id || '';
+    }
+    if (isStudent && !targetStudentId) {
+      setError('Select a student page before downloading an individual report.');
+      return;
+    }
+
+    setDownloading(scope);
+    setError('');
     try {
-      setError('');
-      let file = blob;
-      const isStudent = scope === 'student';
-      if (isStudent && !studentId) throw new Error('Select a student first.');
-      if (scope === 'class' && studentId) {
-        file = await apiBlob(`/reports/class/${classId}/pdf`, { year, term });
-      } else if (isStudent && !blob) {
-        file = await apiBlob(`/reports/student/${studentId}/pdf`, { year, term, classId });
+      let file = null;
+      if (isStudent && loadedScopeRef.current === 'student' && loadedStudentIdRef.current === targetStudentId) {
+        file = blob;
+      } else if (!isStudent && loadedScopeRef.current === 'class') {
+        file = blob;
+      } else {
+        const path = isStudent
+          ? '/reports/student/' + encodeURIComponent(targetStudentId) + '/pdf'
+          : '/reports/class/' + encodeURIComponent(classId) + '/pdf';
+        file = await apiBlob(path, {
+          year,
+          term,
+          template: selectedTemplate,
+          ...(isStudent ? { classId } : {}),
+        });
       }
       if (!file) throw new Error('The PDF is not ready yet.');
-      saveBlob(file, filename(isStudent));
+      saveBlob(file, isStudent ? studentFileName : classFileName);
     } catch (cause) {
       setError(cause?.message || 'Unable to download the PDF.');
+    } finally {
+      setDownloading('');
     }
   }
 
-  return <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-lg font-bold">PDF report preview</h2><p className="text-sm text-slate-500">Preview and download the same server-generated PDF.</p></div>
-      <div className="min-w-36 text-sm"><span className="font-medium">Section template</span><p className="mt-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-semibold">{TEMPLATE_LABELS[template] || TEMPLATE_LABELS.classic}</p><p className="mt-1 text-xs text-slate-500">{density} spacing · configured in Report-card Settings</p></div>
+  const currentStudentName = studentId
+    ? (studentName || 'Student report')
+    : (students?.[pageNumber - 1]?.name || className || 'Class report');
+  const totalPages = pdf?.numPages || 0;
+  const pageCountLabel = pdf ? 'Page ' + pageNumber + ' / ' + pdf.numPages : 'Preparing pages…';
+  const progressLabel = studentId
+    ? 'Generating this student’s report card…'
+    : 'Generating ' + (studentCount || students?.length || 'class') + ' report cards…';
+
+  return (
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950 text-white md:bg-slate-950/80 md:p-4" role="dialog" aria-modal="true" aria-label="Report card PDF preview">
+      <section className="flex h-[100dvh] w-full flex-col overflow-hidden bg-slate-900 md:h-[92vh] md:w-[90vw] md:max-w-[1500px] md:rounded-2xl md:border md:border-slate-700 md:shadow-2xl">
+        <header className="sticky top-0 z-20 flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-700 bg-slate-900/95 px-3 pb-3 backdrop-blur sm:px-4"
+          style={{ paddingTop: 'calc(env(safe-area-inset-top) + 8px)' }}>
+          <button type="button" onClick={onClose} aria-label="Close PDF preview"
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-600 px-3 text-lg font-semibold text-white hover:bg-slate-800">
+            ×
+          </button>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold">{currentStudentName}</p>
+            <p className="text-xs text-slate-400 tabular-nums">{pageCountLabel}</p>
+          </div>
+          <label className="flex min-w-[112px] flex-col text-[11px] font-medium text-slate-300">
+            Template
+            <select value={selectedTemplate} onChange={(event) => { setSelectedTemplate(event.target.value); setPageNumber(1); }}
+              className="mt-1 min-h-11 max-w-[145px] rounded-lg border border-slate-600 bg-slate-800 px-2 text-sm text-white">
+              {TEMPLATE_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+          <button type="button" onClick={() => download(studentId ? 'student' : 'class')}
+            disabled={loading || !!downloading || !blob}
+            className="min-h-11 rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white disabled:opacity-40">
+            {downloading ? 'Saving…' : 'Download'}
+          </button>
+        </header>
+
+        <div className="flex shrink-0 flex-wrap gap-2 border-b border-slate-700 bg-slate-800 px-3 py-2 sm:px-4">
+          <button type="button" onClick={() => download('student')} disabled={loading || !!downloading || (!studentId && !students?.length)}
+            className="min-h-11 rounded-lg border border-blue-400/50 bg-blue-950 px-3 text-xs font-semibold text-blue-100 disabled:opacity-40">
+            Download this student
+          </button>
+          <button type="button" onClick={() => download('class')} disabled={loading || !!downloading || !classId}
+            className="min-h-11 rounded-lg border border-slate-600 px-3 text-xs font-semibold text-slate-100 disabled:opacity-40">
+            Download whole class
+          </button>
+          <span className="self-center text-xs text-slate-400">{density} spacing · saved in Report-card Settings</span>
+        </div>
+
+        <main ref={pageAreaRef} onScroll={handlePageScroll} onTouchEnd={handleDoubleTap}
+          className="min-h-0 flex-1 overflow-auto bg-slate-950 px-3 py-4 sm:px-5"
+          style={{ touchAction: 'pan-x pan-y pinch-zoom', overscrollBehavior: 'contain' }}>
+          {loading && (
+            <div className="flex min-h-56 flex-col items-center justify-center gap-3 text-sm text-slate-300" role="status">
+              <Spinner />
+              <span>{progressLabel}</span>
+            </div>
+          )}
+          {error && !loading && (
+            <div className="mx-auto mt-8 max-w-lg rounded-xl border border-red-400/40 bg-red-950/50 p-4 text-sm text-red-100" role="alert">
+              <p className="font-semibold">The PDF could not be loaded.</p>
+              <p className="mt-2 break-words text-red-100/90">{error}</p>
+              <button type="button" onClick={() => loadPdf(studentId ? 'student' : 'class')}
+                className="mt-4 min-h-11 rounded-lg bg-red-700 px-4 font-semibold text-white">
+                Retry
+              </button>
+            </div>
+          )}
+          {!loading && !error && !pdf && (
+            <div className="flex min-h-56 items-center justify-center text-sm text-slate-400">Preparing PDF preview…</div>
+          )}
+          {pdf && pageNumbers.map((number) => (
+            <div key={number} ref={(element) => {
+              if (element) pageElementRefs.current.set(number, element);
+              else pageElementRefs.current.delete(number);
+            }} data-page-number={number} className="mx-auto mb-5 w-fit max-w-full rounded-sm bg-white p-1 shadow-2xl sm:p-2">
+              <canvas ref={(element) => {
+                if (element) canvasRefs.current.set(number, element);
+                else canvasRefs.current.delete(number);
+              }} className="mx-auto block bg-white" aria-label={'Report PDF page ' + number} />
+              <p className="py-1 text-center text-[11px] text-slate-500">{number} / {totalPages}</p>
+            </div>
+          ))}
+        </main>
+
+        <footer className="sticky bottom-0 z-20 flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-slate-700 bg-slate-900/95 px-3 pt-2 backdrop-blur sm:px-4"
+          style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 8px)' }}>
+          <div className="flex items-center gap-2">
+            <button type="button" disabled={!pdf || pageNumber <= 1}
+              onClick={() => setPageNumber((value) => Math.max(1, value - 1))}
+              className="min-h-11 rounded-lg border border-slate-600 px-3 text-sm font-semibold disabled:opacity-40">Prev</button>
+            <button type="button" disabled={!pdf || pageNumber >= totalPages}
+              onClick={() => setPageNumber((value) => Math.min(totalPages, value + 1))}
+              className="min-h-11 rounded-lg border border-slate-600 px-3 text-sm font-semibold disabled:opacity-40">Next</button>
+            <label className="flex items-center gap-2 text-xs text-slate-300">
+              Page
+              <input type="number" inputMode="numeric" min="1" max={totalPages || 1} value={pdf ? pageNumber : ''}
+                onChange={(event) => {
+                  const value = Number(event.target.value);
+                  if (Number.isInteger(value) && value >= 1 && value <= totalPages) setPageNumber(value);
+                }}
+                className="h-11 w-[68px] rounded-lg border border-slate-600 bg-slate-800 px-2 text-center text-sm text-white"
+                aria-label="Page number" />
+              <span className="tabular-nums">/ {totalPages || '—'}</span>
+            </label>
+          </div>
+          <div className="flex items-center gap-2">
+            <button type="button" disabled={!pdf} onClick={() => setZoom('fit')}
+              className={'min-h-11 rounded-lg border px-3 text-xs font-semibold ' + (zoom === 'fit' ? 'border-blue-400 bg-blue-950 text-blue-100' : 'border-slate-600 text-slate-200')}>
+              Fit
+            </button>
+            <button type="button" disabled={!pdf} onClick={() => setZoom(1.25)}
+              className={'min-h-11 rounded-lg border px-3 text-xs font-semibold ' + (zoom === 1.25 ? 'border-blue-400 bg-blue-950 text-blue-100' : 'border-slate-600 text-slate-200')}>
+              125%
+            </button>
+            <button type="button" disabled={!pdf} onClick={() => setZoom(1.5)}
+              className={'min-h-11 rounded-lg border px-3 text-xs font-semibold ' + (zoom === 1.5 ? 'border-blue-400 bg-blue-950 text-blue-100' : 'border-slate-600 text-slate-200')}>
+              150%
+            </button>
+          </div>
+        </footer>
+      </section>
     </div>
-    <div className="mt-3 flex flex-wrap gap-2">
-      <button type="button" disabled={loading || pageNumber <= 1} onClick={() => setPageNumber(value => Math.max(1, value - 1))} className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold disabled:opacity-40">Previous page</button>
-      <span className="flex min-h-11 items-center rounded-lg bg-slate-50 px-3 text-sm tabular-nums">Page {pdf ? pageNumber : '—'} of {pdf?.numPages || '—'}</span>
-      <button type="button" disabled={loading || !pdf || pageNumber >= pdf.numPages} onClick={() => setPageNumber(value => Math.min(pdf.numPages, value + 1))} className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold disabled:opacity-40">Next page</button>
-      <button type="button" disabled={loading || !blob} onClick={() => download(studentId ? 'student' : 'class')} className="min-h-11 rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white disabled:opacity-50">Download PDF</button>
-    </div>
-    <div className="mt-3 flex flex-wrap gap-2">
-      <button type="button" disabled={loading || !studentId} onClick={() => download('student')} className="min-h-11 rounded-lg border border-blue-200 bg-blue-50 px-4 text-sm font-semibold text-blue-800 disabled:opacity-40">Download this student</button>
-      <button type="button" disabled={loading || !classId} onClick={() => download('class')} className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold disabled:opacity-40">Download whole class</button>
-      <button type="button" disabled={loading} onClick={() => loadPdf(studentId ? 'student' : 'class')} className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-semibold disabled:opacity-40">Refresh preview</button>
-    </div>
-    {loading && <p className="mt-3 text-sm text-slate-500" role="status">Generating PDF…</p>}
-    {error && <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700" role="alert">{error}</p>}
-    <div ref={containerRef} className="mt-4 w-full overflow-hidden rounded-lg bg-slate-100 p-2 sm:p-4">
-      {pdf ? <canvas ref={canvasRef} className="mx-auto block h-auto max-w-full bg-white shadow" aria-label={`Report PDF page ${pageNumber}`}/> : <div className="flex min-h-40 items-center justify-center text-sm text-slate-500">{loading ? 'Preparing preview…' : 'PDF preview will appear here.'}</div>}
-    </div>
-  </section>;
+  );
 }
