@@ -28,6 +28,7 @@ export default function ReportsPage() {
   const [classId, setClassId] = useState('');
   const [studentId, setStudentId] = useState('');
   const [students, setStudents] = useState([]);
+  const [studentsLoading, setStudentsLoading] = useState(false);
   const [printData, setPrintData] = useState(null);
   const [autoPrint, setAutoPrint] = useState(false);
   const [printTitle, setPrintTitle] = useState('');
@@ -51,13 +52,15 @@ export default function ReportsPage() {
   }, [navigate, user]);
 
   const loadClassStudents = useCallback(async () => {
-    if (!classId) { setStudents([]); setStudentId(''); return; }
+    if (!classId) { setStudents([]); setStudentId(''); setStudentsLoading(false); return; }
+    setStudents([]);
+    setStudentsLoading(true);
     try {
       const result = await get(`/reports/class/${classId}/students`, { year, term });
       setStudents(result.data || []);
       setStudentId('');
-
     } catch (e) { setError(e.message || 'Unable to load class report details.'); }
+    finally { setStudentsLoading(false); }
   }, [classId, year, term]);
 
   useEffect(() => { if (classId && year && term) loadClassStudents(); else setStudents([]); }, [classId, year, term, loadClassStudents]);
@@ -188,7 +191,7 @@ export default function ReportsPage() {
         <div><h2 className="font-bold">{classes.find(c => c.id === classId)?.name || 'Selected class'} · Students</h2><p className="mt-1 text-sm text-slate-500">{students.length} student(s) · Select Download PDF beside a student to prepare an individual report.</p></div>
         <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">{term} · {year}</span>
       </div>
-      {students.length ? <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{students.map(student => <article key={student.id} className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+      {studentsLoading ? <p className="mt-4 rounded-lg bg-slate-50 p-4 text-sm text-slate-500">Loading students…</p> : students.length ? <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{students.map(student => <article key={student.id} className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-700">{(student.name || '?').trim().charAt(0).toUpperCase()}</div>
         <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-900">{student.name}</p><p className="truncate text-xs text-slate-500">{student.admissionNo || 'No admission number'}</p></div>
         <button type="button" disabled={!!busy} onClick={() => downloadStudentReport(student)} className="shrink-0 rounded-lg bg-blue-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Download PDF</button>
