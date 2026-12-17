@@ -157,7 +157,7 @@ export default function SchoolSettingsPage() {
           </fieldset>
           <div className="mt-4 flex justify-end gap-2">{editingCategory === 'policies' ? <><button type="button" onClick={cancelCategory} className={secondary}>Cancel</button><button type="button" disabled={saving} onClick={() => save('policies')} className={primary}>{saving ? 'Saving…' : 'Save policies'}</button></> : <button type="button" onClick={() => setEditingCategory('policies')} className={secondary}>Edit policies</button>}</div>
         </section>
-        <ReportCardSettings year={settings.academicYear} term={settings.currentTerm}/>
+        <ReportCardSettings year={originalSettings.academicYear} term={originalSettings.currentTerm}/>
         <GradingSettingsPanel/>
         <section className="rounded-2xl border border-blue-200 bg-blue-50 p-5">
           <h3 className="font-bold text-blue-900">Manage education sections</h3>
