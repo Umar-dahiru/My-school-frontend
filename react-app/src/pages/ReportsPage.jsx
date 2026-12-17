@@ -123,20 +123,21 @@ export default function ReportsPage() {
 
   useEffect(() => {
     if (!autoPrint || !printData) return undefined;
-    const previousTitle = document.title;
-    document.title = printTitle || 'Student report card';
-    const finish = () => {
-      document.title = previousTitle;
-      setAutoPrint(false);
-      setPrintData(null);
-      setStudentId('');
-    };
-    const timer = window.setTimeout(() => window.print(), 250);
-    window.addEventListener('afterprint', finish, { once: true });
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('afterprint', finish);
-    };
+    const timer = window.setTimeout(async () => {
+      try {
+        const pages = Array.from(document.querySelectorAll('.report-card-sheet'));
+        if (!pages.length) throw new Error('The report card is not ready for PDF export.');
+        await downloadA4Pdf({ elements: pages, filename: (printTitle || 'Student report card') + '.pdf' });
+        setNotice('Student report-card PDF downloaded.');
+      } catch (error) {
+        setError(error.message || 'Unable to download the student report card.');
+      } finally {
+        setAutoPrint(false);
+        setPrintData(null);
+        setStudentId('');
+      }
+    }, 150);
+    return () => window.clearTimeout(timer);
   }, [autoPrint, printData, printTitle]);
 
   async function downloadZip(all = false) {
