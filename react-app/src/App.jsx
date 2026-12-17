@@ -12,7 +12,6 @@ import AttendancePage from './pages/AttendancePage.jsx';
 import SmsPage from './pages/SmsPage.jsx';
 import ExamPapersPage from './pages/ExamPapersPage.jsx';
 import AssessmentsPage from './pages/AssessmentsPage.jsx';
-import GradingSettingsPage from './pages/GradingSettingsPage.jsx';
 import ResultsReviewPage from './pages/ResultsReviewPage.jsx';
 import ReportsPage from './pages/ReportsPage.jsx';
 import PromotionsPage from './pages/PromotionsPage.jsx';
@@ -75,7 +74,7 @@ export default function App() {
         <Route path="/sms" element={<SmsPage />} />
         <Route path="/exam-papers" element={<ExamPapersPage />} />
         <Route path="/assessments" element={<AssessmentsPage />} />
-        <Route path="/grading-settings" element={<GradingSettingsPage />} />
+        <Route path="/grading-settings" element={<Navigate to="/settings#grading-settings" replace />} />
         <Route path="/results-review" element={<ResultsReviewPage />} />
         <Route path="/reports" element={<ReportsPage />} />
         <Route path="/promotions" element={<PromotionsPage />} />
