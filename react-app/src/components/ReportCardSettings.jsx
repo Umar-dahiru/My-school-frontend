@@ -7,7 +7,7 @@ const SECTIONS = [
   ['subjectResults', 'Subject results'], ['subjectSummary', 'Subject summary'],
   ['attendanceSummary', 'Attendance summary'], ['gradeKey', 'Key to grades'],
   ['affectiveAssessment', 'Affective assessment'], ['psychomotorAssessment', 'Psychomotor assessment'],
-  ['developmentComment', 'Development comment'], ['schoolSummary', 'School summary, fees and notice'],
+  ['developmentComment', 'Development comment'], ['schoolSummary', 'School summary (resumption, fees and notice)'],
   ['classTeacherComment', 'Class teacher comment'], ['headTeacherComment', 'Head Teacher comment and signature'],
   ['principalComment', 'Principal comment'], ['principalSignature', 'Principal signature'],
 ];
@@ -16,6 +16,8 @@ const TEMPLATES = [
   ['modern', 'Modern', 'Bold blue headings with a clean contemporary layout.'],
   ['minimal', 'Minimal', 'Simple monochrome design with reduced decoration.'],
   ['compact', 'Compact', 'Tighter spacing for schools with more report sections.'],
+  ['ledger', 'Ledger', 'Printer-friendly ruled tables with minimal colour.'],
+  ['nursery', 'Nursery', 'Child-friendly development and skills-focused report.'],
 ];
 const inputClass = 'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm';
 const blankHeader = { title: 'Student Report Card', motto: '', phone: '', email: '', showLogo: true };
@@ -101,6 +103,8 @@ export default function ReportCardSettings({ year, term }) {
             amount: fee.amount ?? '', feeNote: fee.note || '',
             principalName: signature.principalName || '',
             template: layout.template || 'classic',
+            density: layout.density || 'standard',
+            columnLayout: layout.columnLayout || 'auto',
             sections: Object.fromEntries(SECTIONS.map(([key]) => [key, layout[key] !== false])),
             staffTitle: layout.staffTitle || 'Class Teacher',
             customFields: linesToText(layout.customFields, item => `${item.label} | ${item.value || ''}`),
@@ -158,7 +162,7 @@ export default function ReportCardSettings({ year, term }) {
         return { id: `${level.toLowerCase()}-${index + 1}`, label: label.trim(), value: value.join('|').trim(), visible: true };
       }).filter(item => item.label);
       if (customFields.length > 8) throw new Error('A maximum of eight additional fields is allowed.');
-      await put(`/report-settings/layout/${level}`, { ...form.sections, template: form.template || 'classic', staffTitle: form.staffTitle, customFields });
+      await put(`/report-settings/layout/${level}`, { ...form.sections, template: form.template || 'classic', density: form.density || 'standard', columnLayout: form.columnLayout || 'auto', staffTitle: form.staffTitle, customFields });
       completed = 'development assessment configuration';
       const settings = {
         ratingScale: parseRatingLines(form.ratingScale),
@@ -194,6 +198,8 @@ export default function ReportCardSettings({ year, term }) {
     setLevelForms(old => ({ ...old, [level]: {
       amount: fee.amount ?? '', feeNote: fee.note || '', principalName: signature.principalName || '',
       template: layout.template || 'classic',
+      density: layout.density || 'standard',
+      columnLayout: layout.columnLayout || 'auto',
       sections: Object.fromEntries(SECTIONS.map(([key]) => [key, layout[key] !== false])),
       staffTitle: layout.staffTitle || 'Class Teacher',
       customFields: linesToText(layout.customFields, item => `${item.label} | ${item.value || ''}`),
@@ -249,7 +255,7 @@ export default function ReportCardSettings({ year, term }) {
               <div className="mt-3 flex justify-end">{!editingLevels[level] && <button type="button" onClick={() => setEditingLevels(old => ({ ...old, [level]: true }))} className="rounded-lg border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-700">Edit {level} settings</button>}</div>
               <fieldset disabled={!editingLevels[level]} className="mt-4 space-y-3 disabled:opacity-90">
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="text-sm">Next-term fees (NGN)<input type="number" min="0" step="0.01" className={inputClass} value={form.amount ?? ''} onChange={e => updateLevel(level,'amount',e.target.value)}/></label>
+                <label className="text-sm">Next Term School Fees (NGN)<input type="number" min="0" step="0.01" className={inputClass} value={form.amount ?? ''} onChange={e => updateLevel(level,'amount',e.target.value)}/></label>
                 <label className="text-sm">Fee note<input className={inputClass} value={form.feeNote || ''} onChange={e => updateLevel(level,'feeNote',e.target.value)}/></label>
                 <label className="text-sm">Principal name<input className={inputClass} value={form.principalName || ''} onChange={e => updateLevel(level,'principalName',e.target.value)}/></label>
                 <div className="text-sm"><span>Principal signature (PNG)</span><div className="mt-1 flex flex-wrap items-center gap-3">{signature ? <img src={signature} alt={`${level} principal signature`} className="max-h-16 max-w-40 border border-slate-200 object-contain p-1"/> : <span className="text-xs text-slate-500">No signature saved</span>}<label className="cursor-pointer rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">Choose PNG<input className="hidden" type="file" accept="image/png" onChange={async e => { const file = e.target.files?.[0]; if (!file) return; try { const signatureData = await resizePng(file); setPendingSignatures(old => ({ ...old, [level]: signatureData })); } catch (err) { setError(err.message); } e.target.value = ''; }}/></label>{signature && <button type="button" className="text-xs font-semibold text-red-700" onClick={() => setPendingSignatures(old => ({ ...old, [level]: '' }))}>Remove</button>}</div></div>
@@ -263,6 +269,19 @@ export default function ReportCardSettings({ year, term }) {
                     <span><strong className="block text-sm">{title}</strong><span className="mt-1 block text-xs text-slate-500">{description}</span></span>
                   </label>)}
                 </div>
+              </div>
+              <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <h4 className="text-sm font-semibold">Print layout controls</h4>
+                <p className="mt-1 text-xs text-slate-500">Choose how report sections use the A4 page. Fit one page scales the complete card down only when necessary; it does not remove information.</p>
+                <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                  {[["standard","Standard","Normal text and spacing."],["compact","Compact","Reduced spacing for fuller report cards."],["fit-one-page","Fit one page","Automatically scale content to one A4 page."]].map(([value,title,description]) => <label key={value} className={`flex cursor-pointer gap-2 rounded-lg border p-3 ${(form.density || 'standard') === value ? 'border-blue-500 bg-blue-50' : 'border-slate-200 bg-white'}`}>
+                    <input type="radio" name={`report-density-${level}`} checked={(form.density || 'standard') === value} onChange={() => updateLevel(level,'density',value)} className="mt-1"/>
+                    <span><strong className="block text-xs">{title}</strong><span className="mt-1 block text-xs text-slate-500">{description}</span></span>
+                  </label>)}
+                </div>
+                <label className="mt-3 block text-sm">Section columns<select className={inputClass} value={form.columnLayout || 'auto'} onChange={e => updateLevel(level,'columnLayout',e.target.value)}>
+                  <option value="auto">Automatic columns</option><option value="single">Single column</option><option value="two-column">Two columns where possible</option>
+                </select></label>
               </div>
               <h4 className="mt-5 text-sm font-semibold">Report-card section visibility</h4>
               <div className="mt-2 grid gap-3 sm:grid-cols-2">{SECTIONS.map(([key,label]) => <ToggleSwitch key={key} checked={form.sections?.[key] !== false} onChange={value => updateLevel(level,'sections',{ ...form.sections, [key]: value })} label={label} />)}</div>
