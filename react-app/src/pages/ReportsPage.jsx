@@ -19,6 +19,19 @@ function saveBlob(blob, name) {
 
 function csvCell(value) { return '"' + String(value ?? '').replace(/"/g, '""') + '"'; }
 
+function shortFilePart(value, maxLength = 24) {
+  return String(value ?? '').normalize('NFKD').replace(/[^a-zA-Z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, maxLength) || 'Report';
+}
+
+function sessionCode(value) {
+  const years = String(value ?? '').match(/\d{4}/g) || [];
+  return years.length >= 2 ? `${years[0]}-${years[1].slice(-2)}` : shortFilePart(value, 12);
+}
+
+function termCode(value) {
+  return `T${Math.max(1, TERMS.indexOf(value) + 1)}`;
+}
+
 export default function ReportsPage() {
   const navigate = useNavigate();
   const user = useMemo(() => savedUser(), []);
@@ -88,7 +101,8 @@ export default function ReportsPage() {
       const pages = Array.from(document.querySelectorAll('.report-card-sheet'));
       if (!pages.length) throw new Error('Preview the report cards before downloading the PDF.');
       const label = classes.find(c => c.id === classId)?.name || 'Class';
-      await downloadReportCardPdf({ elements: pages, filename: (label + ' - ' + term + ' ' + year + ' - Report Cards.pdf').replace(/[\\/:*?"<>|]/g, '-') });
+      const filename = `${sessionCode(year)}_${termCode(term)}_${shortFilePart(label, 18)}_Reports.pdf`;
+      await downloadReportCardPdf({ elements: pages, filename });
       setNotice('Report-card PDF downloaded.');
     });
   }
@@ -116,7 +130,7 @@ export default function ReportsPage() {
     await runTask(`download-${student.id}`, async () => {
       const data = await get(`/reports/student/${student.id}/print-data`, { year, term, classId });
       setStudentId(student.id);
-      setPrintTitle(`${student.name} - ${term} ${year}`);
+      setPrintTitle(`${sessionCode(year)}_${termCode(term)}_${shortFilePart(student.admissionNo || student.id, 20)}`);
       setPrintData(data);
       setAutoPrint(true);
     });
