@@ -125,8 +125,12 @@ export async function downloadReportCardPdf({ elements, filename, onProgress }) 
   overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#fff;color:#172033;font:600 16px Arial,sans-serif';
   document.body.append(overlay);
   const saved = pages.map(element => ({ element, zoom: element.style.zoom }));
+  const dateNodes = pages.flatMap(page => Array.from(page.querySelectorAll('.rc-generated-date')));
+  const previousDates = dateNodes.map(node => node.textContent);
+  const generatedDate = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
   try {
     pages.forEach(element => { element.style.zoom = '1'; });
+    dateNodes.forEach(node => { node.textContent = generatedDate; });
     await document.fonts?.ready;
     await nextFrame();
     for (let index = 0; index < pages.length; index += 1) {
@@ -146,6 +150,7 @@ export async function downloadReportCardPdf({ elements, filename, onProgress }) 
     pdf.save(filename || 'student-report-cards.pdf');
   } finally {
     saved.forEach(({ element, zoom }) => { element.style.zoom = zoom; });
+    dateNodes.forEach((node, index) => { node.textContent = previousDates[index]; });
     overlay.remove();
   }
 }
