@@ -215,7 +215,8 @@ export default function ReportCardSettings({ year, term }) {
           ].map(([key,label]) => <label key={key} className="text-sm">{label}<input className={inputClass} value={header[key] || ''} onChange={e => setHeader(old => ({ ...old, [key]: e.target.value }))} /></label>)}
           <ToggleSwitch checked={!!header.showLogo} onChange={value => setHeader(old => ({ ...old, showLogo: value }))} label="Show school logo" />
         </div>
-      </div>
+      </fieldset>
+      <fieldset disabled={!editingGeneral} className="space-y-3 disabled:opacity-90">
       <div className="border-b border-slate-200 py-5">
         <h3 className="font-semibold">Term dates and parent notice · {term} {year}</h3>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
@@ -224,8 +225,9 @@ export default function ReportCardSettings({ year, term }) {
           ].map(([key,label]) => <label key={key} className="text-sm">{label}<input type="date" className={inputClass} value={period[key] || ''} onChange={e => setPeriod(old => ({ ...old, [key]: e.target.value }))}/></label>)}
         </div>
         <label className="mt-3 block text-sm">Notice to parents<textarea className={inputClass} rows="3" maxLength="600" value={period.notice || ''} onChange={e => setPeriod(old => ({ ...old, notice: e.target.value }))}/></label>
-        </fieldset>
-        {editingGeneral && <div className="mt-3 flex justify-end gap-2"><button type="button" onClick={cancelGeneral} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold">Cancel</button><button type="button" disabled={!!saving} onClick={saveGeneral} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving === 'general' ? 'Saving…' : 'Save category'}</button></div>}
+      </div>
+      </fieldset>
+      {editingGeneral && <div className="mt-3 flex justify-end gap-2"><button type="button" onClick={cancelGeneral} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold">Cancel</button><button type="button" disabled={!!saving} onClick={saveGeneral} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving === 'general' ? 'Saving…' : 'Save category'}</button></div>}
       </div>
       <div className="pt-5">
         <h3 className="font-semibold">Settings by school section</h3>
