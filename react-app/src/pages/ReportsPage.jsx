@@ -128,7 +128,7 @@ export default function ReportsPage() {
       try {
         const pages = Array.from(document.querySelectorAll('.report-card-sheet'));
         if (!pages.length) throw new Error('The report card is not ready for PDF export.');
-        await downloadA4Pdf({ elements: pages, filename: (printTitle || 'Student report card') + '.pdf' });
+        await downloadReportCardPdf({ elements: pages, filename: (printTitle || 'Student report card') + '.pdf' });
         setNotice('Student report-card PDF downloaded.');
       } catch (error) {
         setError(error.message || 'Unable to download the student report card.');
