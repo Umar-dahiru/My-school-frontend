@@ -126,7 +126,7 @@ export async function downloadReportCardPdf({ elements, filename, onProgress }) 
   document.body.append(overlay);
   const saved = pages.map(element => ({ element, zoom: element.style.zoom }));
   try {
-    pages.forEach(({ element }) => { element.style.zoom = '1'; });
+    pages.forEach(element => { element.style.zoom = '1'; });
     await document.fonts?.ready;
     await nextFrame();
     for (let index = 0; index < pages.length; index += 1) {
