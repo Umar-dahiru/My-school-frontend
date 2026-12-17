@@ -29,7 +29,8 @@ export default function ReportsPage() {
   const [studentId, setStudentId] = useState('');
   const [students, setStudents] = useState([]);
   const [printData, setPrintData] = useState(null);
-  const [printLoading, setPrintLoading] = useState(false);
+  const [autoPrint, setAutoPrint] = useState(false);
+  const [printTitle, setPrintTitle] = useState('');
   const [cumulative, setCumulative] = useState(null);
   const [missingRows, setMissingRows] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -52,14 +53,14 @@ export default function ReportsPage() {
   const loadClassStudents = useCallback(async () => {
     if (!classId) { setStudents([]); setStudentId(''); return; }
     try {
-      const result = await get(`/reports/class/${classId}/students`, { year });
+      const result = await get(`/reports/class/${classId}/students`, { year, term });
       setStudents(result.data || []);
-      setStudentId(current => (result.data || []).some(s => s.id === current) ? current : '');
+      setStudentId('');
 
     } catch (e) { setError(e.message || 'Unable to load class report details.'); }
   }, [classId, year, term]);
 
-  useEffect(() => { if (classId && year && term) loadClassStudents(); }, [classId, year, term, loadClassStudents]);
+  useEffect(() => { if (classId && year && term) loadClassStudents(); else setStudents([]); }, [classId, year, term, loadClassStudents]);
 
   async function runTask(label, task) {
     setBusy(label); setError(''); setNotice('');
@@ -77,18 +78,43 @@ export default function ReportsPage() {
     window.print();
   }
 
+  async function previewClassReport() {
+    await runTask('preview', async () => {
+      if (!classId) throw new Error('Select a class first.');
+      const data = await get(`/reports/class/${classId}/print-data`, { year, term });
+      setStudentId('');
+      setPrintData(data);
+      setNotice('Class report-card preview is ready.');
+    });
+  }
+
+  async function downloadStudentReport(student) {
+    await runTask(`download-${student.id}`, async () => {
+      const data = await get(`/reports/student/${student.id}/print-data`, { year, term, classId });
+      setStudentId(student.id);
+      setPrintTitle(`${student.name} - ${term} ${year}`);
+      setPrintData(data);
+      setAutoPrint(true);
+    });
+  }
+
   useEffect(() => {
-    if (!classId || !year || !term) { setPrintData(null); return undefined; }
-    let live = true;
-    setPrintLoading(true);
-    setPrintData(null);
-    const path = studentId ? `/reports/student/${studentId}/print-data` : `/reports/class/${classId}/print-data`;
-    get(path, { year, term, ...(studentId ? { classId } : {}) })
-      .then(data => { if (live) setPrintData(data); })
-      .catch(e => { if (live) setError(e.message || 'Unable to prepare the report-card sheet.'); })
-      .finally(() => { if (live) setPrintLoading(false); });
-    return () => { live = false; };
-  }, [classId, studentId, year, term]);
+    if (!autoPrint || !printData) return undefined;
+    const previousTitle = document.title;
+    document.title = printTitle || 'Student report card';
+    const finish = () => {
+      document.title = previousTitle;
+      setAutoPrint(false);
+      setPrintData(null);
+      setStudentId('');
+    };
+    const timer = window.setTimeout(() => window.print(), 250);
+    window.addEventListener('afterprint', finish, { once: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('afterprint', finish);
+    };
+  }, [autoPrint, printData, printTitle]);
 
   async function downloadZip(all = false) {
     await runTask('zip', async () => {
@@ -103,11 +129,9 @@ export default function ReportsPage() {
   async function loadMissingReview() {
     await runTask('missing', async () => {
       if (!classId) throw new Error('Select a class first.');
-      const params = { year, term, ...(studentId ? { classId } : {}) };
-      const report = studentId
-        ? await get(`/reports/student/${studentId}`, params)
-        : await get(`/reports/class/${classId}`, params);
-      const rows = (studentId ? [report] : report.students || [])
+      const params = { year, term };
+      const report = await get(`/reports/class/${classId}`, params);
+      const rows = (report.students || [])
         .filter(row => Array.isArray(row.missing) && row.missing.length > 0);
       setMissingRows(rows);
       setNotice(rows.length
@@ -146,11 +170,12 @@ export default function ReportsPage() {
     <section className={panel}><h2 className="font-bold">Report selection</h2><div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <label className="text-sm font-medium">Academic year<input className={field} value={year} onChange={e => setYear(e.target.value)} /></label>
       <label className="text-sm font-medium">Term<select className={field} value={term} onChange={e => setTerm(e.target.value)}>{TERMS.map(t => <option key={t}>{t}</option>)}</select></label>
-      <label className="text-sm font-medium">Class<select className={field} value={classId} onChange={e => { setClassId(e.target.value); setStudentId(''); setCumulative(null); setMissingRows(null); setPrintData(null); }}><option value="">Select class</option>{classes.map(c => <option key={c.id} value={c.id}>{c.name} · {c.level}</option>)}</select></label>
-      <label className="text-sm font-medium">Student (optional)<select className={field} value={studentId} onChange={e => { setStudentId(e.target.value); setMissingRows(null); setPrintData(null); }}><option value="">Whole class</option>{students.map(s => <option key={s.id} value={s.id}>{s.name} · {s.admissionNo}</option>)}</select></label>
+      <label className="text-sm font-medium">Class<select className={field} value={classId} onChange={e => { setClassId(e.target.value); setStudentId(''); setPrintData(null); setCumulative(null); setMissingRows(null); setPrintData(null); }}><option value="">Select class</option>{classes.map(c => <option key={c.id} value={c.id}>{c.name} · {c.level}</option>)}</select></label>
+
     </div>
     <div className="mt-4 flex flex-wrap gap-2">
-      <button disabled={!printData || printLoading || !!busy} onClick={printPdf} className="rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">Print / Save as PDF</button>
+      <button disabled={!classId || !!busy} onClick={previewClassReport} className="rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">Preview class report</button>
+      <button disabled={!printData || !!busy} onClick={printPdf} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold disabled:opacity-50">Print / Save as PDF</button>
       <button disabled={!classId || !!busy} onClick={() => downloadZip(false)} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold disabled:opacity-50">Download class ZIP</button>
       {isAdmin && <button disabled={!!busy} onClick={() => downloadZip(true)} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold disabled:opacity-50">ZIP all classes</button>}
       <button disabled={!classId || !!busy} onClick={loadCumulative} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold disabled:opacity-50">Cumulative broadsheet</button>
@@ -158,8 +183,18 @@ export default function ReportsPage() {
     </div>
     </section>
 
-    {printLoading && classId && <section className={panel + ' mt-5'}><p className="text-sm text-slate-500">Preparing report-card sheets…</p></section>}
-    {printData && <section className="mt-5"><div className="mb-3 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold">Report-card sheet preview</h2><p className="text-sm text-slate-500">Rendered in this browser using the school's saved report-card settings.</p></div><button disabled={printLoading} onClick={printPdf} className="rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white">Print / Save as PDF</button></div><ReportCardPreview data={printData}/></section>}
+    {classId && <section className={panel + ' mt-5'}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><h2 className="font-bold">{classes.find(c => c.id === classId)?.name || 'Selected class'} · Students</h2><p className="mt-1 text-sm text-slate-500">{students.length} student(s) · Select Download PDF beside a student to prepare an individual report.</p></div>
+        <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">{term} · {year}</span>
+      </div>
+      {students.length ? <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{students.map(student => <article key={student.id} className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-700">{(student.name || '?').trim().charAt(0).toUpperCase()}</div>
+        <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-900">{student.name}</p><p className="truncate text-xs text-slate-500">{student.admissionNo || 'No admission number'}</p></div>
+        <button type="button" disabled={!!busy} onClick={() => downloadStudentReport(student)} className="shrink-0 rounded-lg bg-blue-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Download PDF</button>
+      </article>)}</div> : <p className="mt-4 rounded-lg bg-slate-50 p-4 text-sm text-slate-500">No students were found for this class and academic period.</p>}
+    </section>}
+    {printData && <section className="mt-5"><div className="mb-3 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold">Report-card sheet preview</h2><p className="text-sm text-slate-500">Rendered in this browser using the school's saved report-card settings.</p></div><button onClick={printPdf} className="rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white">Print / Save as PDF</button></div><ReportCardPreview data={printData}/></section>}
 
     {cumulative && <section className={panel + ' mt-6'}><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-bold">Cumulative broadsheet · {cumulative.class.name}</h2><p className="mt-1 text-sm text-slate-500">{year} · {cumulative.summary.complete} complete of {cumulative.summary.students} students</p></div><button onClick={downloadCumulativeCsv} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">Download CSV</button></div><div className="mt-4 overflow-x-auto"><table className="min-w-full text-left text-xs"><thead className="bg-slate-50"><tr><th className="p-2">Student</th>{cumulative.subjects.map(s => <th key={s.id} className="p-2">{s.subject}<span className="block font-normal text-slate-500">T1 · T2 · T3 · Avg</span></th>)}<th className="p-2">Annual avg.</th><th className="p-2">Position</th><th className="p-2">Status</th></tr></thead><tbody className="divide-y divide-slate-100">{cumulative.students.map(row => <tr key={row.student.id}><td className="whitespace-nowrap p-2 font-semibold">{row.student.name}<span className="block font-normal text-slate-500">{row.student.admissionNo}</span></td>{row.subjects.map(s => <td key={s.subjectId} className="whitespace-nowrap p-2">{['First Term','Second Term','Third Term'].map(t => s.terms[t] ?? '—').join(' / ')} / {s.average ?? '—'}</td>)}<td className="p-2">{row.annualAverage ?? '—'}</td><td className="p-2">{row.position ? `${row.position}/${row.of}` : '—'}</td><td className="p-2">{row.complete ? 'Complete' : `${row.missingCount} missing`}</td></tr>)}</tbody></table></div><p className="mt-3 text-xs text-slate-500">Unapproved or missing scores remain blank; they are not calculated as zero.</p></section>}
 
