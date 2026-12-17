@@ -21,6 +21,9 @@ const TEMPLATES = [
   ['modern', 'Modern', 'Bold blue headings with a clean contemporary layout.'],
   ['minimal', 'Minimal', 'Simple monochrome design with reduced decoration.'],
   ['compact', 'Compact', 'Tighter spacing for schools with more report sections.'],
+  ['ledger', 'Ruled Ledger', 'A formal, high-contrast ruled layout designed for photocopying and dense subject tables.'],
+  ['heritage', 'Navy & Gold', 'A formal crest-led design with navy headings and restrained gold accents.'],
+  ['nursery', 'Early Years', 'A softer, friendly layout for nursery and early-primary reports.'],
 ];
 const inputClass = 'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm';
 const blankHeader = { title: 'Student Report Card', motto: '', phone: '', email: '', showLogo: true };
