@@ -59,6 +59,8 @@ export default function ReportCardSettings({ year, term }) {
   const [levelForms, setLevelForms] = useState({});
   const [sectionNames, setSectionNames] = useState([]);
   const [pendingSignatures, setPendingSignatures] = useState({});
+  const [editingGeneral, setEditingGeneral] = useState(false);
+  const [editingLevels, setEditingLevels] = useState({});
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState('');
   const [error, setError] = useState('');
@@ -117,6 +119,11 @@ export default function ReportCardSettings({ year, term }) {
     try {
       await put('/report-settings/header', header);
       await put('/report-settings/period', { year, term, ...period });
+      const refreshed = await get('/report-settings', { year, term });
+      setData(refreshed);
+      setHeader(refreshed.header || blankHeader);
+      setPeriod({ termBegins: refreshed.period?.termBegins || '', schoolCloses: refreshed.period?.schoolCloses || '', nextTermBegins: refreshed.period?.nextTermBegins || '', notice: refreshed.period?.notice || '' });
+      setEditingGeneral(false);
       setNotice(`General report-card settings saved for ${term} ${year}.`);
     } catch (e) { setError(e.message || 'Unable to save general settings.'); }
     finally { setSaving(''); }
@@ -156,30 +163,60 @@ export default function ReportCardSettings({ year, term }) {
       if (new Set(settings.ratingScale.map(row => row.score)).size !== settings.ratingScale.length) throw new Error('Rating scores must be unique.');
       await put(`/report-settings/development/${level}`, settings);
       setPendingSignatures(old => { const next = { ...old }; delete next[level]; return next; });
+      const [refreshed, devRefreshed] = await Promise.all([get('/report-settings', { year, term }), get(`/report-settings/development/${encodeURIComponent(level)}`)]);
+      setData(refreshed);
+      setDevelopment(old => ({ ...old, [level]: devRefreshed }));
+      setEditingLevels(old => ({ ...old, [level]: false }));
       setNotice(`${level} report-card settings saved.`);
     } catch (e) {
       setError(`${level}: fees may already have been saved; ${completed} could not be completed. ${e.message || 'Please retry.'}`);
     } finally { setSaving(''); }
   }
 
+  function cancelGeneral() {
+    setHeader(data?.header || blankHeader);
+    setPeriod({ termBegins: data?.period?.termBegins || '', schoolCloses: data?.period?.schoolCloses || '', nextTermBegins: data?.period?.nextTermBegins || '', notice: data?.period?.notice || '' });
+    setEditingGeneral(false);
+  }
+
+  function cancelLevel(level) {
+    const layout = data?.layouts?.[level] || {};
+    const fee = data?.fees?.[level] || {};
+    const signature = data?.levels?.[level] || {};
+    const dev = development?.[level]?.settings || {};
+    setLevelForms(old => ({ ...old, [level]: {
+      amount: fee.amount ?? '', feeNote: fee.note || '', principalName: signature.principalName || '',
+      sections: Object.fromEntries(SECTIONS.map(([key]) => [key, layout[key] !== false])),
+      staffTitle: layout.staffTitle || 'Class Teacher',
+      customFields: linesToText(layout.customFields, item => `${item.label} | ${item.value || ''}`),
+      ratingScale: linesToText(dev.ratingScale, item => `${item.score} | ${item.label}`),
+      affectiveTraits: linesToText(dev.affectiveTraits, item => `${item.id} | ${item.label}`),
+      psychomotorTraits: linesToText(dev.psychomotorTraits, item => `${item.id} | ${item.label}`),
+    } }));
+    setPendingSignatures(old => { const next = { ...old }; delete next[level]; return next; });
+    setEditingLevels(old => ({ ...old, [level]: false }));
+  }
+
   if (loading) return <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500">Loading full report-card settings…</section>;
   if (!data) return <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 text-sm text-red-700">{error || 'Report-card settings are unavailable.'}</section>;
 
-  return <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-    <details>
+  return <section id="report-card-settings" className="scroll-mt-20 mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <details open>
       <summary className="cursor-pointer font-bold">Report-card settings <span className="ml-2 text-xs font-normal text-slate-500">Header, term details, fees, signatures, layouts and development traits</span></summary>
       {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {notice && <p role="status" className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
       <div className="mt-5 border-b border-slate-200 pb-5">
-        <h3 className="font-semibold">General report-card header</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">Report-card header and term details</h3>{!editingGeneral && <button type="button" onClick={() => setEditingGeneral(true)} className="rounded-lg border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-700">Edit category</button>}</div>
+        <fieldset disabled={!editingGeneral} className="mt-3 space-y-4 disabled:opacity-90">
         <p className="mt-1 text-xs text-slate-500">The school name, address and logo are managed in School Settings.</p>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2">
           {[
             ['title','Report title'],['motto','School motto'],['phone','Phone'],['email','Email'],
           ].map(([key,label]) => <label key={key} className="text-sm">{label}<input className={inputClass} value={header[key] || ''} onChange={e => setHeader(old => ({ ...old, [key]: e.target.value }))} /></label>)}
           <ToggleSwitch checked={!!header.showLogo} onChange={value => setHeader(old => ({ ...old, showLogo: value }))} label="Show school logo" />
         </div>
-      </div>
+      </fieldset>
+      <fieldset disabled={!editingGeneral} className="space-y-3 disabled:opacity-90">
       <div className="border-b border-slate-200 py-5">
         <h3 className="font-semibold">Term dates and parent notice · {term} {year}</h3>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
@@ -188,7 +225,9 @@ export default function ReportCardSettings({ year, term }) {
           ].map(([key,label]) => <label key={key} className="text-sm">{label}<input type="date" className={inputClass} value={period[key] || ''} onChange={e => setPeriod(old => ({ ...old, [key]: e.target.value }))}/></label>)}
         </div>
         <label className="mt-3 block text-sm">Notice to parents<textarea className={inputClass} rows="3" maxLength="600" value={period.notice || ''} onChange={e => setPeriod(old => ({ ...old, notice: e.target.value }))}/></label>
-        <button type="button" disabled={!!saving} onClick={saveGeneral} className="mt-3 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving === 'general' ? 'Saving…' : 'Save general settings'}</button>
+      </div>
+      </fieldset>
+      {editingGeneral && <div className="mt-3 flex justify-end gap-2"><button type="button" onClick={cancelGeneral} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold">Cancel</button><button type="button" disabled={!!saving} onClick={saveGeneral} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving === 'general' ? 'Saving…' : 'Save category'}</button></div>}
       </div>
       <div className="pt-5">
         <h3 className="font-semibold">Settings by school section</h3>
@@ -199,7 +238,9 @@ export default function ReportCardSettings({ year, term }) {
             const signature = pendingSignatures[level] !== undefined ? pendingSignatures[level] : data.levels?.[level]?.signature;
             return <details key={level} className="rounded-xl border border-slate-200 p-4">
               <summary className="cursor-pointer font-semibold">{level}</summary>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="mt-3 flex justify-end">{!editingLevels[level] && <button type="button" onClick={() => setEditingLevels(old => ({ ...old, [level]: true }))} className="rounded-lg border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-700">Edit {level} settings</button>}</div>
+              <fieldset disabled={!editingLevels[level]} className="mt-4 space-y-3 disabled:opacity-90">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <label className="text-sm">Next-term fees (NGN)<input type="number" min="0" step="0.01" className={inputClass} value={form.amount ?? ''} onChange={e => updateLevel(level,'amount',e.target.value)}/></label>
                 <label className="text-sm">Fee note<input className={inputClass} value={form.feeNote || ''} onChange={e => updateLevel(level,'feeNote',e.target.value)}/></label>
                 <label className="text-sm">Principal name<input className={inputClass} value={form.principalName || ''} onChange={e => updateLevel(level,'principalName',e.target.value)}/></label>
@@ -216,7 +257,8 @@ export default function ReportCardSettings({ year, term }) {
                 <label className="text-sm">Affective / behavioural traits<textarea className={inputClass} rows="5" value={form.affectiveTraits || ''} onChange={e => updateLevel(level,'affectiveTraits',e.target.value)} placeholder={'punctuality | Punctuality\ncooperation | Cooperation'}/></label>
                 <label className="text-sm">Psychomotor / practical traits<textarea className={inputClass} rows="5" value={form.psychomotorTraits || ''} onChange={e => updateLevel(level,'psychomotorTraits',e.target.value)} placeholder={'handwriting | Handwriting\ncraft | Craft skills'}/></label>
               </div>
-              <div className="mt-4 flex justify-end"><button type="button" disabled={!!saving} onClick={() => saveLevel(level)} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving === level ? 'Saving…' : `Save ${level} settings`}</button></div>
+              </fieldset>
+              {editingLevels[level] && <div className="mt-4 flex justify-end gap-2"><button type="button" onClick={() => cancelLevel(level)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold">Cancel</button><button type="button" disabled={!!saving} onClick={() => saveLevel(level)} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{saving === level ? 'Saving…' : `Save ${level} settings`}</button></div>}
             </details>;
           })}
         </div>

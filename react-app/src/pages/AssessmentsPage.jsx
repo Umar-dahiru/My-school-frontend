@@ -48,6 +48,12 @@ export default function AssessmentsPage() {
   const [activeDraftKey, setActiveDraftKey] = useState('');
   const [localDirty, setLocalDirty] = useState(false);
   const [localDraftRecovered, setLocalDraftRecovered] = useState(false);
+  const [developmentOpen, setDevelopmentOpen] = useState(false);
+  const [developmentLoading, setDevelopmentLoading] = useState(false);
+  const [developmentSaving, setDevelopmentSaving] = useState(false);
+  const [developmentData, setDevelopmentData] = useState(null);
+  const [developmentStudents, setDevelopmentStudents] = useState([]);
+  const [developmentRecords, setDevelopmentRecords] = useState({});
 
   const selectedClass = classes.find(item => String(item.id) === String(classId));
   const gradingConfig = selectedClass?.level ? gradingLevels[selectedClass.level] : null;
@@ -187,6 +193,68 @@ export default function AssessmentsPage() {
     } catch (e) { setError(e.message || 'Unable to open score sheet.'); setSheet(null); setRows([]); }
     finally { setBusy(false); }
   }, [classId, subjectId, year, term]);
+
+  async function openDevelopmentAssessment() {
+    if (!classId) return;
+    setDevelopmentOpen(true);
+    setDevelopmentLoading(true);
+    setError('');
+    try {
+      const [studentResult, development] = await Promise.all([
+        get('/reports/class/' + classId + '/students', { year }),
+        get('/reports/class/' + classId + '/development', { year, term }),
+      ]);
+      const roster = studentResult.data || [];
+      const saved = Object.fromEntries((development.records || []).map(row => [row.studentId, row]));
+      setDevelopmentStudents(roster);
+      setDevelopmentData(development);
+      setDevelopmentRecords(Object.fromEntries(roster.map(student => [student.id, {
+        ratings: {
+          affective: { ...(saved[student.id]?.ratings?.affective || {}) },
+          psychomotor: { ...(saved[student.id]?.ratings?.psychomotor || {}) },
+        },
+        teacherComment: saved[student.id]?.teacherComment || '',
+      }])));
+    } catch (e) {
+      setError(e.message || 'Unable to load development assessment.');
+      setDevelopmentOpen(false);
+    } finally {
+      setDevelopmentLoading(false);
+    }
+  }
+
+  function updateDevelopmentRating(studentId, group, traitId, rawValue) {
+    setDevelopmentRecords(old => ({
+      ...old,
+      [studentId]: {
+        ...(old[studentId] || { ratings: { affective: {}, psychomotor: {} }, teacherComment: '' }),
+        ratings: {
+          ...(old[studentId]?.ratings || {}),
+          [group]: { ...(old[studentId]?.ratings?.[group] || {}), [traitId]: rawValue === '' ? null : Number(rawValue) },
+        },
+      },
+    }));
+  }
+
+  async function saveDevelopmentAssessment() {
+    if (!classId || !developmentData) return;
+    setDevelopmentSaving(true);
+    setError('');
+    setNotice('');
+    try {
+      const records = developmentStudents.map(student => ({
+        studentId: student.id,
+        ...(developmentRecords[student.id] || { ratings: { affective: {}, psychomotor: {} }, teacherComment: '' }),
+      }));
+      const result = await put('/reports/class/' + classId + '/development', { year, term, records });
+      setNotice('Development assessments saved for ' + result.saved + ' students.');
+      setDevelopmentOpen(false);
+    } catch (e) {
+      setError(e.message || 'Unable to save development assessments.');
+    } finally {
+      setDevelopmentSaving(false);
+    }
+  }
 
   const loadMySheets = useCallback(async () => {
     if (admin || !year || !term) return;
@@ -385,6 +453,12 @@ export default function AssessmentsPage() {
   const completeCount = rows.filter(row => activeFields.every(key => row[key] !== '')).length;
   const missingRows = rows.map(row => ({ ...row, missing: activeFields.filter(key => row[key] === '') })).filter(row => row.missing.length > 0);
   const years = Array.from(new Set([settings.academicYear, year].filter(Boolean)));
+  const developmentSettings = developmentData?.settings || {};
+  const developmentScale = [...(developmentSettings.ratingScale || [])].sort((a, b) => b.score - a.score);
+  const developmentTraits = [
+    ['affective', 'Affective / behavioural', developmentSettings.affectiveTraits || []],
+    ['psychomotor', 'Psychomotor / practical', developmentSettings.psychomotorTraits || []],
+  ];
 
   if (!token() || !user) return null;
   if (loading) return <main className="min-h-screen bg-slate-50 p-8 text-slate-500">Loading assessments…</main>;
@@ -399,6 +473,24 @@ export default function AssessmentsPage() {
       <Field label="Subject"><select className={cls + ' mt-1 w-full'} value={subjectId} onChange={e => { setBrowse(false); setSubjectId(e.target.value); }} disabled={!classId}><option value="">Select subject</option>{subjects.map(s => <option key={s.id} value={s.id}>{s.name}{s.type ? ' (' + s.type + ')' : ''}</option>)}</select></Field>
       {admin && browse && <Field label="Teacher filter"><select className={cls + ' mt-1 w-full'} value={teacherId} onChange={e => setTeacherId(e.target.value)}><option value="">All teachers</option>{teachers.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></Field>}
     </section>
+    {classId && <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+      <div><h2 className="font-bold">Development assessment</h2><p className="text-xs text-slate-500">Enter behavioural and practical ratings for {selectedClass?.name || 'this class'} · {term} {year}.</p></div>
+      <button type="button" onClick={openDevelopmentAssessment} className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-800 hover:bg-blue-100">Open development assessment</button>
+    </div>}
+    {developmentOpen && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-3 sm:p-6" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setDevelopmentOpen(false); }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="development-assessment-title" className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4"><div><h2 id="development-assessment-title" className="text-lg font-bold">Development assessment · {selectedClass?.name}</h2><p className="mt-1 text-xs text-slate-500">{selectedClass?.level} · {term} {year}</p></div><button type="button" onClick={() => setDevelopmentOpen(false)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold">Close</button></header>
+        {developmentLoading ? <div className="p-8 text-sm text-slate-500">Loading students and assessment settings…</div> : <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
+          <p className="text-xs text-slate-500">Use the configured rating scale. Leave a rating blank when a student was not assessed. Saved ratings keep their configuration snapshot.</p>
+          {developmentStudents.map(student => <details key={student.id} className="rounded-xl border border-slate-200 p-4"><summary className="cursor-pointer font-semibold">{student.name} <span className="font-normal text-slate-500">· {student.admissionNo}</span></summary>
+            <div className="mt-4 grid gap-5 md:grid-cols-2">{developmentTraits.map(([group,label,traits]) => <div key={group}><h3 className="mb-2 text-sm font-bold">{label}</h3>{traits.map(trait => <label key={trait.id} className="mb-3 block text-sm">{trait.label}<select className={cls + ' mt-1 w-full'} value={developmentRecords[student.id]?.ratings?.[group]?.[trait.id] ?? ''} onChange={e => updateDevelopmentRating(student.id,group,trait.id,e.target.value)}><option value="">Not assessed</option>{developmentScale.map(item => <option key={item.score} value={item.score}>{item.label} ({item.score})</option>)}</select></label>)}</div>)}</div>
+            <label className="mt-4 block text-sm font-medium">Development comment<textarea className={cls + ' mt-1 w-full'} rows="2" maxLength="500" value={developmentRecords[student.id]?.teacherComment || ''} onChange={e => setDevelopmentRecords(old => ({ ...old, [student.id]: { ...(old[student.id] || { ratings: { affective: {}, psychomotor: {} } }), teacherComment: e.target.value } }))}/></label>
+          </details>)}
+          {!developmentStudents.length && <p className="rounded-xl bg-slate-50 p-5 text-sm text-slate-500">No students are available for this class and academic period.</p>}
+        </div>}
+        <footer className="flex flex-wrap justify-end gap-2 border-t border-slate-200 px-5 py-4"><button type="button" onClick={() => setDevelopmentOpen(false)} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold">Cancel</button><button type="button" disabled={developmentLoading || developmentSaving || !developmentStudents.length} onClick={saveDevelopmentAssessment} className="rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{developmentSaving ? 'Saving…' : 'Save development assessment'}</button></footer>
+      </section>
+    </div>}
     {!admin && mySheets.length > 0 && <section className="mb-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="border-b border-slate-100 px-5 py-4"><h2 className="font-bold">My result submissions</h2><p className="mt-1 text-xs text-slate-500">Track drafts, returned sheets and results awaiting administrator approval.</p></div><div className="overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>{['Class','Subject','Scores entered','Status','Action'].map(label => <th key={label} className="px-4 py-3">{label}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{mySheets.map(row => <tr key={row.classId + ':' + row.subjectId}><td className="px-4 py-3 font-semibold">{row.className}</td><td className="px-4 py-3">{row.subjectName}</td><td className="px-4 py-3">{Math.max(row.entered || 0, row.drafted || 0)} / {row.students || 0}</td><td className="px-4 py-3"><span className={'rounded-full px-2.5 py-1 text-xs font-semibold ' + (row.status === 'approved' ? 'bg-emerald-50 text-emerald-700' : row.status === 'submitted' ? 'bg-blue-50 text-blue-700' : row.status === 'returned' ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-600')}>{String(row.status || 'not_started').replace('_', ' ')}</span>{row.status === 'returned' && row.reviewNote && <p className="mt-1 max-w-xs text-xs text-amber-800">{row.reviewNote}</p>}</td><td className="px-4 py-3"><button type="button" onClick={() => openAssignedSheet(row)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold hover:bg-slate-50">Open sheet</button></td></tr>)}</tbody></table></div></section>}
 
     {browse ? <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="border-b border-slate-100 px-5 py-4"><h2 className="font-bold">Saved assessment records</h2><p className="mt-1 text-xs text-slate-500">{records.length} records · first 100 shown</p></div><div className="overflow-x-auto"><table className="w-full min-w-[1000px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr>{['Student','Class','Subject','Teacher','CA1','CA2','CA3','Exam','Total','Grade','Sheet status'].map(h => <th key={h} className="px-3 py-3">{h}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{records.map(r => <tr key={r.id}>{[r.studentName,r.className,r.subjectName,r.teacherName || '-',r.ca1,r.ca2,r.ca3,r.exam,r.total,r.grade,r.sheetStatus || '-'].map((v,i) => <td key={i} className="px-3 py-3">{v ?? '-'}</td>)}</tr>)}</tbody></table>{!records.length && <p className="p-8 text-center text-sm text-slate-500">No results found for these filters.</p>}</div></section> : sheet && <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
