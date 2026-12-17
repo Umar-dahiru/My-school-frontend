@@ -336,8 +336,8 @@ export default function ReportCardPdfPreview({
     : 'Generating ' + (studentCount || students?.length || 'class') + ' report cards…';
 
   return (
-    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950 text-white md:bg-slate-950/80 md:p-4" role="dialog" aria-modal="true" aria-label="Report card PDF preview">
-      <section className="flex h-[100dvh] w-full flex-col overflow-hidden bg-slate-900 md:h-[92vh] md:w-[90vw] md:max-w-[1500px] md:rounded-2xl md:border md:border-slate-700 md:shadow-2xl">
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950 text-white min-[769px]:bg-slate-950/80 min-[769px]:p-4" role="dialog" aria-modal="true" aria-label="Report card PDF preview">
+      <section className="flex h-[100dvh] w-full flex-col overflow-hidden bg-slate-900 min-[769px]:h-[92vh] min-[769px]:w-[90vw] min-[769px]:max-w-[1500px] min-[769px]:rounded-2xl min-[769px]:border min-[769px]:border-slate-700 min-[769px]:shadow-2xl">
         <header className="sticky top-0 z-20 flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-700 bg-slate-900/95 px-3 pb-3 backdrop-blur sm:px-4"
           style={{ paddingTop: 'calc(env(safe-area-inset-top) + 8px)' }}>
           <button type="button" onClick={onClose} aria-label="Close PDF preview"
@@ -403,7 +403,11 @@ export default function ReportCardPdfPreview({
             }} data-page-number={number} className="mx-auto mb-5 w-fit max-w-full rounded-sm bg-white p-1 shadow-2xl sm:p-2">
               <canvas ref={(element) => {
                 if (element) canvasRefs.current.set(number, element);
-                else canvasRefs.current.delete(number);
+                else {
+                  const previousCanvas = canvasRefs.current.get(number);
+                  if (previousCanvas) { previousCanvas.width = 0; previousCanvas.height = 0; }
+                  canvasRefs.current.delete(number);
+                }
               }} className="mx-auto block bg-white" aria-label={'Report PDF page ' + number} />
               <p className="py-1 text-center text-[11px] text-slate-500">{number} / {totalPages}</p>
             </div>
@@ -432,18 +436,17 @@ export default function ReportCardPdfPreview({
             </label>
           </div>
           <div className="flex items-center gap-2">
+            <button type="button" disabled={!pdf} onClick={() => setZoom((current) => current === 1.5 ? 1.25 : 'fit')}
+              aria-label="Zoom out"
+              className="min-h-11 min-w-11 rounded-lg border border-slate-600 px-3 text-lg font-semibold text-slate-200 disabled:opacity-40">−</button>
+            <button type="button" disabled={!pdf} onClick={() => setZoom((current) => current === 'fit' ? 1.25 : 1.5)}
+              aria-label="Zoom in"
+              className="min-h-11 min-w-11 rounded-lg border border-slate-600 px-3 text-lg font-semibold text-slate-200 disabled:opacity-40">+</button>
             <button type="button" disabled={!pdf} onClick={() => setZoom('fit')}
               className={'min-h-11 rounded-lg border px-3 text-xs font-semibold ' + (zoom === 'fit' ? 'border-blue-400 bg-blue-950 text-blue-100' : 'border-slate-600 text-slate-200')}>
-              Fit
+              Fit width
             </button>
-            <button type="button" disabled={!pdf} onClick={() => setZoom(1.25)}
-              className={'min-h-11 rounded-lg border px-3 text-xs font-semibold ' + (zoom === 1.25 ? 'border-blue-400 bg-blue-950 text-blue-100' : 'border-slate-600 text-slate-200')}>
-              125%
-            </button>
-            <button type="button" disabled={!pdf} onClick={() => setZoom(1.5)}
-              className={'min-h-11 rounded-lg border px-3 text-xs font-semibold ' + (zoom === 1.5 ? 'border-blue-400 bg-blue-950 text-blue-100' : 'border-slate-600 text-slate-200')}>
-              150%
-            </button>
+            <span className="hidden text-xs tabular-nums text-slate-400 sm:inline">{zoom === 'fit' ? '100%' : Math.round(Number(zoom) * 100) + '%'}</span>
           </div>
         </footer>
       </section>
