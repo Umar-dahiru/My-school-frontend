@@ -168,8 +168,8 @@ export default function ReportsPage() {
     <header className="mb-7 flex flex-wrap items-center justify-between gap-4"><div><p className="text-sm font-semibold text-blue-700">Academic records</p><h1 className="mt-1 text-3xl font-bold">Reports and report cards</h1><p className="mt-2 text-sm text-slate-500">Preview, print, download and prepare cumulative results.</p></div><div className="flex gap-2"><Link to="/results-review" className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">Results review</Link></div></header>
     {error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}{notice && <p role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
     <section className={panel}><h2 className="font-bold">Report selection</h2><div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <label className="text-sm font-medium">Academic year<input className={field} value={year} onChange={e => setYear(e.target.value)} /></label>
-      <label className="text-sm font-medium">Term<select className={field} value={term} onChange={e => setTerm(e.target.value)}>{TERMS.map(t => <option key={t}>{t}</option>)}</select></label>
+      <label className="text-sm font-medium">Academic year<input className={field} value={year} onChange={e => { setYear(e.target.value); setPrintData(null); setCumulative(null); setMissingRows(null); }} /></label>
+      <label className="text-sm font-medium">Term<select className={field} value={term} onChange={e => { setTerm(e.target.value); setPrintData(null); setCumulative(null); setMissingRows(null); }}>{TERMS.map(t => <option key={t}>{t}</option>)}</select></label>
       <label className="text-sm font-medium">Class<select className={field} value={classId} onChange={e => { setClassId(e.target.value); setStudentId(''); setPrintData(null); setCumulative(null); setMissingRows(null); setPrintData(null); }}><option value="">Select class</option>{classes.map(c => <option key={c.id} value={c.id}>{c.name} · {c.level}</option>)}</select></label>
 
     </div>
