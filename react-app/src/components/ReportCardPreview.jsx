@@ -58,7 +58,7 @@ export default function ReportCardPreview({data}) {
         const style = window.getComputedStyle(sheet);
         const availableHeight = Math.max(1, sheet.clientHeight - (parseFloat(style.paddingTop) || 0) - (parseFloat(style.paddingBottom) || 0));
         const naturalHeight = Math.max(inner.scrollHeight, inner.getBoundingClientRect().height);
-        const scale = naturalHeight > availableHeight ? Math.max(0.42, availableHeight / naturalHeight) : 1;
+        const scale = naturalHeight > availableHeight ? Math.min(1, availableHeight / naturalHeight) : 1;
         inner.style.width = (100 / scale) + '%';
         inner.style.transform = 'scale(' + scale + ')';
         sheet.dataset.contentScale = String(scale);
