@@ -43,7 +43,7 @@ function visible(element) {
   return style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity || 1) > 0;
 }
 
-function drawBox(pdf, element, pageRect, scale) {
+function drawBox(pdf, element, pageRect, scale, contentScale) {
   const rect = element.getBoundingClientRect();
   const x = (rect.left - pageRect.left) * scale;
   const y = (rect.top - pageRect.top) * scale;
@@ -55,15 +55,28 @@ function drawBox(pdf, element, pageRect, scale) {
     pdf.setFillColor(...parseColor(style.backgroundColor, [255, 255, 255]));
     pdf.rect(x, y, width, height, 'F');
   }
-  const borderWidths = ['borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth'].map(key => parseFloat(style[key]) || 0);
-  if (borderWidths.some(value => value > 0)) {
-    pdf.setDrawColor(...parseColor(style.borderTopColor || style.borderColor, [183, 203, 191]));
-    pdf.setLineWidth(Math.max(0.25, Math.max(...borderWidths) * scale));
-    pdf.rect(x, y, width, height, 'S');
-  }
+
+  const isCell = element.matches('td, th');
+  const row = isCell ? element.parentElement : null;
+  const table = isCell ? element.closest('table') : null;
+  const lastCell = isCell && element.cellIndex === row.cells.length - 1;
+  const lastRow = isCell && row.rowIndex === table.rows.length - 1;
+  const edges = [
+    ['borderTopWidth', 'borderTopColor', x, y, x + width, y, true],
+    ['borderRightWidth', 'borderRightColor', x + width, y, x + width, y + height, !isCell || lastCell],
+    ['borderBottomWidth', 'borderBottomColor', x, y + height, x + width, y + height, !isCell || lastRow],
+    ['borderLeftWidth', 'borderLeftColor', x, y, x, y + height, true]
+  ];
+  edges.forEach(([widthKey, colorKey, x1, y1, x2, y2, enabled]) => {
+    const borderWidth = parseFloat(style[widthKey]) || 0;
+    if (!enabled || borderWidth <= 0) return;
+    pdf.setDrawColor(...parseColor(style[colorKey], [183, 203, 191]));
+    pdf.setLineWidth(Math.max(0.2, borderWidth * scale * contentScale));
+    pdf.line(x1, y1, x2, y2);
+  });
 }
 
-function drawText(pdf, element, pageRect, scale) {
+function drawText(pdf, element, pageRect, scale, contentScale) {
   const directText = Array.from(element.childNodes)
     .filter(node => node.nodeType === Node.TEXT_NODE)
     .map(node => node.nodeValue || '')
@@ -78,7 +91,7 @@ function drawText(pdf, element, pageRect, scale) {
   const paddingTop = parseFloat(style.paddingTop) || 0;
   const paddingRight = parseFloat(style.paddingRight) || 0;
   const fontPx = parseFloat(style.fontSize) || 8;
-  const fontPt = Math.max(2.6, fontPx * scale * 0.75);
+  const fontPt = Math.max(2.6, fontPx * scale * contentScale);
   const lineHeightPx = Number.parseFloat(style.lineHeight) || fontPx * 1.2;
   const maxLines = Math.max(1, Math.floor((rect.height - paddingTop - (parseFloat(style.paddingBottom) || 0)) / lineHeightPx));
   const x = (rect.left - pageRect.left + paddingLeft) * scale;
@@ -139,13 +152,14 @@ export async function downloadReportCardPdf({ elements, filename, onProgress }) 
       const rect = page.getBoundingClientRect();
       if (!rect.width || !rect.height) throw new Error('A report-card page has no printable dimensions.');
       const scale = A4.width / rect.width;
+      const contentScale = Math.max(0.1, Math.min(1, Number(page.dataset.contentScale) || 1));
       if (index > 0) pdf.addPage([A4.width, A4.height], 'portrait');
       pdf.setFillColor(255, 255, 255);
       pdf.rect(0, 0, A4.width, A4.height, 'F');
       const nodes = [page, ...page.querySelectorAll('*')].filter(visible);
-      nodes.forEach(element => drawBox(pdf, element, rect, scale));
+      nodes.forEach(element => drawBox(pdf, element, rect, scale, contentScale));
       await drawImages(pdf, page, rect, scale);
-      nodes.forEach(element => drawText(pdf, element, rect, scale));
+      nodes.forEach(element => drawText(pdf, element, rect, scale, contentScale));
     }
     pdf.save(filename || 'student-report-cards.pdf');
   } finally {
