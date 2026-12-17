@@ -18,19 +18,6 @@ function saveBlob(blob, name) {
 
 function csvCell(value) { return '"' + String(value ?? '').replace(/"/g, '""') + '"'; }
 
-function shortFilePart(value, maxLength = 24) {
-  return String(value ?? '').normalize('NFKD').replace(/[^a-zA-Z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, maxLength) || 'Report';
-}
-
-function sessionCode(value) {
-  const years = String(value ?? '').match(/\d{4}/g) || [];
-  return years.length >= 2 ? `${years[0]}-${years[1].slice(-2)}` : shortFilePart(value, 12);
-}
-
-function termCode(value) {
-  return `T${Math.max(1, TERMS.indexOf(value) + 1)}`;
-}
-
 export default function ReportsPage() {
   const navigate = useNavigate();
   const user = useMemo(() => savedUser(), []);

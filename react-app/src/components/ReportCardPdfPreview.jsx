@@ -85,7 +85,8 @@ export default function ReportCardPdfPreview({ classId, studentId, studentName, 
   const renderPage = useCallback(async () => {
     if (!pdf || !canvasRef.current || !containerRef.current) return;
     const canvas = canvasRef.current;
-    const containerWidth = containerRef.current.clientWidth;
+    const containerStyle = window.getComputedStyle(containerRef.current);
+    const containerWidth = containerRef.current.clientWidth - (parseFloat(containerStyle.paddingLeft) || 0) - (parseFloat(containerStyle.paddingRight) || 0);
     if (!containerWidth) return;
     if (renderTaskRef.current) renderTaskRef.current.cancel();
     try {
