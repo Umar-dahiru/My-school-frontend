@@ -11,6 +11,12 @@ const SECTIONS = [
   ['classTeacherComment', 'Class teacher comment'], ['headTeacherComment', 'Head Teacher comment and signature'],
   ['principalComment', 'Principal comment'], ['principalSignature', 'Principal signature'],
 ];
+const TEMPLATES = [
+  ['classic', 'Classic', 'Traditional school report with green section headings.'],
+  ['modern', 'Modern', 'Bold blue headings with a clean contemporary layout.'],
+  ['minimal', 'Minimal', 'Simple monochrome design with reduced decoration.'],
+  ['compact', 'Compact', 'Tighter spacing for schools with more report sections.'],
+];
 const inputClass = 'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm';
 const blankHeader = { title: 'Student Report Card', motto: '', phone: '', email: '', showLogo: true };
 const blankPeriod = { termBegins: '', schoolCloses: '', nextTermBegins: '', notice: '' };
@@ -94,6 +100,7 @@ export default function ReportCardSettings({ year, term }) {
           return [level, {
             amount: fee.amount ?? '', feeNote: fee.note || '',
             principalName: signature.principalName || '',
+            template: layout.template || 'classic',
             sections: Object.fromEntries(SECTIONS.map(([key]) => [key, layout[key] !== false])),
             staffTitle: layout.staffTitle || 'Class Teacher',
             customFields: linesToText(layout.customFields, item => `${item.label} | ${item.value || ''}`),
@@ -151,7 +158,7 @@ export default function ReportCardSettings({ year, term }) {
         return { id: `${level.toLowerCase()}-${index + 1}`, label: label.trim(), value: value.join('|').trim(), visible: true };
       }).filter(item => item.label);
       if (customFields.length > 8) throw new Error('A maximum of eight additional fields is allowed.');
-      await put(`/report-settings/layout/${level}`, { ...form.sections, staffTitle: form.staffTitle, customFields });
+      await put(`/report-settings/layout/${level}`, { ...form.sections, template: form.template || 'classic', staffTitle: form.staffTitle, customFields });
       completed = 'development assessment configuration';
       const settings = {
         ratingScale: parseRatingLines(form.ratingScale),
@@ -186,6 +193,7 @@ export default function ReportCardSettings({ year, term }) {
     const dev = development?.[level]?.settings || {};
     setLevelForms(old => ({ ...old, [level]: {
       amount: fee.amount ?? '', feeNote: fee.note || '', principalName: signature.principalName || '',
+      template: layout.template || 'classic',
       sections: Object.fromEntries(SECTIONS.map(([key]) => [key, layout[key] !== false])),
       staffTitle: layout.staffTitle || 'Class Teacher',
       customFields: linesToText(layout.customFields, item => `${item.label} | ${item.value || ''}`),
@@ -245,6 +253,16 @@ export default function ReportCardSettings({ year, term }) {
                 <label className="text-sm">Fee note<input className={inputClass} value={form.feeNote || ''} onChange={e => updateLevel(level,'feeNote',e.target.value)}/></label>
                 <label className="text-sm">Principal name<input className={inputClass} value={form.principalName || ''} onChange={e => updateLevel(level,'principalName',e.target.value)}/></label>
                 <div className="text-sm"><span>Principal signature (PNG)</span><div className="mt-1 flex flex-wrap items-center gap-3">{signature ? <img src={signature} alt={`${level} principal signature`} className="max-h-16 max-w-40 border border-slate-200 object-contain p-1"/> : <span className="text-xs text-slate-500">No signature saved</span>}<label className="cursor-pointer rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">Choose PNG<input className="hidden" type="file" accept="image/png" onChange={async e => { const file = e.target.files?.[0]; if (!file) return; try { const signatureData = await resizePng(file); setPendingSignatures(old => ({ ...old, [level]: signatureData })); } catch (err) { setError(err.message); } e.target.value = ''; }}/></label>{signature && <button type="button" className="text-xs font-semibold text-red-700" onClick={() => setPendingSignatures(old => ({ ...old, [level]: '' }))}>Remove</button>}</div></div>
+              </div>
+              <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <h4 className="text-sm font-semibold">Report sheet template</h4>
+                <p className="mt-1 text-xs text-slate-500">Choose the appearance that best fits this school section. The selection applies to every report card in this section.</p>
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {TEMPLATES.map(([value, title, description]) => <label key={value} className={`flex cursor-pointer gap-3 rounded-lg border p-3 ${(form.template || 'classic') === value ? 'border-blue-500 bg-blue-50' : 'border-slate-200 bg-white'}`}>
+                    <input type="radio" name={`report-template-${level}`} value={value} checked={(form.template || 'classic') === value} onChange={() => updateLevel(level, 'template', value)} className="mt-1"/>
+                    <span><strong className="block text-sm">{title}</strong><span className="mt-1 block text-xs text-slate-500">{description}</span></span>
+                  </label>)}
+                </div>
               </div>
               <h4 className="mt-5 text-sm font-semibold">Report-card section visibility</h4>
               <div className="mt-2 grid gap-3 sm:grid-cols-2">{SECTIONS.map(([key,label]) => <ToggleSwitch key={key} checked={form.sections?.[key] !== false} onChange={value => updateLevel(level,'sections',{ ...form.sections, [key]: value })} label={label} />)}</div>
