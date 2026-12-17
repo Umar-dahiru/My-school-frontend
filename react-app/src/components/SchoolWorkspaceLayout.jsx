@@ -9,7 +9,7 @@ const GROUPS = [
   { title: 'People and classes', links: [['Students', '/students', 'users'], ['Teachers', '/teachers', 'teacher'], ['Classes', '/classes', 'class'], ['Subjects', '/subjects', 'book'], ['Promotions', '/promotions', 'trend']] },
   { title: 'Teaching and learning', links: [['Attendance', '/attendance', 'calendar'], ['Assessments', '/assessments', 'edit'], ['Results review', '/results-review', 'check'], ['Exam papers', '/exam-papers', 'file'], ['Reports', '/reports', 'chart']] },
   { title: 'Communication', links: [['Announcements', '/announcements', 'megaphone'], ['SMS', '/sms', 'megaphone']] },
-  { title: 'Workspace', links: [['Activity log', '/activity', 'activity'], ['Administrators', '/administrators', 'shield'], ['Settings', '/settings', 'settings'], ['Subscriptions', '/subscriptions', 'layers'], ['Parent link requests', '/parent-link-requests', 'users'], ['Grading settings', '/grading-settings', 'settings'], ['My account', '/account', 'user']] },
+  { title: 'Workspace', links: [['Activity log', '/activity', 'activity'], ['Administrators', '/administrators', 'shield'], ['School / Grading Settings', '/settings', 'settings'], ['Subscriptions', '/subscriptions', 'layers'], ['Parent link requests', '/parent-link-requests', 'users'], ['My account', '/account', 'user']] },
 ];
 
 const ICONS = {
@@ -58,7 +58,7 @@ export default function SchoolWorkspaceLayout() {
 
   if (!token() || !user) return null;
 
-  const adminOnlyLinks = new Set(['Teachers', 'Promotions', 'SMS', 'Administrators', 'Settings', 'Subscriptions', 'Parent link requests', 'Grading settings']);
+  const adminOnlyLinks = new Set(['Teachers', 'Promotions', 'SMS', 'Administrators', 'School / Grading Settings', 'Subscriptions', 'Parent link requests', 'Grading settings']);
   const groups = GROUPS.map((group) => ({
     ...group,
     links: isAdmin
