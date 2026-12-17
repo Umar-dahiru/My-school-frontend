@@ -1,5 +1,4 @@
 import { isSchoolAdmin } from '../roles.js';
-import { AlertCircle, CheckCircle2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { get, put, post, patch, token, savedUser } from '../../../js/api.js';
@@ -47,12 +46,6 @@ export default function AttendancePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-
-  useEffect(() => {
-    if (!error && !notice) return undefined;
-    const timeout = window.setTimeout(() => { setError(''); setNotice(''); }, 5000);
-    return () => window.clearTimeout(timeout);
-  }, [error, notice]);
 
   const loadClasses = useCallback(async () => {
     const result = await get('/attendance/classes');
@@ -225,15 +218,9 @@ export default function AttendancePage() {
   const termLocked = ['submitted', 'approved'].includes(termSheet?.status);
   const requestStatus = lock.request?.status;
 
-  return <main className="min-h-screen w-full min-w-0 max-w-full overflow-x-clip bg-slate-50 px-3 py-5 text-slate-900 sm:px-6 sm:py-7 lg:px-8"><div className="mx-auto w-full min-w-0 max-w-7xl">
+  return <main className="attendance-page min-h-screen w-full min-w-0 max-w-full overflow-x-hidden bg-slate-50 px-3 py-5 text-slate-900 sm:px-6 sm:py-7 lg:px-8"><div className="attendance-content mx-auto w-full min-w-0 max-w-7xl">
     <header className="mb-7 flex flex-wrap items-center justify-between gap-4"><div><p className="text-sm font-semibold text-blue-700">School management</p><h1 className="mt-1 text-3xl font-bold">Attendance</h1><p className="mt-2 text-sm text-slate-500">Daily registers, attendance summaries and term attendance review.</p></div></header>
-    {(error || notice) && <div className="pointer-events-none fixed left-1/2 top-[4.25rem] z-[80] w-[calc(100vw-1.5rem)] max-w-lg -translate-x-1/2 sm:top-5 sm:w-[calc(100vw-2rem)]">
-      <div role={error ? 'alert' : 'status'} aria-live={error ? 'assertive' : 'polite'} className={'pointer-events-auto flex min-w-0 items-start gap-3 rounded-2xl border px-4 py-3.5 shadow-xl shadow-slate-900/15 backdrop-blur ' + (error ? 'border-red-200 bg-white/95 text-red-800' : 'border-emerald-200 bg-white/95 text-emerald-800')}>
-        <span className={'mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl ' + (error ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600')}>{error ? <AlertCircle size={20}/> : <CheckCircle2 size={20}/>}</span>
-        <p className="min-w-0 flex-1 break-words pt-1 text-sm font-medium leading-5">{error || notice}</p>
-        <button type="button" aria-label="Dismiss notification" onClick={() => { setError(''); setNotice(''); }} className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"><X size={18}/></button>
-      </div>
-    </div>}
+    {(error || notice) && <div role={error ? 'alert' : 'status'} aria-live={error ? 'assertive' : 'polite'} className="workspace-toast-message">{error || notice}</div>}
     <div className="mb-5 flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">{[['take','Take attendance'],['summary','Summary'],['term','Term summary'],['requests',admin ? 'Edit requests' : 'My edit requests']].map(([key,label]) => <button key={key} onClick={() => setTab(key)} className={tab === key ? 'rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white' : 'rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100'}>{label}</button>)}</div>
     {tab !== 'requests' && <section className="mb-5 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2"><Field label="Class"><Select value={classId} onChange={e => setClassId(e.target.value)}><option value="">Select class</option>{classes.map(c => <option key={c.id} value={c.id}>{c.name} · {c.level}</option>)}</Select></Field>{tab === 'take' ? <Field label="Attendance date"><Input type="date" max={localToday()} value={date} onChange={e => setDate(e.target.value)} /></Field> : tab === 'summary' ? <div className="grid grid-cols-2 gap-3"><Field label="From"><Input type="date" value={from} max={to || localToday()} onChange={e => setFrom(e.target.value)} /></Field><Field label="To"><Input type="date" value={to} max={localToday()} onChange={e => setTo(e.target.value)} /></Field></div> : <div className="grid grid-cols-2 gap-3"><Field label="Academic year"><Input value={termYear} onChange={e => setTermYear(e.target.value)} placeholder={defaultYear()} /></Field><Field label="Term"><Select value={term} onChange={e => setTerm(e.target.value)}>{TERMS.map(x => <option key={x}>{x}</option>)}</Select></Field><button onClick={loadTerm} className="col-span-2 w-fit rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold">Load term sheet</button></div>}</section>}
 

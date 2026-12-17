@@ -324,3 +324,95 @@ body {
   max-width: 100%;
   overflow-x: clip;
 }
+
+
+/* Mobile viewport containment: flex/grid descendants must not widen the document. */
+html, body, #root {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+}
+.school-workspace,
+.school-workspace .workspace-main,
+.school-workspace .workspace-outlet,
+.school-workspace main,
+.school-workspace .attendance-content {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.school-workspace main,
+.school-workspace main > * {
+  min-width: 0;
+}
+.school-workspace .overflow-x-auto {
+  width: 100%;
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.attendance-page {
+  overflow-x: hidden;
+  contain: inline-size;
+}
+
+/* One consistent, fixed notification treatment for all school workspace pages. */
+#root [role="alert"],
+#root [role="status"] {
+  position: fixed !important;
+  z-index: 100 !important;
+  top: max(4.5rem, env(safe-area-inset-top) + 1rem) !important;
+  left: 50% !important;
+  right: auto !important;
+  width: min(32rem, calc(100vw - 1.5rem)) !important;
+  max-width: calc(100vw - 1.5rem) !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: .9rem 1rem !important;
+  border: 1px solid #bbf7d0 !important;
+  border-radius: 1rem !important;
+  background: rgba(255,255,255,.97) !important;
+  color: #166534 !important;
+  box-shadow: 0 14px 38px rgba(15,23,42,.18) !important;
+  backdrop-filter: blur(12px);
+  overflow-wrap: anywhere;
+  animation: workspace-toast-life 4.5s ease-in-out forwards;
+}
+#root [role="alert"] {
+  border-color: #fecaca !important;
+  color: #991b1b !important;
+}
+.workspace-toast-message {
+  font-size: .875rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+@keyframes workspace-toast-life {
+  0% { opacity: 0; transform: translate(-50%, -10px); }
+  8%, 78% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; visibility: hidden; transform: translate(-50%, -8px); }
+}
+html[data-theme="dark"] #root [role="status"] {
+  background: rgba(20,36,58,.98) !important;
+  border-color: #166534 !important;
+  color: #86efac !important;
+}
+html[data-theme="dark"] #root [role="alert"] {
+  background: rgba(20,36,58,.98) !important;
+  border-color: #991b1b !important;
+  color: #fca5a5 !important;
+}
+@media (max-width: 640px) {
+  #root [role="alert"],
+  #root [role="status"] {
+    top: max(4rem, env(safe-area-inset-top) + .75rem) !important;
+    width: calc(100vw - 1rem) !important;
+    max-width: calc(100vw - 1rem) !important;
+    padding: .8rem .9rem !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root [role="alert"],
+  #root [role="status"] { animation-duration: 4.5s; animation-timing-function: linear; }
+}
