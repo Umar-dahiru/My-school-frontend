@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiBlob, get, savedUser, token } from '../../../js/api.js';
 import ReportCardPreview from '../components/ReportCardPreview.jsx';
+import { downloadA4Pdf } from '../utils/a4PdfExport.js';
 
 const TERMS = ['First Term', 'Second Term', 'Third Term'];
 const field = 'mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100';
@@ -81,6 +82,25 @@ export default function ReportsPage() {
     window.print();
   }
 
+  async function downloadReportCardsPdf() {
+    await runTask('pdf-export', async () => {
+      const pages = Array.from(document.querySelectorAll('.report-card-sheet'));
+      if (!pages.length) throw new Error('Preview the report cards before downloading the PDF.');
+      const label = classes.find(c => c.id === classId)?.name || 'Class';
+      await downloadA4Pdf({ elements: pages, filename: (label + ' - ' + term + ' ' + year + ' - Report Cards.pdf').replace(/[\\/:*?"<>|]/g, '-') });
+      setNotice('Report-card PDF downloaded.');
+    });
+  }
+
+  async function downloadCumulativePdf() {
+    await runTask('broadsheet-pdf', async () => {
+      const page = document.getElementById('cumulative-broadsheet-sheet');
+      if (!page) throw new Error('Generate the cumulative broadsheet before downloading it.');
+      await downloadA4Pdf({ elements: [page], orientation: 'landscape', filename: ('Cumulative Broadsheet - ' + (cumulative?.class?.name || 'Class') + ' - ' + year + '.pdf').replace(/[\\/:*?"<>|]/g, '-') });
+      setNotice('Cumulative results-sheet PDF downloaded.');
+    });
+  }
+
   async function previewClassReport() {
     await runTask('preview', async () => {
       if (!classId) throw new Error('Select a class first.');
@@ -103,20 +123,21 @@ export default function ReportsPage() {
 
   useEffect(() => {
     if (!autoPrint || !printData) return undefined;
-    const previousTitle = document.title;
-    document.title = printTitle || 'Student report card';
-    const finish = () => {
-      document.title = previousTitle;
-      setAutoPrint(false);
-      setPrintData(null);
-      setStudentId('');
-    };
-    const timer = window.setTimeout(() => window.print(), 250);
-    window.addEventListener('afterprint', finish, { once: true });
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener('afterprint', finish);
-    };
+    const timer = window.setTimeout(async () => {
+      try {
+        const pages = Array.from(document.querySelectorAll('.report-card-sheet'));
+        if (!pages.length) throw new Error('The report card is not ready for PDF export.');
+        await downloadA4Pdf({ elements: pages, filename: (printTitle || 'Student report card') + '.pdf' });
+        setNotice('Student report-card PDF downloaded.');
+      } catch (error) {
+        setError(error.message || 'Unable to download the student report card.');
+      } finally {
+        setAutoPrint(false);
+        setPrintData(null);
+        setStudentId('');
+      }
+    }, 150);
+    return () => window.clearTimeout(timer);
   }, [autoPrint, printData, printTitle]);
 
   async function downloadZip(all = false) {
@@ -178,7 +199,8 @@ export default function ReportsPage() {
     </div>
     <div className="mt-4 flex flex-wrap gap-2">
       <button disabled={!classId || !!busy} onClick={previewClassReport} className="rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">Preview class report</button>
-      <button disabled={!printData || !!busy} onClick={printPdf} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold disabled:opacity-50">Print / Save as PDF</button>
+      <button disabled={!printData || !!busy} onClick={printPdf} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold disabled:opacity-50">Print</button>
+      <button disabled={!printData || !!busy} onClick={downloadReportCardsPdf} className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-800 disabled:opacity-50">Download report-card PDF</button>
       <button disabled={!classId || !!busy} onClick={() => downloadZip(false)} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold disabled:opacity-50">Download class ZIP</button>
       {isAdmin && <button disabled={!!busy} onClick={() => downloadZip(true)} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold disabled:opacity-50">ZIP all classes</button>}
       <button disabled={!classId || !!busy} onClick={loadCumulative} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold disabled:opacity-50">Cumulative broadsheet</button>
@@ -199,7 +221,7 @@ export default function ReportsPage() {
     </section>}
     {printData && <section className="mt-5"><div className="mb-3 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold">Report-card sheet preview</h2><p className="text-sm text-slate-500">Rendered in this browser using the school's saved report-card settings.</p></div><button onClick={printPdf} className="rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white">Print / Save as PDF</button></div><ReportCardPreview data={printData}/></section>}
 
-    {cumulative && <section className={panel + ' mt-6'}><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-bold">Cumulative broadsheet · {cumulative.class.name}</h2><p className="mt-1 text-sm text-slate-500">{year} · {cumulative.summary.complete} complete of {cumulative.summary.students} students</p></div><button onClick={downloadCumulativeCsv} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">Download CSV</button></div><div className="mt-4 overflow-x-auto"><table className="min-w-full text-left text-xs"><thead className="bg-slate-50"><tr><th className="p-2">Student</th>{cumulative.subjects.map(s => <th key={s.id} className="p-2">{s.subject}<span className="block font-normal text-slate-500">T1 · T2 · T3 · Avg</span></th>)}<th className="p-2">Annual avg.</th><th className="p-2">Position</th><th className="p-2">Status</th></tr></thead><tbody className="divide-y divide-slate-100">{cumulative.students.map(row => <tr key={row.student.id}><td className="whitespace-nowrap p-2 font-semibold">{row.student.name}<span className="block font-normal text-slate-500">{row.student.admissionNo}</span></td>{row.subjects.map(s => <td key={s.subjectId} className="whitespace-nowrap p-2">{['First Term','Second Term','Third Term'].map(t => s.terms[t] ?? '—').join(' / ')} / {s.average ?? '—'}</td>)}<td className="p-2">{row.annualAverage ?? '—'}</td><td className="p-2">{row.position ? `${row.position}/${row.of}` : '—'}</td><td className="p-2">{row.complete ? 'Complete' : `${row.missingCount} missing`}</td></tr>)}</tbody></table></div><p className="mt-3 text-xs text-slate-500">Unapproved or missing scores remain blank; they are not calculated as zero.</p></section>}
+    {cumulative && <section className={panel + ' mt-6'}><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-bold">Cumulative broadsheet · {cumulative.class.name}</h2><p className="mt-1 text-sm text-slate-500">{year} · {cumulative.summary.complete} complete of {cumulative.summary.students} students</p></div><button onClick={downloadCumulativeCsv} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold">Download CSV</button></div><div className="mt-4 overflow-x-auto"><div id="cumulative-broadsheet-sheet" className="bg-white p-3" style={{ width: "max-content", minWidth: "100%" }}><h3 className="mb-2 text-center text-sm font-bold">Cumulative Broadsheet · {cumulative.class.name} · {year}</h3><table className="min-w-full text-left text-xs"><thead className="bg-slate-50"><tr><th className="p-2">Student</th>{cumulative.subjects.map(s => <th key={s.id} className="p-2">{s.subject}<span className="block font-normal text-slate-500">T1 · T2 · T3 · Avg</span></th>)}<th className="p-2">Annual avg.</th><th className="p-2">Position</th><th className="p-2">Status</th></tr></thead><tbody className="divide-y divide-slate-100">{cumulative.students.map(row => <tr key={row.student.id}><td className="whitespace-nowrap p-2 font-semibold">{row.student.name}<span className="block font-normal text-slate-500">{row.student.admissionNo}</span></td>{row.subjects.map(s => <td key={s.subjectId} className="whitespace-nowrap p-2">{['First Term','Second Term','Third Term'].map(t => s.terms[t] ?? '—').join(' / ')} / {s.average ?? '—'}</td>)}<td className="p-2">{row.annualAverage ?? '—'}</td><td className="p-2">{row.position ? `${row.position}/${row.of}` : '—'}</td><td className="p-2">{row.complete ? 'Complete' : `${row.missingCount} missing`}</td></tr>)}</tbody></table></div></div><p className="mt-3 text-xs text-slate-500">Unapproved or missing scores remain blank; they are not calculated as zero.</p><button onClick={downloadCumulativePdf} disabled={!!busy} className="mt-3 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">Download results-sheet PDF</button></section>}
 
     {missingRows && <section className={panel + ' mt-6'}><div className="flex items-center justify-between gap-3"><h2 className="font-bold">Missing score review</h2><span className="text-sm text-slate-500">{missingRows.length} student(s)</span></div>{missingRows.length ? <div className="mt-3 overflow-x-auto"><table className="min-w-full text-left text-sm"><thead><tr className="border-b border-slate-200"><th className="p-2">Student</th><th className="p-2">Admission number</th><th className="p-2">Missing subjects</th></tr></thead><tbody>{missingRows.map(row => <tr key={row.student.id} className="border-b border-slate-100"><td className="p-2 font-medium">{row.student.name}</td><td className="p-2">{row.student.admissionNo || '—'}</td><td className="p-2">{row.missing.join(', ')}</td></tr>)}</tbody></table></div> : <p className="mt-3 text-sm text-slate-600">All available student records have complete subject results for this selection.</p>}<p className="mt-3 text-xs text-slate-500">Missing or unapproved scores are reported as missing, never treated as zero.</p></section>}
 
