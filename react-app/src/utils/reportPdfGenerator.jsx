@@ -304,8 +304,9 @@ function ReportCard({template,data,logo,assets={},components}) {
         : <View style={[styles.keyCell,{width:'38%',borderRightWidth:0,alignItems:'center'}]}><Text style={styles.kvValue}>{design.blockVariants.ratings==='numeric'?textValue(values[trait.id]):rating}</Text></View>}
     </View>;
   })}</View>{design.blockVariants.ratings==='dots'&&scaleNote?<Text style={{fontSize:6.5,color:theme.muted,marginTop:2}}>Scale: {scaleNote}</Text>:null}</View>;
-  const domainWidth=layout.domains===2?'31%':'49%';
-  const schoolWidth=layout.schoolSummaryWidth+'%';
+  const hasSchoolSummaryData=sectionEnabled('school-summary')&&schoolRows.length>0;
+  const domainWidth=layout.domains===2?(hasSchoolSummaryData?'31%':'49%'):(hasSchoolSummaryData?'49%':'100%');
+  const schoolWidth=hasSchoolSummaryData?layout.schoolSummaryWidth+'%':'0%';
   const hasPrimary=level.includes('primary') || level.includes('nursery');
   const commentHeading=hasPrimary ? 'HEAD TEACHER\'S COMMENT' : 'CLASS TEACHER\'S COMMENT';
   const mainComment=hasPrimary ? (data.headTeacherComment || data.teacherComment) : data.teacherComment;
