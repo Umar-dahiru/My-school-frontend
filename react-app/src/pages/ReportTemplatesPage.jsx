@@ -104,8 +104,17 @@ export default function ReportTemplatesPage() {
     if(dirty&&!window.confirm('Discard unsaved changes and open another template?'))return;
     const item=templates.find(template=>template.id===id);if(item){setSelectedId(id);setDraft(item.json);setDirty(false);setErrors([]);}
   }
+  function guardLeave(event) {
+    const link = event.target.closest?.('a[href]');
+    if (!dirty || !link) return;
+    const href = link.getAttribute('href') || '';
+    if (href.startsWith('/') && href !== window.location.pathname
+        && !window.confirm('You have unsaved template changes. Leave without saving?')) {
+      event.preventDefault();
+    }
+  }
   const unused=REPORT_BLOCK_TYPES.filter(type=>!draft.sections.some(section=>section.type===type));
-  return <main className="min-h-screen bg-slate-50 px-4 py-6 text-slate-900 sm:px-6"><div className="mx-auto max-w-5xl">
+  return <main onClick={guardLeave} className="min-h-screen bg-slate-50 px-4 py-6 text-slate-900 sm:px-6"><div className="mx-auto max-w-5xl">
     <header className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><Link to="/settings" className="text-sm text-blue-700">← Settings</Link><h1 className="mt-2 text-2xl font-bold">Report Templates</h1><p className="mt-1 text-sm text-slate-500">Arrange report-card sections and control what appears on printed reports.</p></div><button type="button" onClick={()=>{if(dirty&&!window.confirm('Discard unsaved changes?'))return;setSelectedId('');setDraft(initialTemplate());setDirty(true);}} className="min-h-11 rounded-lg border bg-white px-4 text-sm font-semibold">New template</button></header>
     {message&&<p role="status" className="mb-4 rounded-xl bg-blue-50 p-3 text-sm text-blue-800">{message}</p>}
     <section className="mb-4 grid gap-3 sm:grid-cols-[1fr_auto_auto]"><select className={control} value={selectedId} onChange={e=>selectTemplate(e.target.value)}><option value="">New template</option>{templates.map(item=><option key={item.id} value={item.id}>{item.name}{item.isDefault?' · Default':''}</option>)}</select><button type="button" disabled={!selectedId||busy} onClick={duplicate} className="min-h-11 rounded-lg border bg-white px-4 text-sm">Duplicate</button><button type="button" disabled={!selectedId||busy} onClick={remove} className="min-h-11 rounded-lg border border-red-200 bg-white px-4 text-sm text-red-700">Delete</button></section>
