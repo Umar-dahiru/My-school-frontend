@@ -206,8 +206,8 @@ function ReportCard({template,data,logo,assets={},components}) {
     section:{marginTop:5},
     sectionBar:{backgroundColor:theme.accent,borderRadius:5,paddingVertical:4,paddingHorizontal:7,marginBottom:0},
     sectionTitle:{fontSize:9,fontWeight:'bold',color:'#ffffff'},
-    grid:{flexDirection:'row',flexWrap:'wrap',alignContent:'flex-start',alignItems:'flex-start',borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
-    infoCell:{width:'25%',minHeight:25,paddingHorizontal:5,paddingVertical:3,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,justifyContent:'center'},
+    grid:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},\n    infoRow:{height:28,flexDirection:'row',alignItems:'stretch'},
+    infoCell:{width:'25%',height:28,flexGrow:0,flexShrink:0,paddingHorizontal:5,paddingVertical:3,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,justifyContent:'center'},
     smallLabel:{fontSize:7.5,color:theme.muted,marginBottom:2},
     infoValue:{fontSize:9.5,fontWeight:'bold',lineHeight:11},
     table:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
@@ -229,8 +229,8 @@ function ReportCard({template,data,logo,assets={},components}) {
     schoolTable:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
     domainTable:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border,flexGrow:1},
     commentRow:{flexDirection:'row',gap:8,alignItems:'flex-start'},
-    commentBox:{borderWidth:0.5,borderColor:theme.border,backgroundColor:['modern-banner','nursery-ratings'].includes(design.id)?theme.stripe:'#FFFFFF',minHeight:40,padding:5,justifyContent:'center'},
-    signatureRow:{flexDirection:'row',marginTop:3,borderWidth:0.5,borderColor:theme.border,minHeight:20},
+    commentBox:{height:40,flexGrow:0,flexShrink:0,borderWidth:0.5,borderColor:theme.border,backgroundColor:['modern-banner','nursery-ratings'].includes(design.id)?theme.stripe:'#FFFFFF',padding:5,justifyContent:'center'},
+    signatureRow:{height:24,flexDirection:'row',marginTop:3,borderWidth:0.5,borderColor:theme.border},
     signatureCell:{flexGrow:1,borderRightWidth:0.5,borderColor:theme.border,justifyContent:'center',paddingHorizontal:5},
     signatureLabel:{fontSize:7.5,color:theme.muted},
     signatureValue:{fontSize:8,fontWeight:'bold'},
@@ -359,11 +359,7 @@ function ReportCard({template,data,logo,assets={},components}) {
       {modernStatItems.map(([label,value])=><View key={label} style={{flexGrow:1,alignItems:'center'}}><Text style={{fontSize:7,color:theme.muted}}>{label}</Text><Text style={{fontSize:10,fontWeight:'bold',color:theme.accent}}>{textValue(value)}</Text></View>)}
     </View> : null}</>},
     {rank:sectionRank(['student-info'],1),key:'student-info',node:<>{sectionEnabled('student-info') ? <View style={styles.section}>
-      <View style={styles.grid}>{fieldRows.map((row,index)=>{
-        const longName=/name/i.test(row[0])&&String(row[1]??'').length>22;
-        const valueStyle=[styles.infoValue,...(longName?[{fontSize:8.5}]:[])];
-        return <View key={row[0]} style={[styles.infoCell,{width:longName?'50%':'25%'}]}><Text style={styles.smallLabel}>{row[0]}:</Text><Text style={valueStyle}>{textValue(row[1])}</Text></View>;
-      })}</View>
+      <View style={styles.grid}>{Array.from({length:Math.ceil(fieldRows.length/4)},(_,rowIndex)=><View key={'info-row-'+rowIndex} style={styles.infoRow}>{fieldRows.slice(rowIndex*4,rowIndex*4+4).map(row=><View key={row[0]} style={styles.infoCell}><Text style={styles.smallLabel}>{row[0]}:</Text><Text style={[styles.infoValue,/name/i.test(row[0])&&String(row[1]??'').length>22?{fontSize:8}:null]}>{textValue(row[1])}</Text></View>)}</View>)}</View>
     </View> : null}</>},
     {rank:sectionRank(['results'],2),key:'results',node:<><View style={styles.section}>
       {titleBar(design.id==='nursery-ratings'?'LEARNING AREAS':'SUBJECT RESULTS')}
