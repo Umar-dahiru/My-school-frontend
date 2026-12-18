@@ -1,5 +1,5 @@
 import React from 'react';
-import { resolveLayout } from './resolveReportLayout.js';
+import { resolveLayout, getSectionOrderRank } from './resolveReportLayout.js';
 import { getReportDesign } from '../report-designs/registry.js';
 import { chunkArray, mergePdfParts } from './reportPdfChunks.js';
 
@@ -294,10 +294,7 @@ function ReportCard({template,data,logo,assets={},components}) {
   const mainTitle=mainComment ? commentHeading : (commentFields[0]?.[0] || commentHeading);
   const tableColumns=design.id==='nursery-ratings' ? [{id:'no',width:0},{id:'subject',width:'48%'},{id:'grade',width:'18%'},{id:'remark',width:'34%'}].filter(column=>column.width!==0) : layout.tableColumns;
   const sectionOrder=layout.sectionOrder || [];
-  const sectionRank=(ids,fallback)=> {
-    const ranks=ids.map(id=>sectionOrder.indexOf(id)).filter(index=>index>=0);
-    return ranks.length ? Math.min(...ranks) : 100+fallback;
-  };
+  const sectionRank=(ids,fallback)=>getSectionOrderRank(sectionOrder,ids,fallback);
   const schoolDomainParts=[
     {rank:sectionRank(['school-summary'],4),key:'school-summary',node:sectionEnabled('school-summary')&&schoolRows.length
       ? design.id==='modern-banner'
