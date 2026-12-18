@@ -153,16 +153,16 @@ function ReportCard({template,data,logo,assets={},components}) {
   ].filter(item=>item[1]);
   const styles=StyleSheet.create({
     page:{paddingTop:template.page?.margin || 28,paddingHorizontal:template.page?.margin || 28,paddingBottom:34,fontFamily,fontSize:template.page?.baseFont || 10,color:theme.ink,backgroundColor:theme.pageBg,borderWidth:design.pageDecor?.border==='thin'?0.6:0,borderColor:theme.border},
-    header:{height:74,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
+    header:{height:74,flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:design.id==='modern-banner'?'#123F36':'transparent',borderRadius:design.id==='modern-banner'?8:0,paddingHorizontal:design.id==='modern-banner'?8:0},
     logoSlot:{width:66,height:62,justifyContent:'center',alignItems:'flex-start'},
     logo:{width:56,height:56,objectFit:'contain'},
     headerText:{flexGrow:1,flexBasis:0,alignItems:'center',justifyContent:'center',paddingHorizontal:2},
     rightSlot:{width:66,height:62,justifyContent:'center',alignItems:'flex-end'},
     photo:{width:design.photo?.size || 58,height:design.photo?.size || 58,objectFit:'cover',borderRadius:design.id==='modern-banner'?7:3},
     photoPlaceholder:{width:design.photo?.size || 58,height:design.photo?.size || 58,borderWidth:1,borderStyle:'dashed',borderColor:theme.border,alignItems:'center',justifyContent:'center'},
-    schoolName:{fontSize:design.id==='nigerian-dense'?13:12,fontWeight:'bold',color:theme.accent,textAlign:design.id==='nursery-ratings'?'left':'center',lineHeight:13.5},
-    motto:{fontSize:8.5,fontStyle:'italic',color:theme.muted,textAlign:'center',marginTop:3},
-    headerLine:{fontSize:8,color:theme.muted,textAlign:'center',marginTop:2},
+    schoolName:{fontSize:design.id==='nigerian-dense'?13:12,fontWeight:'bold',color:design.id==='modern-banner'?'#FFFFFF':theme.accent,textAlign:design.id==='nursery-ratings'?'left':'center',lineHeight:13.5},
+    motto:{fontSize:8.5,fontStyle:'italic',color:design.id==='modern-banner'?theme.accent2:theme.muted,textAlign:'center',marginTop:3},
+    headerLine:{fontSize:8,color:design.id==='modern-banner'?'#FFFFFF':theme.muted,textAlign:'center',marginTop:2},
     reportBar:{marginTop:3,backgroundColor:design.id==='nursery-ratings'?theme.headerFill:theme.headerFill,borderRadius:tokens.radius ?? 6,paddingVertical:5,paddingHorizontal:8,alignItems:design.id==='nursery-ratings'?'flex-start':'center',justifyContent:'center'},
     reportTitle:{fontSize:design.id==='nigerian-dense'?10:12.5,fontWeight:'bold',color:design.id==='nursery-ratings'?theme.accent:'#ffffff',textAlign:design.id==='nursery-ratings'?'left':'center'},
     reportSub:{fontSize:9.5,color:design.id==='nursery-ratings'?theme.accent:'#ffffff',marginTop:2},
@@ -266,7 +266,7 @@ function ReportCard({template,data,logo,assets={},components}) {
       {titleBar('SUBJECT RESULTS')}
       <View style={styles.table}>
         <View fixed style={styles.tableHead}>
-          {tableColumns.map(column=><View key={column.id} style={[styles.th,{width:column.width}]}><Text style={styles.thText}>{({no:'No.',subject:'Subject',ca1:'CA1',ca2:'CA2',ca3:'CA3',exam:'Exam',total:'Total',grade:'Grade',remark:'Remark'})[column.id]}</Text></View>)}
+          {tableColumns.map(column=><View key={column.id} style={[styles.th,{width:column.width}]}><Text style={styles.thText}>{({no:'No.',subject:design.id==='nursery-ratings'?'Learning area':'Subject',ca1:'CA1',ca2:'CA2',ca3:'CA3',exam:'Exam',total:'Total',grade:'Grade',remark:'Remark',classAverage:'Class Avg.',subjectPosition:'Position',teacherInitials:'Teacher',highest:'Highest',lowest:'Lowest'})[column.id]}</Text></View>)}
         </View>
         {subjects.map((subject,index)=><View key={subject.id || subject.subject || index} wrap={false} style={[styles.tr,{height:layout.rowHeight,backgroundColor:index%2===0?theme.stripe:'#ffffff'}]}>
           {tableColumns.map(column=>{
@@ -278,7 +278,7 @@ function ReportCard({template,data,logo,assets={},components}) {
       </View>
       {summary.subjectsWithResults < summary.subjectsOffered ? <Text style={{fontSize:7.5,color:theme.muted,marginTop:2}}>Some results are incomplete. Overall results are pending.</Text> : null}
     </View>
-    {design.id==='nursery-ratings' ? null : <View style={[styles.section,styles.summaryRow]}>
+    {design.id==='nursery-ratings' ? null : <View style={[styles.section,styles.summaryRow]} wrap={false}>
       {pairTable('SUBJECT PERFORMANCE SUMMARY',performanceRows)}
       {pairTable('ATTENDANCE SUMMARY',attendanceRows)}
       <View style={styles.summaryTable}>{titleBar('KEY TO GRADES')}<View style={styles.table}>{gradeRows.map((row,index)=><View key={'grade'+index} style={styles.keyRow}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{row[1]}</Text></View></View>)}</View></View>
