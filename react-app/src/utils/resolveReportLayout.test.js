@@ -78,8 +78,8 @@ test('subject rows tighten from ten to fifteen subjects',()=>{
   const template=createClassicTemplate();
   const rows=count=>resolveLayout(template,{...base,subjects:Array.from({length:count},(_,i)=>({subject:'Subject '+i,total:50,grade:'C'}))});
   assert.equal(rows(10).rowHeight,20);
-  assert.equal(rows(14).rowHeight,16);
-  assert.equal(rows(15).rowHeight,16);
+  assert.equal(rows(14).rowHeight,20);
+  assert.equal(rows(15).rowHeight,18);
 });
 
 test('domain tables reserve widths from the school summary row only when configured and assessed',()=>{
@@ -136,4 +136,19 @@ test('white text contrast warning is calculated against design accent',()=>{
   assert.equal(hasAccessibleContrast('#000000','#FFFFFF'),true);
   assert.equal(hasAccessibleContrast('#FFFFFF','#1B7A66'),true);
   assert.equal(hasAccessibleContrast('#FFFFFF','#F4FAF8'),false);
+});
+
+test('15 subjects with both configured development domains move the bottom group to page two',()=>{
+  const template=createClassicTemplate();
+  template.sections.push(
+    {id:'affective-assessment',type:'keyValue',visible:true,fields:[]},
+    {id:'psychomotor-assessment',type:'keyValue',visible:true,fields:[]},
+  );
+  const data={...base,subjects:Array.from({length:15},(_,i)=>({subject:'Subject '+i,total:50,grade:'C'})),
+    development:{settings:{affectiveTraits:[{id:'a',label:'A'}],psychomotorTraits:[{id:'p',label:'P'}]},
+      ratings:{affective:{a:4},psychomotor:{p:4}}}};
+  const result=resolveLayout(template,data);
+  assert.equal(result.continuationRequired,true);
+  assert.equal(result.rowHeight,16);
+  assert.ok(result.tableFontSize>=8);
 });
