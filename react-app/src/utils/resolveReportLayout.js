@@ -61,14 +61,14 @@ export function resolveLayout(template, data, options = {}) {
   const design = options.design || null;
   const designId = template.designId || design?.id || 'classic-green';
   const contentWidth = options.availableWidth || 539;
-  const subjectCount = data.subjects?.length || 0;
+  const subjectCount = (data.subjects || []).filter(subject => subject && [subject.subject,subject.subjectName,subject.name,subject.learningArea].some(value=>typeof value==='string'&&value.trim())).length;
   const affective = hasDomain(template,data,'affective');
   const psychomotor = hasDomain(template,data,'psychomotor');
   const domains = Number(affective) + Number(psychomotor);
   const availableHeight = options.availableHeight || 786;
   const bottomGroupEnabled = (template.sections || []).some(section =>
     ['affective-assessment','psychomotor-assessment','comments','signatures'].includes(section.id) && section.visible !== false);
-  const fixedHeight = 500 + (domains ? 54 : 0) + (bottomGroupEnabled ? 76 : 0);
+  const fixedHeight = 500 + (domains ? 54 : 0);
   const normalRowHeight = 20;
   const compactRowHeight = Math.max(16,Math.min(18,(availableHeight-fixedHeight)/Math.max(1,subjectCount)));
   const normalFits = fixedHeight + subjectCount * normalRowHeight <= availableHeight;
