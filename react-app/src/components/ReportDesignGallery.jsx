@@ -96,14 +96,17 @@ export default function ReportDesignGallery({selectedId,availableLevels=[],schoo
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {REPORT_DESIGNS.map(design=><article key={design.id} className={'overflow-hidden rounded-xl border '+(selectedId===design.id?'border-emerald-500 ring-2 ring-emerald-100':'border-slate-200')}>
         <div className="flex min-h-48 items-center justify-center bg-slate-100 p-3">
-          {thumbnails[design.id]?<img src={thumbnails[design.id]} alt={design.name+' report-card thumbnail'} className="max-h-56 w-auto rounded bg-white shadow"/>:
+          {thumbnails[design.id]?<img data-testid="report-design-thumbnail" src={thumbnails[design.id]} alt={design.name+' report-card thumbnail'} className="max-h-56 w-auto rounded bg-white shadow"/>:
             <div className="w-full max-w-[190px] rounded border bg-white p-3 shadow-sm"><div className="h-4 rounded" style={{backgroundColor:design.theme.headerFill}}/><div className="mt-2 h-2 w-3/4 rounded" style={{backgroundColor:design.theme.accent}}/><div className="mt-2 h-16 border" style={{borderColor:design.theme.border,backgroundColor:design.theme.zebra}}/><div className="mt-2 h-3 rounded" style={{backgroundColor:design.theme.accent2}}/>{errors[design.id]?<p className="mt-2 text-center text-[10px] text-slate-500">Preview unavailable</p>:<p className="mt-2 text-center text-[10px] text-slate-400">{generating?'Generating preview…':'Preview'}</p>}</div>}
         </div>
         <div className="p-3"><div className="flex items-start justify-between gap-2"><h3 className="font-semibold">{design.name}</h3>{selectedId===design.id?<span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">Selected</span>:null}</div>
           <p className="mt-1 min-h-10 text-xs text-slate-500">{design.description}</p>
           <div className="mt-2 flex flex-wrap gap-1">{design.levels.map(level=><span key={level} className="rounded-full bg-slate-100 px-2 py-1 text-[10px] capitalize text-slate-600">{level}</span>)}</div>
-          <div className="mt-3 grid grid-cols-3 gap-1"><button type="button" onClick={()=>onPreview(design)} className="min-h-11 rounded-lg border border-slate-300 px-2 text-[11px] font-semibold">Preview</button><button type="button" onClick={()=>onUse(design)} className="min-h-11 rounded-lg bg-emerald-700 px-2 text-[11px] font-semibold text-white">Use</button><button type="button" onClick={()=>onCustomize(design)} className="min-h-11 rounded-lg border border-slate-300 px-2 text-[11px] font-semibold">Customize</button></div>
-          <div className="mt-2 grid grid-cols-3 gap-1">{availableLevels.filter(level=>design.levels.includes(levelKey(level))).map(level=><button type="button" key={level} onClick={()=>onSetDefault(design,level)} className="min-h-11 rounded-lg border border-slate-200 px-1 text-[10px] font-medium text-slate-600">Default: {level}</button>)}</div>
+          <div className={fixed?'mt-3':'mt-3 grid grid-cols-3 gap-1'}>
+            <button type="button" onClick={()=>onPreview?.(design)} className="min-h-11 w-full rounded-lg border border-slate-300 px-2 text-[11px] font-semibold">Preview</button>
+            {!fixed&&<><button type="button" onClick={()=>onUse?.(design)} className="min-h-11 rounded-lg bg-emerald-700 px-2 text-[11px] font-semibold text-white">Use</button><button type="button" onClick={()=>onCustomize?.(design)} className="min-h-11 rounded-lg border border-slate-300 px-2 text-[11px] font-semibold">Customize</button></>}
+          </div>
+          {!fixed&&<div className="mt-2 grid grid-cols-3 gap-1">{availableLevels.filter(level=>design.levels.includes(levelKey(level))).map(level=><button type="button" key={level} onClick={()=>onSetDefault?.(design,level)} className="min-h-11 rounded-lg border border-slate-200 px-1 text-[10px] font-medium text-slate-600">Default: {level}</button>)}</div>}
         </div>
       </article>)}
     </div>
