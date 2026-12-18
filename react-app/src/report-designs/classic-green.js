@@ -8,7 +8,7 @@ export default {
   fontFamily:'Helvetica',
   theme:{accent:'#1B7A66',accent2:'#0F4C40',headerFill:'#1B7A66',zebra:'#F4FAF8',border:'#B7D0C6',ink:'#1F2D28',muted:'#5A6F66',pageBg:'#FFFFFF',radius:5,density:'normal'},
   blockVariants:{header:'classic',info:'grid',summary:'tables',table:'zebra',ratings:'text',comments:'boxed',signatures:'line',footer:'rule'},
-  pageDecor:{border:'none',watermark:false,bottomBand:false},
+  pageDecor:{border:'none',watermark:true,bottomBand:false},
   photo:{size:0},
   defaultSections:['header','student-info','results','attendance','summary','grade-key','school-summary','affective-assessment','psychomotor-assessment','comments','footer'],
 };
