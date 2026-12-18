@@ -112,6 +112,10 @@ function ReportCard({template,data,logo,components}) {
     ['HEAD TEACHER\'S COMMENT',data.headTeacherComment],
     ['PRINCIPAL\'S COMMENT',data.principalComment],
   ].filter(item=>item[1]);
+  const secondaryComments=[
+    ['CLASS TEACHER\'S COMMENT',data.teacherComment || development.teacherComment],
+    ['PRINCIPAL\'S COMMENT',data.principalComment],
+  ].filter(item=>item[1]);
   const styles=StyleSheet.create({
     page:{paddingTop:28,paddingHorizontal:28,paddingBottom:34,fontFamily:'Helvetica',fontSize:9,color:theme.ink,backgroundColor:'#ffffff'},
     header:{height:82,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
@@ -160,9 +164,18 @@ function ReportCard({template,data,logo,components}) {
     footerRule:{height:1,backgroundColor:theme.accent,width:'72%',marginBottom:3},
     footerText:{fontSize:8,fontStyle:'italic',color:theme.accent,textAlign:'center'},
   });
+  const ordinal=value=>{
+    const number=Number(value);
+    if(!Number.isFinite(number))return textValue(value);
+    const suffix=number%100>=11&&number%100<=13?'th':({1:'st',2:'nd',3:'rd'}[number%10]||'th');
+    return number+suffix;
+  };
+  const positionText=data.classPosition==null?DASH:
+    (typeof data.classPosition==='string'&&/out of|of \d/i.test(data.classPosition)
+      ? data.classPosition : ordinal(data.classPosition)+' out of '+(data.classSize || DASH)+' students');
   const fieldRows=[
     ['Student Name',student.name],['Admission No.',student.admissionNo],['Gender',student.gender],['Class / Section',student.className || student.class],
-    ['Education Level',student.level || student.educationLevel],['Class Position',data.classPosition ? data.classPosition+' out of '+(data.classSize || DASH) : DASH],
+    ['Education Level',student.level || student.educationLevel],['Class Position',positionText],
     ['Promotion Recommendation',data.promotion],['Total Students in Class',data.classSize],
   ];
   const cell=(label,value,width='50%')=><View style={[styles.keyRow,{width}]}><View style={styles.keyCell}><Text style={styles.kvLabel}>{label}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{textValue(value)}</Text></View></View>;
@@ -175,7 +188,7 @@ function ReportCard({template,data,logo,components}) {
     ['Overall total',summary.overallTotal === undefined ? DASH : summary.overallTotal+' / '+(summary.maximumTotal ?? subjects.length*100)],
     ['Average',summary.average],
     ['Grade',summary.grade],
-    ['Position in class',data.classPosition ? data.classPosition+' of '+(data.classSize || DASH) : DASH],
+    ['Position in class',data.classPosition==null?DASH:(typeof data.classPosition==='string'&&/out of|of \d/i.test(data.classPosition)?data.classPosition:ordinal(data.classPosition)+' of '+(data.classSize || DASH))],
   ];
   const attendanceRows=[
     ['Days school opened',attendance.opened],['Days present',attendance.present],['Days late',attendance.late],
@@ -193,7 +206,7 @@ function ReportCard({template,data,logo,components}) {
   const teacherName=data.signatures?.teacherName || data.teacherName || '';
   const principalName=data.signatures?.principalName || data.principalName || '';
   const mainTitle=mainComment ? commentHeading : (commentFields[0]?.[0] || commentHeading);
-  const otherComments=secondary ? commentFields.filter(item=>item[0]!=='CLASS TEACHER\'S COMMENT') : [];
+  const otherComments=secondary ? secondaryComments : [];
   return <Page size="A4" style={styles.page} wrap>
     <View style={styles.header}>
       <View style={styles.logoSlot}>{logo && showLogo ? <Image src={logo} style={styles.logo}/> : null}</View>
@@ -239,8 +252,8 @@ function ReportCard({template,data,logo,components}) {
       {layout.psychomotor ? domain('PSYCHOMOTOR',psychomotorTraits,psychomotorValues,domainWidth) : null}
     </View>
     <View style={styles.section} wrap={false}>
-      {secondary && commentFields.length>1
-        ? <View style={styles.commentRow}>{commentFields.filter(item=>item[0]!=='CLASS TEACHER\'S COMMENT').slice(0,2).map(item=><View key={item[0]} style={{flexGrow:1,flexBasis:0}}>{titleBar(item[0])}<View style={styles.commentBox}><Text style={{fontSize:8,lineHeight:10}}>{item[1]}</Text></View></View>)}</View>
+      {secondary && secondaryComments.length>1
+        ? <View style={styles.commentRow}>{secondaryComments.map(item=><View key={item[0]} style={{flexGrow:1,flexBasis:0}}>{titleBar(item[0])}<View style={styles.commentBox}><Text style={{fontSize:8,lineHeight:10}}>{item[1]}</Text></View></View>)}</View>
         : <>{titleBar(mainTitle)}<View style={styles.commentBox}><Text style={{fontSize:8,lineHeight:10}}>{textValue(mainComment)}</Text></View></>}
       <View style={styles.signatureRow}>
         <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Name</Text><Text style={styles.signatureValue}>{teacherName || principalName || DASH}</Text></View>
