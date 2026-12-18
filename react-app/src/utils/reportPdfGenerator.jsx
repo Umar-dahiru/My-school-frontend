@@ -135,7 +135,8 @@ function ReportCard({template,data,logo,assets={},components}) {
   };
   const layout=resolveLayout(template,data,{availableWidth:539,availableHeight:786,design});
   const flatSections=(template.sections||[]).flatMap(section=>section.type==='row'?(section.children||[]):[section]);
-  const sectionEnabled=id=>{const section=flatSections.find(item=>item.id===id);return section?section.visible!==false:true;};
+  const resolvedFlatSections=(layout.sections||[]).flatMap(section=>section.type==='row'?(section.children||[]):[section]);
+  const sectionEnabled=id=>resolvedFlatSections.some(section=>section.id===id);
   const reportShow=template.reportCardSettings?.show || {};
   const infoFields=new Set(flatSections.find(item=>item.id==='student-info')?.fields || ['name','admissionNo','gender','class','level','position','promotion','classSize']);
   const showPhoto=Boolean(template.features?.showPhoto && assets.photo);
