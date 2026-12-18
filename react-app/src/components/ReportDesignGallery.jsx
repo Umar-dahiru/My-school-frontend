@@ -6,7 +6,7 @@ import { buildReportTemplate, defaultReportCardSettings } from '../utils/fixedRe
 import { generatePdfBlob } from '../utils/reportPdfGenerator.jsx';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc=workerUrl;
-function levelKey(level){const value=String(level||'').toLowerCase();return value.includes('nursery')?'nursery':value.includes('primary')?'primary':/secondary|jss|sss|junior|senior/.test(value)?'secondary':null;}
+function levelKey(level){const value=String(level||'').toLowerCase();return value.includes('nursery')?'nursery':value.includes('primary')?'primary':/jss|junior/.test(value)?'jss':/sss|senior/.test(value)?'sss':null;}
 const CACHE_PREFIX='nextech-report-design-thumb-v1:';
 
 export function createDesignSampleData(design,schoolLogo=null) {
@@ -92,7 +92,7 @@ export default function ReportDesignGallery({selectedId,availableLevels=[],schoo
   },[schoolLogo]);
 
   return <section className="mb-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" id="report-design-gallery">
-    <div className="mb-4"><h2 className="text-lg font-bold">Report Card Designs</h2><p className="mt-1 text-sm text-slate-500">Choose a visual preset. Your report data and editable sections remain separate from the design.</p></div>
+    <div className="mb-4"><h2 className="text-lg font-bold">Report Card Designs</h2><p className="mt-1 text-sm text-slate-500">Choose from the report designs available for your school sections.</p></div>
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {REPORT_DESIGNS.map(design=><article key={design.id} className={'overflow-hidden rounded-xl border '+(selectedId===design.id?'border-emerald-500 ring-2 ring-emerald-100':'border-slate-200')}>
         <div className="flex min-h-48 items-center justify-center bg-slate-100 p-3">
