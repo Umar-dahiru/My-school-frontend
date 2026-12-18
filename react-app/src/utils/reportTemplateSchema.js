@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import { REPORT_DESIGNS, DEFAULT_REPORT_DESIGN_ID } from '../report-designs/registry.js';
 export const REPORT_FIELD_IDS = [
   'name','admissionNo','gender','class','level','position','promotion','classSize','photo','nextTermBegins','dateIssued','headTeacherComment','teacherSignature','principalSignature',
-  'no','subject','ca1','ca2','ca3','exam','total','grade','remark',
+  'no','subject','ca1','ca2','ca3','exam','total','grade','remark','classAverage','subjectPosition','teacherInitials','highest','lowest',
   'opened','present','late','absent','percent','status',
   'passed','failed','subjectsOffered','subjectsWithResults','average','teacherComment','principalComment',
 ];
@@ -25,8 +26,21 @@ export const reportTemplateZodSchema = z.object({
   name:z.string().trim().min(1).max(80),
   version:z.number().int().positive().optional(),
   level:z.string().trim().max(60).nullable().optional(),
-  page:z.object({size:z.literal('A4'),margin:z.number().min(8).max(60),baseFont:z.union([z.literal(9),z.literal(10),z.literal(11)]),fontFamily:z.literal('Helvetica')}).strict(),
-  theme:z.object({accent:z.string().regex(/^#[0-9a-fA-F]{6}$/),headerFill:z.string().regex(/^#[0-9a-fA-F]{6}$/),border:z.string().regex(/^#[0-9a-fA-F]{6}$/),ink:z.string().regex(/^#[0-9a-fA-F]{6}$/),muted:z.string().regex(/^#[0-9a-fA-F]{6}$/)}).strict(),
+  page:z.object({size:z.literal('A4'),margin:z.number().min(24).max(30),baseFont:z.union([z.literal(9),z.literal(10),z.literal(11)]),fontFamily:z.enum(['Helvetica','Times-Roman'])}).strict(),
+  designId:z.enum(REPORT_DESIGNS.map(design=>design.id)).default(DEFAULT_REPORT_DESIGN_ID),
+  features:z.object({showPhoto:z.boolean().optional(),showPhotoPlaceholder:z.boolean().optional(),showQR:z.boolean().optional(),showStamp:z.boolean().optional(),showWatermark:z.boolean().optional(),showPageBorder:z.boolean().optional()}).strict().optional(),
+  theme:z.object({
+    accent:z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    accent2:z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+    headerFill:z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    zebra:z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+    border:z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    ink:z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    muted:z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    pageBg:z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+    radius:z.number().min(0).max(16).optional(),
+    density:z.enum(['normal','compact']).optional(),
+  }).strict(),
   sections:z.array(z.union([
     sectionSchema,
     z.object({id:z.string().min(1).max(60),type:z.literal('row'),visible:z.boolean().default(true),children:z.array(sectionSchema).min(1).max(3)}).strict(),
@@ -53,9 +67,9 @@ export function validateReportTemplate(template) {
 
 export function createClassicTemplate() {
   return {
-    name:'Classic', version:1, level:null,
-    page:{size:'A4',margin:30,baseFont:10,fontFamily:'Helvetica'},
-    theme:{accent:'#2f7a5f',headerFill:'#e8eef5',border:'#cbd5e1',ink:'#172033',muted:'#647082'},
+    name:'Classic Green', version:1, level:null, designId:DEFAULT_REPORT_DESIGN_ID,
+    page:{size:'A4',margin:28,baseFont:10,fontFamily:'Helvetica'},
+    theme:{...REPORT_DESIGNS[0].theme},
     sections:[
       {id:'header',type:'header',visible:true,locked:true},
       {id:'student-info',type:'infoGrid',visible:true,locked:true,fields:['name','admissionNo','gender','class','level','position','promotion','classSize']},
@@ -63,6 +77,9 @@ export function createClassicTemplate() {
       {id:'attendance',type:'keyValue',visible:true,title:'Attendance',fields:['opened','present','late','absent','percent','status']},
       {id:'summary',type:'keyValue',visible:true,title:'Result Summary',fields:['subjectsOffered','subjectsWithResults','passed','failed','total','average','grade','position']},
       {id:'grade-key',type:'gradeKey',visible:true},
+      {id:'school-summary',type:'keyValue',visible:true,title:'School Summary',fields:['nextTermBegins']},
+      {id:'affective-assessment',type:'keyValue',visible:true,fields:[]},
+      {id:'psychomotor-assessment',type:'keyValue',visible:true,fields:[]},
       {id:'comments',type:'comments',visible:true,fields:['teacherComment','headTeacherComment','principalComment','teacherSignature','principalSignature']},
       {id:'footer',type:'footer',visible:true,fields:['nextTermBegins','dateIssued']},
     ],

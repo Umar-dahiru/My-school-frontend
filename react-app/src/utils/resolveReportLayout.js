@@ -1,4 +1,9 @@
 const EMPTY = value => value === null || value === undefined || value === '';
+
+export function getSectionOrderRank(sectionOrder, ids, fallback=0) {
+  const ranks=(ids || []).map(id=>(sectionOrder || []).indexOf(id)).filter(index=>index>=0);
+  return ranks.length ? Math.min(...ranks) : 100+fallback;
+}
 const FIELD_VALUES = (field, data) => ({
   name:data.student?.name, admissionNo:data.student?.admissionNo, gender:data.student?.gender,
   class:data.student?.className, level:data.student?.level, position:data.classPosition,
@@ -58,15 +63,24 @@ function resolveSection(section, data, narrow, width) {
 }
 
 export function resolveLayout(template, data, options = {}) {
+  const design = options.design || null;
+  const designId = template.designId || design?.id || 'classic-green';
   const contentWidth = options.availableWidth || 539;
-  const subjectCount = data.subjects?.length || 0;
+  const subjectCount = (data.subjects || []).filter(subject => subject && [subject.subject,subject.subjectName,subject.name,subject.learningArea].some(value=>typeof value==='string'&&value.trim())).length;
   const affective = hasDomain(template,data,'affective');
   const psychomotor = hasDomain(template,data,'psychomotor');
   const domains = Number(affective) + Number(psychomotor);
   const availableHeight = options.availableHeight || 786;
-  const fixedHeight = 520 + (domains ? 48 : 0);
-  const subjectSpace = Math.max(18 * subjectCount,availableHeight-fixedHeight);
-  const rowHeight = Math.max(18,Math.min(subjectCount>15?18:24,subjectSpace/Math.max(1,subjectCount)));
+  const fixedHeight = 500 + (domains ? 54 : 0) + (designId === 'nigerian-dense' ? 140 : 0);
+  const normalRowHeight = 20;
+  const compactRowHeight = Math.max(16,Math.min(18,(availableHeight-fixedHeight)/Math.max(1,subjectCount)));
+  const normalFits = fixedHeight + subjectCount * normalRowHeight <= availableHeight;
+  const compactFits = fixedHeight + subjectCount * compactRowHeight <= availableHeight;
+  const fitMode = normalFits ? 'normal' : compactFits ? 'compact' : 'continuation';
+  const rowHeight = fitMode === 'normal' ? normalRowHeight : compactRowHeight;
+  const normalFontSize = template.page?.baseFont || 10;
+  const compactFontSize = Math.max(8.5,Math.min(9,normalFontSize-0.5));
+  const tableFontSize = fitMode === 'normal' ? normalFontSize : fitMode === 'compact' ? compactFontSize : 8;
   const source=template.sections || [];
   const sections=source.map(section=>{
     if(section.type==='row'){
@@ -82,8 +96,14 @@ export function resolveLayout(template, data, options = {}) {
     return resolveSection(section,data,Boolean(options.narrow),contentWidth);
   }).filter(Boolean);
   const table=flatten(sections).find(section=>section.type==='table');
+  // Preserve the authored template order as a stable, flat sequence for the PDF
+  // renderer. Row children retain their relative order at the row's position.
+  const sectionOrder=source.flatMap(section=>section.type==='row'
+    ? (section.children || []).filter(child=>child.visible!==false).map(child=>child.id)
+    : (section.visible===false ? [] : [section.id])).filter(Boolean);
+
   return {
-    sections,contentWidth,subjectCount,rowHeight,tableFontSize:9,
+    sections,sectionOrder,contentWidth,subjectCount,rowHeight,tableFontSize,fitMode,continuationRequired:fitMode==='continuation',designId,
     affective,psychomotor,domains,
     schoolSummaryWidth:domains===2?34:domains===1?50:100,
     affectiveWidth:affective?(domains===2?31:50):0,

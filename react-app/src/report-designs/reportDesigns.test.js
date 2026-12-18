@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { REPORT_DESIGNS, validateReportDesignRegistry } from './registry.js';
+import { createReportDesignFixtures } from './fixtures.js';
+import { createClassicTemplate } from '../utils/reportTemplateSchema.js';
+import { resolveLayout } from '../utils/resolveReportLayout.js';
+
+test('all phase-one designs resolve the shared fixtures with valid column geometry',()=>{
+  const fixtures=createReportDesignFixtures();
+  assert.equal(validateReportDesignRegistry(),true);
+  for(const design of REPORT_DESIGNS){
+    const template=createClassicTemplate();
+    template.designId=design.id;
+    template.theme={...design.theme};
+    template.page.fontFamily=design.fontFamily;
+    const data=design.id==='nursery-ratings'?fixtures.nursery:fixtures.tenSubjects;
+    const layout=resolveLayout(template,data,{design,availableWidth:539,availableHeight:786});
+    assert.equal(layout.designId,design.id);
+    assert.ok(layout.tableColumns.length>0);
+    const total=layout.tableColumns.reduce((sum,column)=>sum+column.width,0);
+    assert.ok(Math.abs(total-layout.contentWidth)<0.01,design.id+' column widths must sum to content width');
+  }
+});
+
+test('10, 14 and 15 subject fixtures never request text below 8pt',()=>{
+  const fixtures=createReportDesignFixtures();
+  const template=createClassicTemplate();
+  for(const data of [fixtures.tenSubjects,fixtures.fourteenWithThreeEmpty,fixtures.fifteenSubjects]){
+    const layout=resolveLayout(template,data);
+    assert.ok(layout.tableFontSize>=8);
+    assert.ok(layout.rowHeight>=16);
+  }
+  const fifteen=resolveLayout(template,fixtures.fifteenSubjects);
+  assert.equal(fifteen.fitMode,'compact');
+  assert.equal(fifteen.continuationRequired,false);
+});
+
+test('15 subjects plus both domain tables use the planned continuation page',()=>{
+  const fixtures=createReportDesignFixtures();
+  const template=createClassicTemplate();
+  const layout=resolveLayout(template,fixtures.fifteenWithDomains);
+  assert.equal(layout.domains,2);
+  assert.equal(layout.continuationRequired,true);
+  assert.equal(layout.tableFontSize,8);
+  assert.equal(layout.rowHeight,16);
+});
+
+test('nursery fixture uses learning-area data and has no numeric subject scores',()=>{
+  const fixtures=createReportDesignFixtures();
+  assert.equal(fixtures.nursery.subjects.length,0);
+  assert.equal(fixtures.nursery.learningAreas.length,4);
+  assert.ok(fixtures.longName.student.name.length>50);
+  assert.equal(fixtures.missingImages.school.logo,null);
+  assert.equal(fixtures.incompleteResults.summary.overallTotal,'Pending');
+});

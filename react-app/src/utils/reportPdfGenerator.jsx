@@ -1,5 +1,6 @@
 import React from 'react';
-import { resolveLayout } from './resolveReportLayout.js';
+import { resolveLayout, getSectionOrderRank } from './resolveReportLayout.js';
+import { getReportDesign } from '../report-designs/registry.js';
 import { chunkArray, mergePdfParts } from './reportPdfChunks.js';
 
 const DASH = '—';
@@ -9,12 +10,42 @@ const money = value => {
   const numeric = Number(value);
   return Number.isFinite(numeric) ? 'NGN ' + numeric.toLocaleString('en-NG',{minimumFractionDigits:2,maximumFractionDigits:2}) : String(value);
 };
-let cachedLogo = null;
+const imageCache = new Map();
+const qrCache = new Map();
+
+async function photoDataUrl(source) {
+  if(!source)return null;
+  const cacheKey='photo:'+source;
+  if(imageCache.has(cacheKey))return imageCache.get(cacheKey);
+  try {
+    const response=await fetch(source,{mode:'cors'});
+    if(!response.ok)return null;
+    const blob=await response.blob();
+    const bitmap=await createImageBitmap(blob);
+    const scale=Math.min(1,150/bitmap.width,150/bitmap.height);
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+    canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    const context=canvas.getContext('2d');
+    if(!context){bitmap.close?.();return null;}
+    context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    bitmap.close?.();
+    const image=canvas.toDataURL('image/jpeg',0.82);
+    imageCache.set(cacheKey,image);
+    return image;
+  } catch { return null; }
+}
+
+async function qrDataUrl(value) {
+  if(!value)return null;
+  if(qrCache.has(value))return qrCache.get(value);
+  try { const module=await import('qrcode'); const QRCode=module.default || module; const image=await QRCode.toDataURL(value,{width:128,margin:0,errorCorrectionLevel:'M'}); qrCache.set(value,image); return image; } catch { return null; }
+}
 
 async function logoDataUrl(source) {
   if (!source) return null;
   if (source.startsWith('data:')) return source;
-  if (cachedLogo?.source === source) return cachedLogo.value;
+  if (imageCache.has(source)) return imageCache.get(source);
   try {
     const response = await fetch(source,{mode:'cors'});
     if (!response.ok) return null;
@@ -25,14 +56,14 @@ async function logoDataUrl(source) {
       reader.onerror = () => resolve(null);
       reader.readAsDataURL(blob);
     });
-    cachedLogo = {source,value};
+    imageCache.set(source,value);
     return value;
   } catch { return null; }
 }
 
 function hydrate(data) {
   const meta = data.meta || {};
-  const reportSettings = data.reportSettings || meta.reportSettings || {};
+  const reportSettings = data.reportSettings || meta.reportSettings || meta.extras || {};
   const level = data.student?.level || meta.class?.level || '';
   const header = reportSettings.header || {};
   const layout = reportSettings.layouts?.[level] || {};
@@ -47,8 +78,9 @@ function hydrate(data) {
     gradeKey:data.gradeKey || meta.gradeKey || reportSettings.gradeKeys?.[level] || [],
     nextTermBegins:data.nextTermBegins ?? meta.nextTermBegins,
     period:data.period || meta.period || reportSettings.period || {},
-    fees:data.fees || meta.fees || reportSettings.fees || {},
+    fees:data.fees || meta.fees || reportSettings.fees || reportSettings.fee || {},
     reportSettings,
+    developmentSettings:data.developmentSettings || reportSettings.developmentSettings?.settings || {},
     customFields:data.customFields || meta.customFields || layout.customFields || [],
   };
 }
@@ -57,15 +89,26 @@ export async function generatePdfBlob(template, students, {onProgress=()=>{},sig
   if (!Array.isArray(students) || !students.length) throw new Error('At least one student report is required.');
   const {pdf,Document,Page,Text,View,Image,StyleSheet,Font} = await import('@react-pdf/renderer');
   Font.registerHyphenationCallback(word => [word]);
-  const records = students.map(hydrate);
-  const logo = records[0]?.reportSettings?.header?.showLogo === false ? null : await logoDataUrl(records[0]?.school?.logoUrl || records[0]?.school?.logo || null);
+  const records = await Promise.all(students.map(async raw => {
+    const data=hydrate(raw);
+    const assets={
+      logo: data.reportSettings?.header?.showLogo === false ? null : await logoDataUrl(data.school?.logoUrl || data.school?.logo || null),
+      photo: data.student?.photoUrl ? await photoDataUrl(data.student.photoUrl) : null,
+      teacherSignature: data.signatures?.teacherImage ? await logoDataUrl(data.signatures.teacherImage) : null,
+      principalSignature: data.signatures?.principalImage ? await logoDataUrl(data.signatures.principalImage) : null,
+      stamp: data.school?.stampUrl ? await logoDataUrl(data.school.stampUrl) : null,
+      qr: template.features?.showQR ? await qrDataUrl(data.verifyUrl || data.report?.verifyUrl) : null,
+    };
+    return {...data,__pdfAssets:assets};
+  }));
+  const logo = records[0]?.__pdfAssets?.logo || null;
   const chunks = chunkArray(records,10);
   const parts = [];
   let completed = 0;
   for (let chunkIndex=0;chunkIndex<chunks.length;chunkIndex+=1) {
     if (signal?.aborted) throw new DOMException('PDF generation cancelled.','AbortError');
     const docs = React.createElement(Document,null,...chunks[chunkIndex].map((data,index) =>
-      React.createElement(ReportCard,{key:completed+index,template,data,logo,components:{Page,Text,View,Image,StyleSheet}})));
+      React.createElement(ReportCard,{key:completed+index,template,data,logo:data.__pdfAssets?.logo || logo,assets:data.__pdfAssets || {},components:{Page,Text,View,Image,StyleSheet}})));
     const blob = await pdf(docs).toBlob();
     parts.push(new Uint8Array(await blob.arrayBuffer()));
     completed += chunks[chunkIndex].length;
@@ -76,12 +119,25 @@ export async function generatePdfBlob(template, students, {onProgress=()=>{},sig
   return mergePdfParts(parts);
 }
 
-function ReportCard({template,data,logo,components}) {
+function ReportCard({template,data,logo,assets={},components}) {
   const {Page,Text,View,Image,StyleSheet}=components;
   const school=data.school || {};
   const student=data.student || {};
-  const theme={accent:template.theme?.accent || '#4b947e',border:'#cbd5e1',ink:template.theme?.ink || '#172033',muted:'#64748b',stripe:'#f8fafc'};
-  const layout=resolveLayout(template,data,{availableWidth:539,availableHeight:786});
+  const design=getReportDesign(template.designId);
+  const tokens={...design.theme,...(template.theme || {})};
+  const fontFamily=template.page?.fontFamily || design.fontFamily || 'Helvetica';
+  const theme={
+    accent:tokens.accent || '#1B7A66', accent2:tokens.accent2 || '#0F4C40',
+    headerFill:tokens.headerFill || tokens.accent || '#1B7A66',
+    border:tokens.border || '#B7D0C6', ink:tokens.ink || '#1F2D28',
+    muted:tokens.muted || '#5A6F66', stripe:tokens.zebra || '#F4FAF8',
+    pageBg:tokens.pageBg || '#FFFFFF',
+  };
+  const layout=resolveLayout(template,data,{availableWidth:539,availableHeight:786,design});
+  const flatSections=(template.sections||[]).flatMap(section=>section.type==='row'?(section.children||[]):[section]);
+  const sectionEnabled=id=>{const section=flatSections.find(item=>item.id===id);return section?section.visible!==false:true;};
+  const showPhoto=Boolean(template.features?.showPhoto && assets.photo);
+  const showPhotoPlaceholder=Boolean(template.features?.showPhotoPlaceholder && !assets.photo);
   const subjectCount=data.subjects?.length || 0;
   const fontSize=layout.tableFontSize;
   const level=String(student.level || student.educationLevel || '').toLowerCase();
@@ -98,6 +154,7 @@ function ReportCard({template,data,logo,components}) {
     ['School resumes on',resumeDate],
     ['Next Term School Fees ('+feeLevel+')',feeConfig.amount ?? data.nextTermFees ?? data.schoolFees],
     ...(feeConfig.note ? [['School Fees Note',feeConfig.note]] : []),
+    ['Fees Balance',feeConfig.balance ?? data.feesBalance],
     ...customFields.map(item=>[item.label,item.value]),
   ].filter(row=>row[1] !== null && row[1] !== undefined && row[1] !== '');
   const development=data.development || data.developmentAssessment || {};
@@ -112,7 +169,16 @@ function ReportCard({template,data,logo,components}) {
   const summary=data.summary || {};
   const attendance=data.attendance || {};
   const gradeKey=data.gradeKey || []; const showLogo=data.reportSettings?.header?.showLogo !== false;
-  const subjects=data.subjects || [];
+  const sourceSubjects=Array.isArray(data.subjects)?data.subjects:[];
+  const isRealSubject=subject=>Boolean(subject && (
+    (typeof subject.subject==='string' && subject.subject.trim()) ||
+    (typeof subject.subjectName==='string' && subject.subjectName.trim()) ||
+    (typeof subject.name==='string' && subject.name.trim()) ||
+    (typeof subject.learningArea==='string' && subject.learningArea.trim())
+  ));
+  const subjects=(design.id==='nursery-ratings' && Array.isArray(data.learningAreas) && data.learningAreas.length
+    ? data.learningAreas.map(item=>({...item,subject:item.learningArea || item.name || item.subject,remark:item.remark || item.comment}))
+    : sourceSubjects).filter(isRealSubject);
   const commentFields=[
     ['CLASS TEACHER\'S COMMENT',data.teacherComment || development.teacherComment],
     ['HEAD TEACHER\'S COMMENT',data.headTeacherComment],
@@ -123,32 +189,34 @@ function ReportCard({template,data,logo,components}) {
     ['PRINCIPAL\'S COMMENT',data.principalComment],
   ].filter(item=>item[1]);
   const styles=StyleSheet.create({
-    page:{paddingTop:28,paddingHorizontal:28,paddingBottom:34,fontFamily:'Helvetica',fontSize:9,color:theme.ink,backgroundColor:'#ffffff'},
-    header:{height:74,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
+    page:{paddingTop:template.page?.margin || 28,paddingHorizontal:template.page?.margin || 28,paddingBottom:34,fontFamily,fontSize:template.page?.baseFont || 10,color:theme.ink,backgroundColor:theme.pageBg,borderWidth:(design.pageDecor?.border==='thin'||template.features?.showPageBorder)?0.6:0,borderColor:theme.border},
+    header:{height:74,flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:design.id==='modern-banner'?'#123F36':'transparent',borderRadius:design.id==='modern-banner'?8:0,paddingHorizontal:design.id==='modern-banner'?8:0},
     logoSlot:{width:66,height:62,justifyContent:'center',alignItems:'flex-start'},
     logo:{width:56,height:56,objectFit:'contain'},
     headerText:{flexGrow:1,flexBasis:0,alignItems:'center',justifyContent:'center',paddingHorizontal:2},
-    rightSlot:{width:66},
-    schoolName:{fontSize:12,fontWeight:'bold',color:theme.accent,textAlign:'center',lineHeight:13.5},
-    motto:{fontSize:8.5,fontStyle:'italic',color:theme.muted,textAlign:'center',marginTop:3},
-    headerLine:{fontSize:8,color:theme.muted,textAlign:'center',marginTop:2},
-    reportBar:{marginTop:3,backgroundColor:theme.accent,borderRadius:6,paddingVertical:5,alignItems:'center',justifyContent:'center'},
-    reportTitle:{fontSize:12.5,fontWeight:'bold',color:'#ffffff',textAlign:'center'},
-    reportSub:{fontSize:9.5,color:'#ffffff',marginTop:2},
+    rightSlot:{width:66,height:62,justifyContent:'center',alignItems:'flex-end'},
+    photo:{width:design.photo?.size || 58,height:design.photo?.size || 58,objectFit:'cover',borderRadius:design.id==='modern-banner'?7:3},
+    photoPlaceholder:{width:design.photo?.size || 58,height:design.photo?.size || 58,borderWidth:1,borderStyle:'dashed',borderColor:theme.border,alignItems:'center',justifyContent:'center'},
+    schoolName:{fontSize:design.id==='nigerian-dense'?13:12,fontWeight:'bold',color:design.id==='modern-banner'?'#FFFFFF':theme.accent,textAlign:design.id==='nursery-ratings'?'left':'center'},
+    motto:{fontSize:8.5,fontStyle:'italic',color:design.id==='modern-banner'?theme.accent2:theme.muted,textAlign:'center',marginTop:3},
+    headerLine:{fontSize:8,color:design.id==='modern-banner'?'#FFFFFF':theme.muted,textAlign:'center',marginTop:2},
+    reportBar:{marginTop:3,backgroundColor:design.id==='nursery-ratings'?theme.headerFill:theme.headerFill,borderRadius:tokens.radius ?? 6,paddingVertical:5,paddingHorizontal:8,alignItems:design.id==='nursery-ratings'?'flex-start':'center',justifyContent:'center'},
+    reportTitle:{fontSize:design.id==='nigerian-dense'?10:12.5,fontWeight:'bold',color:design.id==='nursery-ratings'?theme.accent:'#ffffff',textAlign:design.id==='nursery-ratings'?'left':'center'},
+    reportSub:{fontSize:9.5,color:design.id==='nursery-ratings'?theme.accent:design.id==='modern-banner'?theme.accent2:'#ffffff',marginTop:2},
     section:{marginTop:5},
     sectionBar:{backgroundColor:theme.accent,borderRadius:5,paddingVertical:4,paddingHorizontal:7,marginBottom:0},
     sectionTitle:{fontSize:9,fontWeight:'bold',color:'#ffffff'},
-    grid:{flexDirection:'row',flexWrap:'wrap',borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
-    infoCell:{width:'25%',minHeight:25,paddingHorizontal:5,paddingVertical:3,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,justifyContent:'center'},
-    smallLabel:{fontSize:7.5,color:theme.muted,marginBottom:2},
-    infoValue:{fontSize:9.5,fontWeight:'bold',lineHeight:11,flexWrap:'wrap'},
+    grid:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
+    infoRow:{height:36,flexDirection:'row',alignItems:'stretch'},
+    infoCell:{width:'25%',height:36,paddingHorizontal:5,paddingVertical:3,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,justifyContent:'center'},
+    infoLine:{fontSize:8.5,lineHeight:10.5,color:theme.ink},
     table:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
-    tableHead:{flexDirection:'row',backgroundColor:theme.accent,borderBottomWidth:0.5,borderColor:theme.border},
+    tableHead:{flexDirection:'row',backgroundColor:design.id==='modern-banner'?'#123F36':theme.accent,borderBottomWidth:0.5,borderColor:theme.border},
     th:{height:20,justifyContent:'center',alignItems:'center',paddingHorizontal:2,borderRightWidth:0.5,borderColor:theme.border},
     thText:{fontSize:9,fontWeight:'bold',color:'#ffffff',textAlign:'center'},
     tr:{flexDirection:'row',borderBottomWidth:0.5,borderColor:theme.border},
     td:{justifyContent:'center',alignItems:'center',paddingHorizontal:2,borderRightWidth:0.5,borderColor:theme.border},
-    tdText:{fontSize:fontSize,lineHeight:fontSize,textAlign:'center'},
+    tdText:{fontSize:fontSize,textAlign:'center'},
     leftCell:{alignItems:'flex-start',paddingLeft:6},
     leftText:{textAlign:'left'},
     summaryRow:{flexDirection:'row',gap:8,alignItems:'stretch'},
@@ -160,9 +228,10 @@ function ReportCard({template,data,logo,components}) {
     schoolDomainRow:{flexDirection:'row',gap:8,alignItems:'stretch'},
     schoolTable:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
     domainTable:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border,flexGrow:1},
-    commentRow:{flexDirection:'row',gap:8},
-    commentBox:{borderWidth:0.5,borderColor:theme.border,minHeight:40,padding:5,justifyContent:'center'},
-    signatureRow:{flexDirection:'row',marginTop:3,borderWidth:0.5,borderColor:theme.border,minHeight:20},
+    commentRow:{flexDirection:'row',gap:8,alignItems:'flex-start'},
+    commentBox:{minHeight:40,borderWidth:0.5,borderColor:theme.border,backgroundColor:['modern-banner','nursery-ratings'].includes(design.id)?theme.stripe:'#FFFFFF',padding:5,justifyContent:'center'},
+    commentText:{fontSize:8,lineHeight:10,color:theme.ink},
+    signatureRow:{height:24,flexDirection:'row',marginTop:3,borderWidth:0.5,borderColor:theme.border},
     signatureCell:{flexGrow:1,borderRightWidth:0.5,borderColor:theme.border,justifyContent:'center',paddingHorizontal:5},
     signatureLabel:{fontSize:7.5,color:theme.muted},
     signatureValue:{fontSize:8,fontWeight:'bold'},
@@ -179,13 +248,32 @@ function ReportCard({template,data,logo,components}) {
   const positionText=data.classPosition==null?DASH:
     (typeof data.classPosition==='string'&&/out of|of \d/i.test(data.classPosition)
       ? data.classPosition : ordinal(data.classPosition)+' out of '+(data.classSize || DASH)+' students');
-  const fieldRows=[
+  const modernStatItems=[
+    ['TOTAL',summary.overallTotal],['AVERAGE',summary.average],
+    ...(summary.aggregate!=null?[['AGGREGATE',summary.aggregate]]:[]),
+    ...(summary.division!=null?[['DIVISION',summary.division]]:[]),
+    ...(summary.classAverage!=null?[['CLASS AVG.',summary.classAverage]]:[]),
+    ...(summary.cumulativeAverage!=null?[['CUM. AVG.',summary.cumulativeAverage]]:[]),
+    ...(attendance.percent!=null?[['ATTENDANCE',String(attendance.percent)+'%']]:[]),
+    ...(data.classSize!=null?[['PUPILS',data.classSize]]:[]),
+    ['POSITION',positionText],
+  ].filter(([,value])=>value!==null&&value!==undefined&&value!=='');
+  const baseFieldRows=[
     ['Student Name',student.name],['Admission No.',student.admissionNo],['Gender',student.gender],['Class / Section',student.className || student.class],
     ['Education Level',student.level || student.educationLevel],['Class Position',positionText],
-    ['Promotion Recommendation',data.promotion],['Total Students in Class',data.classSize],
+    ['Promotion',data.promotion],['Total Students in Class',data.classSize],
   ];
+  const fieldRows=design.id==='nursery-ratings'
+    ? baseFieldRows.filter(([label])=>!['Class Position','Promotion Recommendation','Total Students in Class'].includes(label))
+    : design.id==='nigerian-dense'
+      ? [['Name',student.name],['Class',student.className || student.class],['No. in class',data.classSize],['Sex',student.gender],['Term',data.term],['Session',data.session],['Days opened',attendance.opened],['Days present',attendance.present],['Days absent',attendance.absent],['Next term begins',resumeDate]].filter(([,value])=>value!==null&&value!==undefined&&value!=='')
+      : baseFieldRows;
+  const longStudentName=fieldRows.some(([label,value])=>/name/i.test(label)&&String(value??'').length>22);
+  const infoRowGroups=longStudentName
+    ? [fieldRows.slice(0,3),fieldRows.slice(3,6),fieldRows.slice(6)]
+    : Array.from({length:Math.ceil(fieldRows.length/4)},(_,rowIndex)=>fieldRows.slice(rowIndex*4,rowIndex*4+4));
   const titleBar=title=><View style={styles.sectionBar}><Text style={styles.sectionTitle}>{title}</Text></View>;
-  const pairTable=(title,rows,width)=> <View style={[styles.summaryTable,{width}]}>{titleBar(title)}<View style={styles.table}>{rows.map((row,index)=><View key={title+index} style={[styles.keyRow,{minHeight:14}]}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{textValue(row[1])}</Text></View></View>)}</View></View>;
+  const pairTable=(title,rows,width)=> <View style={[styles.summaryTable,{width}]}>{titleBar(title)}<View style={styles.table}>{rows.map((row,index)=><View key={title+index} style={[styles.keyRow,{height:rows.length?Math.max(10,78/rows.length):10,minHeight:rows.length?Math.max(10,78/rows.length):10}]}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{textValue(row[1])}</Text></View></View>)}</View></View>;
   const performanceRows=[
     ['Total subjects',summary.subjectsOffered ?? subjects.length],
     ['Subjects passed',summary.passed],
@@ -194,25 +282,71 @@ function ReportCard({template,data,logo,components}) {
     ['Average',summary.average],
     ['Grade',summary.grade],
     ['Position in class',data.classPosition==null?DASH:(typeof data.classPosition==='string'&&/out of|of \d/i.test(data.classPosition)?data.classPosition:ordinal(data.classPosition)+' of '+(data.classSize || DASH))],
-  ];
+  ].filter(([,value])=>value!==null&&value!==undefined&&value!=='');
   const attendanceRows=[
     ['Days school opened',attendance.opened],['Days present',attendance.present],['Days late',attendance.late],
-    ['Days absent',attendance.absent],['Attendance (%)',attendance.percent],['Status',attendance.status || (attendance.opened == null ? 'Not available' : DASH)],
-  ];
-  const gradeRows=(gradeKey.length ? gradeKey : []).map(item=>[item.range,(item.grade || '')+' — '+(item.label || item.remark || '')]);
-  while(attendanceRows.length<7) attendanceRows.push(['','']);
-  while(gradeRows.length<7) gradeRows.push(['','']);
-  const domain=(name,traits,values,width)=> <View style={[styles.domainTable,{width}]}>{titleBar(name+' DOMAIN')}<View>{traits.map((trait,index)=><View key={trait.id || trait.label || index} style={[styles.keyRow,{minHeight:14}]}><View style={[styles.keyCell,{width:'68%'}]}><Text style={styles.kvLabel}>{trait.label || trait.name || trait.id}</Text></View><View style={[styles.keyCell,{width:'32%',borderRightWidth:0,alignItems:'center'}]}><Text style={styles.kvValue}>{textValue(values[trait.id])}</Text></View></View>)}</View><Text style={{fontSize:7.5,color:theme.muted,marginTop:2}}>{scaleNote ? 'Scale: '+scaleNote : 'Rating scale'}</Text></View>;
+    ['Days absent',attendance.absent],['Attendance (%)',attendance.percent==null?null:String(attendance.percent)+'%'],
+    ['Status',attendance.opened==null?null:(attendance.status || (Number(attendance.percent)>=75?'Satisfactory':'Needs review'))],
+  ].filter(([,value])=>value!==null&&value!==undefined&&value!=='');
+  const gradeRows=(gradeKey.length ? gradeKey : []).map(item=>[item.range,(item.grade || '')+' — '+(item.label || item.remark || '')]).filter(row=>row[0] || row[1]);
+  const domain=(name,traits,values,width)=> <View style={[styles.domainTable,{width}]}>{titleBar(design.id==='nursery-ratings'?(name==='AFFECTIVE'?'HOW I AM GROWING':'HOW I CAN DO THINGS'):name+' DOMAIN')}<View>{traits.map((trait,index)=>{
+    const score=Number(values[trait.id]);
+    const rating=ratingScale.find(item=>Number(item.score)===score)?.label || (values[trait.id]==null?'Not assessed':String(values[trait.id]));
+    return <View key={trait.id || trait.label || index} style={[styles.keyRow,{minHeight:design.blockVariants.ratings==='dots'?20:14}]}>
+      <View style={[styles.keyCell,{width:design.blockVariants.ratings==='dots'?'48%':'62%'}]}><Text style={styles.kvLabel}>{trait.label || trait.name || trait.id}</Text></View>
+      {design.blockVariants.ratings==='dots'
+        ? <View style={{width:'52%',flexDirection:'row',alignItems:'center',justifyContent:'space-around',paddingHorizontal:3}}>{[1,2,3,4,5].map(dot=><View key={dot} style={{width:7,height:7,borderRadius:4,borderWidth:0.7,borderColor:theme.accent,backgroundColor:score>=dot?theme.accent:'#FFFFFF'}}/>)}</View>
+        : <View style={[styles.keyCell,{width:'38%',borderRightWidth:0,alignItems:'center'}]}><Text style={styles.kvValue}>{design.blockVariants.ratings==='numeric'?textValue(values[trait.id]):rating}</Text></View>}
+    </View>;
+  })}</View>{design.blockVariants.ratings==='dots'&&scaleNote?<Text style={{fontSize:6.5,color:theme.muted,marginTop:2}}>Scale: {scaleNote}</Text>:null}</View>;
   const domainWidth=layout.domains===2?'31%':'49%';
-  const schoolWidth=layout.domains===2?'34%':layout.domains===1?'49%':'100%';
+  const schoolWidth=layout.schoolSummaryWidth+'%';
   const hasPrimary=level.includes('primary') || level.includes('nursery');
   const commentHeading=hasPrimary ? 'HEAD TEACHER\'S COMMENT' : 'CLASS TEACHER\'S COMMENT';
   const mainComment=hasPrimary ? (data.headTeacherComment || data.teacherComment) : data.teacherComment;
   const teacherName=data.signatures?.teacherName || data.teacherName || '';
   const principalName=data.signatures?.principalName || data.principalName || '';
   const mainTitle=mainComment ? commentHeading : (commentFields[0]?.[0] || commentHeading);
-  return <Page size="A4" style={styles.page} wrap>
-    <View style={styles.header}>
+  const tableColumns=design.id==='nursery-ratings' ? [{id:'no',width:0},{id:'subject',width:'48%'},{id:'grade',width:'18%'},{id:'remark',width:'34%'}].filter(column=>column.width!==0) : layout.tableColumns;
+  const sectionOrder=layout.sectionOrder || [];
+  const sectionRank=(ids,fallback)=>getSectionOrderRank(sectionOrder,ids,fallback);
+  const schoolDomainParts=[
+    {rank:sectionRank(['school-summary'],4),key:'school-summary',node:sectionEnabled('school-summary')&&schoolRows.length
+      ? design.id==='modern-banner'
+        ? <View style={{width:schoolWidth,padding:5,backgroundColor:theme.stripe,borderRadius:6}}>{schoolRows.map((row,index)=><Text key={'school-line'+index} style={{fontSize:7.5,color:theme.ink,marginBottom:3}}>{row[0]}: {row[0].toLowerCase().includes('fees')?money(row[1]):textValue(row[1])}</Text>)}</View>
+        : <View style={[styles.schoolTable,{width:schoolWidth}]}>{titleBar('SCHOOL SUMMARY')}{schoolRows.map((row,index)=><View key={'school'+index} style={[styles.keyRow,{minHeight:15}]}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{row[0].toLowerCase().includes('fees')?money(row[1]):textValue(row[1])}</Text></View></View>)}</View>
+      : null},
+    {rank:sectionRank(['affective-assessment','affective'],5),key:'affective',node:layout.affective?domain('AFFECTIVE',affectiveTraits,affectiveValues,domainWidth):null},
+    {rank:sectionRank(['psychomotor-assessment','psychomotor'],6),key:'psychomotor',node:layout.psychomotor?domain('PSYCHOMOTOR',psychomotorTraits,psychomotorValues,domainWidth):null},
+  ].filter(item=>item.node).sort((a,b)=>a.rank-b.rank);
+  const schoolDomainBlock=schoolDomainParts.length ? <View style={[styles.section,styles.schoolDomainRow]} wrap={false}>
+    {schoolDomainParts.map(item=><React.Fragment key={item.key}>{item.node}</React.Fragment>)}
+  </View> : null;
+  const hasCommentData=Boolean(data.teacherComment||data.headTeacherComment||data.principalComment||teacherName||principalName||assets.teacherSignature||assets.principalSignature);
+  const hasCommentText=Boolean(mainComment || secondaryComments.length);
+  const commentsBlock=sectionEnabled('comments')&&hasCommentData ? <View style={styles.section} wrap={false}>
+    {hasCommentText ? (secondary || design.id==='modern-banner' || design.id==='nursery-ratings' || design.id==='nigerian-dense') && secondaryComments.length>1
+      ? <View style={styles.commentRow}>{secondaryComments.slice(0,2).map(item=><View key={item[0]} style={{flexGrow:1,flexBasis:0}}>{titleBar(item[0])}<View style={styles.commentBox}><Text style={styles.commentText}>{item[1]}</Text></View></View>)}</View>
+      : <>{titleBar(mainTitle)}<View style={styles.commentBox}><Text style={styles.commentText}>{textValue(mainComment)}</Text></View></> : null}
+    <View style={styles.signatureRow}>
+      <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Name</Text><Text style={styles.signatureValue}>{teacherName || principalName || DASH}</Text></View>
+      <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Signature</Text>{assets.teacherSignature || assets.principalSignature ? <Image src={assets.teacherSignature || assets.principalSignature} style={{width:90,height:15,objectFit:'contain'}}/> : <View style={{height:10,borderBottomWidth:0.7,borderColor:theme.ink,width:95}}/>}</View>
+      <View style={[styles.signatureCell,{borderRightWidth:0}]}><Text style={styles.signatureLabel}>Date</Text><Text style={styles.signatureValue}>{textValue(data.dateIssued)}</Text></View>
+    </View>
+    {template.features?.showStamp ? <View style={[styles.signatureCell,{width:60,borderRightWidth:0,alignItems:'center'}]}>{assets.stamp?<Image src={assets.stamp} style={{width:44,height:44,objectFit:'contain'}}/>:<View style={{width:42,height:42,borderWidth:1,borderStyle:'dashed',borderColor:theme.muted,borderRadius:21,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:6,color:theme.muted}}>STAMP</Text></View>}</View>:null}
+  </View> : null;
+  const gradeKeyBlock=sectionEnabled('grade-key')&&gradeRows.length ? <View style={styles.summaryTable}>{titleBar('KEY TO GRADES')}{design.id==='modern-banner'
+    ? <View style={{flexDirection:'row',flexWrap:'wrap',padding:3,backgroundColor:theme.stripe}}>{gradeRows.map((row,index)=><Text key={'grade'+index} style={{fontSize:6.5,color:theme.ink,marginRight:5}}>{row[0]} · {row[1]}</Text>)}</View>
+    : design.id==='nigerian-dense'
+      ? <View style={{flexDirection:'row',flexWrap:'wrap',borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border}}>{gradeRows.map((row,index)=><View key={'grade'+index} style={{width:'33.333%',padding:3,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,alignItems:'center'}}><Text style={{fontSize:6.5,color:theme.muted}}>{row[0]}</Text><Text style={{fontSize:8,fontWeight:'bold',color:theme.accent}}>{row[1]}</Text></View>)}</View>
+      : <View style={styles.table}>{gradeRows.map((row,index)=><View key={'grade'+index} style={[styles.keyRow,{height:Math.max(10,78/gradeRows.length),minHeight:Math.max(10,78/gradeRows.length)}]}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{row[1]}</Text></View></View>)}</View>}</View> : null;
+  const summaryParts=[
+    {rank:sectionRank(['summary'],3),key:'summary',node:sectionEnabled('summary')?pairTable('SUBJECT PERFORMANCE SUMMARY',performanceRows):null},
+    {rank:sectionRank(['attendance'],4),key:'attendance',node:sectionEnabled('attendance')&&attendanceRows.length?pairTable('ATTENDANCE SUMMARY',attendanceRows):null},
+    {rank:sectionRank(['grade-key'],5),key:'grade-key',node:gradeKeyBlock},
+  ].filter(item=>item.node).sort((a,b)=>a.rank-b.rank);
+  const orderedPrimaryBlocks=[
+    {rank:sectionRank(['header'],0),key:'header',node:<>{sectionEnabled('header') ? <><View style={styles.header}>
       <View style={styles.logoSlot}>{logo && showLogo ? <Image src={logo} style={styles.logo}/> : null}</View>
       <View style={styles.headerText}>
         <Text style={styles.schoolName}>{String(school.name || '').toUpperCase()}</Text>
@@ -220,51 +354,53 @@ function ReportCard({template,data,logo,components}) {
         {school.address ? <Text style={styles.headerLine}>{school.address}</Text> : null}
         {(school.phone || school.email) ? <Text style={styles.headerLine}>{[school.phone ? 'Tel: '+school.phone : '',school.email ? 'Email: '+school.email : ''].filter(Boolean).join(' | ')}</Text> : null}
       </View>
-      <View style={styles.rightSlot}/>
+      <View style={styles.rightSlot}>{showPhoto ? <Image src={assets.photo} style={styles.photo}/> : showPhotoPlaceholder ? <View style={styles.photoPlaceholder}><Text style={{fontSize:7,color:theme.muted}}>Photo</Text></View> : null}</View>
     </View>
     <View style={styles.reportBar}>
-      <Text style={styles.reportTitle}>STUDENT ACADEMIC REPORT CARD</Text>
+      <Text style={styles.reportTitle}>{design.id==='nigerian-dense'?'PRIMARY / SECONDARY SCHOOL REPORT SHEET':'STUDENT ACADEMIC REPORT CARD'}</Text>
       <Text style={styles.reportSub}>{data.term} | {data.session} Session</Text>
-    </View>
-    <View style={styles.section}>
-      <View style={styles.grid}>{fieldRows.map((row,index)=><View key={row[0]} style={styles.infoCell}><Text style={styles.smallLabel}>{row[0]}:</Text><Text style={styles.infoValue}>{textValue(row[1])}</Text></View>)}</View>
-    </View>
-    <View style={styles.section}>
-      {titleBar('SUBJECT RESULTS')}
+    </View></> : null}</>},
+    {rank:sectionRank(['student-info'],1)+0.1,key:'modern-stats',node:<>{design.id==='modern-banner' && sectionEnabled('student-info') && modernStatItems.length ? <View style={{flexDirection:'row',justifyContent:'space-between',backgroundColor:'#EEF5F2',borderRadius:6,padding:6,marginTop:5}}>
+      {modernStatItems.map(([label,value])=><View key={label} style={{flexGrow:1,alignItems:'center'}}><Text style={{fontSize:7,color:theme.muted}}>{label}</Text><Text style={{fontSize:10,fontWeight:'bold',color:theme.accent}}>{textValue(value)}</Text></View>)}
+    </View> : null}</>},
+    {rank:sectionRank(['student-info'],1),key:'student-info',node:<>{sectionEnabled('student-info') ? <View style={styles.section}>
+      <View style={styles.grid}>{infoRowGroups.map((rows,rowIndex)=><View key={'info-row-'+rowIndex} style={styles.infoRow}>{rows.map((row,cellIndex)=>{const width=longStudentName?(rowIndex===0?(cellIndex===0?'50%':'25%'):(rows.length===3?'33.333%':'50%')):'25%';return <View key={row[0]} style={[styles.infoCell,{width}]}><Text style={[styles.smallLabel,{color:theme.ink}]}>{row[0]}: {textValue(row[1])}</Text></View>;})}</View>)}</View></View> : null}</>},
+    {rank:sectionRank(['results'],2),key:'results',node:<><View style={styles.section}>
+      {titleBar(design.id==='nursery-ratings'?'LEARNING AREAS':'SUBJECT RESULTS')}
       <View style={styles.table}>
         <View fixed style={styles.tableHead}>
-          {layout.tableColumns.map(column=><View key={column.id} style={[styles.th,{width:column.width}]}><Text style={styles.thText}>{({no:'No.',subject:'Subject',ca1:'CA1',ca2:'CA2',ca3:'CA3',exam:'Exam',total:'Total',grade:'Grade',remark:'Remark'})[column.id]}</Text></View>)}
+          {tableColumns.map(column=><View key={column.id} style={[styles.th,{width:column.width}]}><Text style={styles.thText}>{({no:'No.',subject:design.id==='nursery-ratings'?'Learning area':'Subject',ca1:'CA1',ca2:'CA2',ca3:'CA3',exam:'Exam',total:'Total',grade:'Grade',remark:'Remark',classAverage:'Class Avg.',subjectPosition:'Position',teacherInitials:'Teacher',highest:'Highest',lowest:'Lowest'})[column.id]}</Text></View>)}
         </View>
-        {subjects.map((subject,index)=><View key={subject.id || subject.subject || index} wrap={false} style={[styles.tr,{height:layout.rowHeight,backgroundColor:index%2===0?'#f8fafc':'#ffffff'}]}>
-          {layout.tableColumns.map(column=>{
-            const value=column.id==='no'?index+1:subject[column.id];
-            const isLeft=column.id==='subject'||column.id==='remark';
-            return <View key={column.id} style={[styles.td,{width:column.width,height:layout.rowHeight},isLeft?styles.leftCell:null]}><Text style={[styles.tdText,isLeft?styles.leftText:null,column.id==='remark'?{fontWeight:'bold'}:null]}>{textValue(value)}</Text></View>;
+        {subjects.map((subject,index)=><View key={subject.id || subject.subject || index} wrap={false} style={[styles.tr,{height:layout.rowHeight,backgroundColor:index%2===0?theme.stripe:'#ffffff'}]}>
+          {tableColumns.map(column=>{
+            const value=column.id==='no'?index+1:column.id==='subject'?(subject.subject || subject.subjectName || subject.learningArea || subject.name):subject[column.id];
+            const isLeft=column.id==='subject';
+            const cellStyle=[styles.td,{width:column.width,height:layout.rowHeight},...(isLeft?[styles.leftCell]:[])];
+            const textStyle=[styles.tdText,...(isLeft?[styles.leftText]:[]),...(column.id==='remark'?[{fontWeight:'bold'}]:[])];
+            return <View key={column.id} style={cellStyle}><Text wrap={column.id!=='grade'&&column.id!=='remark'} style={textStyle}>{textValue(value)}</Text></View>;
           })}
         </View>)}
       </View>
       {summary.subjectsWithResults < summary.subjectsOffered ? <Text style={{fontSize:7.5,color:theme.muted,marginTop:2}}>Some results are incomplete. Overall results are pending.</Text> : null}
+    </View></>},
+    {rank:sectionRank(['summary','attendance','grade-key'],3),key:'summary-group',node:<>{design.id==='nursery-ratings' ? (sectionEnabled('grade-key')&&gradeRows.length ? <View style={{flexDirection:'row',flexWrap:'wrap',marginTop:5,padding:5,backgroundColor:theme.stripe,borderRadius:5}}>{gradeRows.map((row,index)=><Text key={'nursery-grade-'+index} style={{fontSize:7,color:theme.ink,marginRight:8}}>{row[0]} · {row[1]}</Text>)}</View>:null) : summaryParts.length ? <View style={[styles.section,styles.summaryRow]} wrap={false}>
+      {summaryParts.map(item=><React.Fragment key={item.key}>{item.node}</React.Fragment>)}
+    </View> : null}</>},
+    {rank:sectionRank(['school-summary','affective-assessment','psychomotor-assessment'],4),key:'school-domains',node:!layout.continuationRequired ? <>{schoolDomainBlock}</> : null},
+    {rank:sectionRank(['comments'],5),key:'comments',node:!layout.continuationRequired ? <>{commentsBlock}</> : null},
+    {rank:sectionRank(['footer'],6),key:'footer',node:<>{sectionEnabled('footer') ? <View fixed style={styles.footer}><View style={styles.footerRule}/><Text style={styles.footerText}>Together for a Brighter Future</Text></View> : null}</>},
+  ].sort((a,b)=>a.rank-b.rank);
+  return <><Page size="A4" style={styles.page} wrap>
+    {template.features?.showWatermark && design.pageDecor?.watermark && logo ? <Image fixed src={logo} style={{position:'absolute',top:245,left:205,width:150,height:150,opacity:0.06,objectFit:'contain'}}/> : null}
+    {orderedPrimaryBlocks.map(block=><React.Fragment key={block.key}>{block.node}</React.Fragment>)}
+  </Page>
+  {layout.continuationRequired ? <Page size="A4" style={styles.page} wrap>
+    <View style={{height:38,justifyContent:'center',borderBottomWidth:0.7,borderColor:theme.border,marginBottom:8}}>
+      <Text style={{fontSize:8,fontWeight:'bold',color:theme.accent}}>{String(school.name||'').toUpperCase()} · REPORT CARD CONTINUED</Text>
+      <Text style={{fontSize:7,color:theme.muted}}>{student.name || ''} · {data.term || ''} {data.session || ''}</Text>
     </View>
-    <View style={[styles.section,styles.summaryRow]}>
-      {pairTable('SUBJECT PERFORMANCE SUMMARY',performanceRows)}
-      {pairTable('ATTENDANCE SUMMARY',attendanceRows)}
-      <View style={styles.summaryTable}>{titleBar('KEY TO GRADES')}<View style={styles.table}>{gradeRows.map((row,index)=><View key={'grade'+index} style={styles.keyRow}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{row[1]}</Text></View></View>)}</View></View>
-    </View>
-    <View style={[styles.section,styles.schoolDomainRow]}>
-      <View style={[styles.schoolTable,{width:schoolWidth}]}>{titleBar('SCHOOL SUMMARY')}{schoolRows.map((row,index)=><View key={'school'+index} style={[styles.keyRow,{minHeight:15}]}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{row[0].toLowerCase().includes('fees')?money(row[1]):textValue(row[1])}</Text></View></View>)}</View>
-      {layout.affective ? domain('AFFECTIVE',affectiveTraits,affectiveValues,domainWidth) : null}
-      {layout.psychomotor ? domain('PSYCHOMOTOR',psychomotorTraits,psychomotorValues,domainWidth) : null}
-    </View>
-    <View style={styles.section} wrap={false}>
-      {secondary && secondaryComments.length>1
-        ? <View style={styles.commentRow}>{secondaryComments.map(item=><View key={item[0]} style={{flexGrow:1,flexBasis:0}}>{titleBar(item[0])}<View style={styles.commentBox}><Text style={{fontSize:8,lineHeight:10}}>{item[1]}</Text></View></View>)}</View>
-        : <>{titleBar(mainTitle)}<View style={styles.commentBox}><Text style={{fontSize:8,lineHeight:10}}>{textValue(mainComment)}</Text></View></>}
-      <View style={styles.signatureRow}>
-        <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Name</Text><Text style={styles.signatureValue}>{teacherName || principalName || DASH}</Text></View>
-        <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Signature</Text>{data.signatures?.teacherImage || data.signatures?.principalImage ? <Image src={data.signatures.teacherImage || data.signatures.principalImage} style={{width:90,height:15,objectFit:'contain'}}/> : <Text style={styles.signatureValue}>{DASH}</Text>}</View>
-        <View style={[styles.signatureCell,{borderRightWidth:0}]}><Text style={styles.signatureLabel}>Date</Text><Text style={styles.signatureValue}>{textValue(data.dateIssued)}</Text></View>
-      </View>
-    </View>
+    {schoolDomainBlock}{commentsBlock}
     <View fixed style={styles.footer}><View style={styles.footerRule}/><Text style={styles.footerText}>Together for a Brighter Future</Text></View>
-  </Page>;
+  </Page> : null}
+  </>;
 }

@@ -1,0 +1,113 @@
+import { mkdir, writeFile, stat } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
+import { createServer } from 'vite';
+
+const vite=await createServer({server:{middlewareMode:true},appType:'custom'});
+const {generatePdfBlob}=await vite.ssrLoadModule('/src/utils/reportPdfGenerator.jsx');
+const {createClassicTemplate}=await vite.ssrLoadModule('/src/utils/reportTemplateSchema.js');
+const {REPORT_DESIGNS}=await vite.ssrLoadModule('/src/report-designs/registry.js');
+const {createReportDesignFixtures}=await vite.ssrLoadModule('/src/report-designs/fixtures.js');
+
+const outputDir=join(process.cwd(),'artifacts','report-card-pdf-fixtures');
+await mkdir(outputDir,{recursive:true});
+const fixtures=createReportDesignFixtures();
+const standardCases=[
+  ['10-subjects',fixtures.tenSubjects],
+  ['14-subjects-3-incomplete',fixtures.fourteenWithThreeEmpty],
+  ['15-subjects',fixtures.fifteenSubjects],
+  ['15-subjects-with-domains',fixtures.fifteenWithDomains],
+  ['long-student-name',fixtures.longName],
+  ['missing-images',fixtures.missingImages],
+  ['incomplete-results',fixtures.incompleteResults],
+];
+const results=[];
+
+for(const design of REPORT_DESIGNS){
+  const cases=design.id==='nursery-ratings'
+    ? [['nursery-learning-areas',fixtures.nursery],
+       ['nursery-long-name',{...fixtures.nursery,student:{...fixtures.nursery.student,name:fixtures.longName.student.name}}],
+       ['nursery-missing-images',{...fixtures.nursery,school:{...fixtures.nursery.school,logo:null},student:{...fixtures.nursery.student,photoUrl:null}}]]
+    : standardCases;
+  for(const [caseName,data] of cases){
+    const template=createClassicTemplate();
+    template.name=design.name+' · '+caseName;
+    template.designId=design.id;
+    template.theme={...design.theme};
+    template.page={...template.page,fontFamily:design.fontFamily,margin:26};
+    template.sections=design.defaultSections.map(id=>template.sections.find(section=>section.id===id)).filter(Boolean);
+    const table=template.sections.find(section=>section.type==='table');
+    if(table&&design.id==='nigerian-dense'){
+      table.columns=['no','subject','ca1','ca2','exam','total','grade','subjectPosition','remark']
+        .map(id=>({id,required:['subject','total','grade'].includes(id)}));
+    }
+    if(table&&design.id==='nursery-ratings'){
+      table.columns=['subject','total','grade','remark'].map(id=>({id,required:['subject','total','grade'].includes(id)}));
+    }
+    const filename=design.id+'-'+caseName;
+    const pdfPath=join(outputDir,filename+'.pdf');
+    const started=performance.now();
+    const blob=await generatePdfBlob(template,[data]);
+    const generationMs=Math.round(performance.now()-started);
+    const bytes=new Uint8Array(await blob.arrayBuffer());
+    await writeFile(pdfPath,bytes);
+    const info=execFileSync('pdfinfo',[pdfPath],{encoding:'utf8'});
+    const pages=Number(info.match(/^Pages:\s+(\d+)/m)?.[1]||0);
+    const extractedText=execFileSync('pdftotext',[pdfPath,'-'],{encoding:'utf8'});
+    const normalizedText=extractedText.replace(/\s+/g,' ').trim().toLowerCase();
+    const containsText=value=>normalizedText.includes(String(value||'').replace(/\s+/g,' ').trim().toLowerCase());
+    const expectedSchoolName=data.school?.name;
+    const expectedStudentName=data.student?.name;
+    const expectedComment=['modern-banner','nursery-ratings','nigerian-dense'].includes(design.id)?(data.teacherComment||data.principalComment||data.headTeacherComment):(data.headTeacherComment||data.teacherComment||data.principalComment);
+    const firstExpectedSubject=design.id==='nursery-ratings'?data.learningAreas?.[0]?.learningArea:data.subjects?.[0]?.subject;
+    if(expectedSchoolName&&!containsText(expectedSchoolName))throw new Error('School name missing from PDF text: '+filename);
+    if(expectedStudentName&&!String(expectedStudentName).split(/\s+/).every(part=>containsText(part)))throw new Error('Student name missing from PDF text: '+filename);
+    if(expectedComment&&!containsText(expectedComment))throw new Error('Comment text missing from PDF text: '+filename);
+    if(firstExpectedSubject&&!containsText(firstExpectedSubject))throw new Error('First subject or learning area missing from PDF text: '+filename);
+    if(design.id==='nigerian-dense'&&caseName==='10-subjects'){
+      const pageOne=execFileSync('pdftotext',['-f','1','-l','1',pdfPath,'-'],{encoding:'utf8'}).toUpperCase();
+      const pageTwo=execFileSync('pdftotext',['-f','2','-l','2',pdfPath,'-'],{encoding:'utf8'}).toUpperCase();
+      if(pageOne.includes('AFFECTIVE DOMAIN')||pageOne.includes('CLASS TEACHER'))throw new Error('Dense bottom panels split across pages: '+filename);
+      if(!pageTwo.includes('AFFECTIVE DOMAIN')||!pageTwo.includes('CLASS TEACHER'))throw new Error('Dense continuation page is missing domains or comments: '+filename);
+    }
+    const sizeBytes=(await stat(pdfPath)).size;
+    if(!pages||!sizeBytes)throw new Error('The renderer produced an empty PDF for '+filename);
+    const imagePrefix=join(outputDir,filename);
+    execFileSync('pdftoppm',['-f','1','-l',String(Math.min(pages,2)),'-png','-r','110',pdfPath,imagePrefix]);
+    await stat(imagePrefix+'-1.png');
+    results.push({design:design.id,fixture:caseName,pages,sizeBytes,generationMs,pdf:filename+'.pdf',screenshots:[filename+'-1.png',...(pages>1?[filename+'-2.png']:[])]});
+    console.log(design.id+'/'+caseName+': '+pages+' page(s), '+sizeBytes+' bytes, '+generationMs+' ms');
+  }
+
+  const classBase=design.id==='nursery-ratings'?fixtures.nursery:fixtures.tenSubjects;
+  const classRecords=Array.from({length:42},(_,index)=>({
+    ...classBase,
+    student:{...classBase.student,name:'Fixture Student '+String(index+1).padStart(2,'0'),admissionNo:'FIX-'+String(index+1).padStart(3,'0')},
+  }));
+  const classTemplate=createClassicTemplate();
+  classTemplate.name=design.name+' · 42-student class';
+  classTemplate.designId=design.id;
+  classTemplate.theme={...design.theme};
+  classTemplate.page={...classTemplate.page,fontFamily:design.fontFamily,margin:26};
+  classTemplate.sections=design.defaultSections.map(id=>classTemplate.sections.find(section=>section.id===id)).filter(Boolean);
+  const classTable=classTemplate.sections.find(section=>section.type==='table');
+  if(classTable&&design.id==='nigerian-dense')classTable.columns=['no','subject','ca1','ca2','exam','total','grade','subjectPosition','remark'].map(id=>({id,required:['subject','total','grade'].includes(id)}));
+  if(classTable&&design.id==='nursery-ratings')classTable.columns=['subject','total','grade','remark'].map(id=>({id,required:['subject','total','grade'].includes(id)}));
+  const classFilename=design.id+'-42-students';
+  const classPdfPath=join(outputDir,classFilename+'.pdf');
+  const classStarted=performance.now();
+  const classBlob=await generatePdfBlob(classTemplate,classRecords);
+  const classGenerationMs=Math.round(performance.now()-classStarted);
+  await writeFile(classPdfPath,new Uint8Array(await classBlob.arrayBuffer()));
+  const classInfo=execFileSync('pdfinfo',[classPdfPath],{encoding:'utf8'});
+  const classPages=Number(classInfo.match(/^Pages:\s+(\d+)/m)?.[1]||0);
+  const classSizeBytes=(await stat(classPdfPath)).size;
+  if(classPages<42||!classSizeBytes)throw new Error('42-student PDF is incomplete for '+design.id);
+  const classImagePrefix=join(outputDir,classFilename);
+  execFileSync('pdftoppm',['-f','1','-l','1','-png','-r','90',classPdfPath,classImagePrefix]);
+  results.push({design:design.id,fixture:'42-students',students:42,pages:classPages,sizeBytes:classSizeBytes,generationMs:classGenerationMs,pdf:classFilename+'.pdf',screenshots:[classFilename+'-1.png']});
+  console.log(design.id+'/42-students: '+classPages+' page(s), '+classSizeBytes+' bytes, '+classGenerationMs+' ms');
+}
+await writeFile(join(outputDir,'summary.json'),JSON.stringify({generatedAt:new Date().toISOString(),count:results.length,results},null,2));
+console.log('Rendered '+results.length+' report-card PDF fixtures to '+outputDir);
+await vite.close();

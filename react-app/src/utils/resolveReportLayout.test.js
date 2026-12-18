@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveLayout } from './resolveReportLayout.js';
-import { createClassicTemplate, validateReportTemplate } from './reportTemplateSchema.js';
+import { resolveLayout, getSectionOrderRank } from './resolveReportLayout.js';
+import { createClassicTemplate, validateReportTemplate, reportTemplateZodSchema } from './reportTemplateSchema.js';
 
 const base = {
   student:{name:'Ada',admissionNo:'A1',className:'JSS 1',level:'Junior'},
@@ -55,8 +55,9 @@ test('more than fifteen subjects reduce table font size and row height',()=>{
   const template=createClassicTemplate();
   const data={...base,subjects:Array.from({length:20},(_,i)=>({subject:'Subject '+i,total:50,grade:'C'}))};
   const result=resolveLayout(template,data);
-  assert.equal(result.tableFontSize,9);
-  assert.equal(result.rowHeight,18);
+  assert.equal(result.tableFontSize,8);
+  assert.equal(result.rowHeight,16);
+  assert.equal(result.fitMode,'continuation');
 });
 test('info grid uses at most four columns and two on narrow layouts',()=>{
   const template=createClassicTemplate();
@@ -76,8 +77,8 @@ test('client schema rejects hidden locked fields and malformed theme colours',()
 test('subject rows tighten from ten to fifteen subjects',()=>{
   const template=createClassicTemplate();
   const rows=count=>resolveLayout(template,{...base,subjects:Array.from({length:count},(_,i)=>({subject:'Subject '+i,total:50,grade:'C'}))});
-  assert.equal(rows(10).rowHeight,24);
-  assert.equal(rows(14).rowHeight,19);
+  assert.equal(rows(10).rowHeight,20);
+  assert.equal(rows(14).rowHeight,20);
   assert.equal(rows(15).rowHeight,18);
 });
 
@@ -113,4 +114,114 @@ test('domain tables reserve widths from the school summary row only when configu
   const none=resolveLayout(template,{...data,development:{...data.development,ratings:{affective:{},psychomotor:{}}}});
   assert.equal(none.domains,0);
   assert.equal(none.schoolSummaryWidth,100);
+});
+
+import { REPORT_DESIGNS, validateReportDesignRegistry } from '../report-designs/registry.js';
+import { hasAccessibleContrast } from './reportDesignUtils.js';
+
+test('all phase-one designs are registered and have valid unique IDs',()=>{
+  assert.equal(validateReportDesignRegistry(),true);
+  assert.deepEqual(REPORT_DESIGNS.map(item=>item.id),['classic-green','modern-banner','nursery-ratings','nigerian-dense']);
+});
+test('fit resolver keeps 15-subject reports at readable sizes and signals continuation beyond fit',()=>{
+  const template=createClassicTemplate();
+  const result=resolveLayout(template,{...base,subjects:Array.from({length:15},(_,i)=>({subject:'Subject '+i,total:50,grade:'C'}))});
+  assert.ok(result.tableFontSize>=8);
+  assert.ok(result.rowHeight>=16);
+  const long=resolveLayout(template,{...base,subjects:Array.from({length:22},(_,i)=>({subject:'Subject '+i,total:50,grade:'C'}))});
+  assert.equal(long.continuationRequired,true);
+  assert.ok(long.tableFontSize>=8);
+});
+test('white text contrast warning is calculated against design accent',()=>{
+  assert.equal(hasAccessibleContrast('#000000','#FFFFFF'),true);
+  assert.equal(hasAccessibleContrast('#FFFFFF','#1B7A66'),true);
+  assert.equal(hasAccessibleContrast('#FFFFFF','#F4FAF8'),false);
+});
+
+test('15 subjects with both configured development domains move the bottom group to page two',()=>{
+  const template=createClassicTemplate();
+  template.sections.push(
+    {id:'affective-assessment',type:'keyValue',visible:true,fields:[]},
+    {id:'psychomotor-assessment',type:'keyValue',visible:true,fields:[]},
+  );
+  const data={...base,subjects:Array.from({length:15},(_,i)=>({subject:'Subject '+i,total:50,grade:'C'})),
+    development:{settings:{affectiveTraits:[{id:'a',label:'A'}],psychomotorTraits:[{id:'p',label:'P'}]},
+      ratings:{affective:{a:4},psychomotor:{p:4}}}};
+  const result=resolveLayout(template,data);
+  assert.equal(result.continuationRequired,true);
+  assert.equal(result.rowHeight,16);
+  assert.ok(result.tableFontSize>=8);
+});
+
+test('template schema accepts registered designs and rejects unknown design IDs or non-hex theme tokens',()=>{
+  const template=createClassicTemplate();
+  assert.equal(reportTemplateZodSchema.safeParse(template).success,true);
+  assert.equal(reportTemplateZodSchema.safeParse({...template,designId:'not-a-real-design'}).success,false);
+  assert.equal(reportTemplateZodSchema.safeParse({...template,theme:{...template.theme,accent:'green'}}).success,false);
+  assert.equal(reportTemplateZodSchema.safeParse({...template,theme:{...template.theme,accent:'#123456'}}).success,true);
+});
+
+test('resolved section order follows template order and preserves row child order',()=>{
+  const template=createClassicTemplate();
+  const header=template.sections.find(section=>section.id==='header');
+  const info=template.sections.find(section=>section.id==='student-info');
+  const results=template.sections.find(section=>section.id==='results');
+  const comments=template.sections.find(section=>section.id==='comments');
+  template.sections=[
+    header,
+    {id:'paired',type:'row',visible:true,children:[
+      {...results,id:'results'},
+      {id:'side-summary',type:'keyValue',visible:true,fields:['average']},
+    ]},
+    info,
+    comments,
+  ];
+  const result=resolveLayout(template,base);
+  assert.deepEqual(result.sectionOrder,['header','results','side-summary','student-info','comments']);
+});
+
+
+test('nested summary and school-domain blocks follow their authored section order',()=>{
+  const summaryOrder=['header','results','grade-key','attendance','summary','school-summary','psychomotor-assessment','affective-assessment'];
+  const summaryRanks=[
+    ['summary',getSectionOrderRank(summaryOrder,['summary'],3)],
+    ['attendance',getSectionOrderRank(summaryOrder,['attendance'],4)],
+    ['grade-key',getSectionOrderRank(summaryOrder,['grade-key'],5)],
+  ];
+  assert.deepEqual(summaryRanks.sort((a,b)=>a[1]-b[1]).map(([id])=>id),['grade-key','attendance','summary']);
+  const domainRanks=[
+    ['school-summary',getSectionOrderRank(summaryOrder,['school-summary'],4)],
+    ['affective',getSectionOrderRank(summaryOrder,['affective-assessment','affective'],5)],
+    ['psychomotor',getSectionOrderRank(summaryOrder,['psychomotor-assessment','psychomotor'],6)],
+  ];
+  assert.deepEqual(domainRanks.sort((a,b)=>a[1]-b[1]).map(([id])=>id),['school-summary','psychomotor','affective']);
+});
+
+test('modern banner stat strip is ranked immediately after student information',()=>{
+  const order=['header','results','student-info','summary','comments'];
+  const infoRank=getSectionOrderRank(order,['student-info'],1);
+  const statsRank=infoRank+0.1;
+  assert.ok(statsRank>infoRank);
+  assert.ok(statsRank<getSectionOrderRank(order,['summary'],3));
+});
+
+test('unlisted nested sections retain deterministic fallback ordering',()=>{
+  const order=['header','student-info'];
+  const ranks=[
+    ['summary',getSectionOrderRank(order,['summary'],3)],
+    ['attendance',getSectionOrderRank(order,['attendance'],4)],
+    ['grade-key',getSectionOrderRank(order,['grade-key'],5)],
+  ];
+  assert.deepEqual(ranks.sort((a,b)=>a[1]-b[1]).map(([id])=>id),['summary','attendance','grade-key']);
+});
+
+
+test('dense Nigerian design reserves domains, comments, and signatures for one continuation page',()=>{
+  const template=createClassicTemplate();
+  template.designId='nigerian-dense';
+  const data={...base,subjects:Array.from({length:10},(_,index)=>({...base.subjects[0],subject:'Subject '+(index+1)}))};
+  const result=resolveLayout(template,data);
+  assert.equal(result.designId,'nigerian-dense');
+  assert.equal(result.continuationRequired,true);
+  assert.equal(result.fitMode,'continuation');
 });

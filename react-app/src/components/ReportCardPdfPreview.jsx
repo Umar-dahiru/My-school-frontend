@@ -35,6 +35,7 @@ export default function ReportCardPdfPreview({
   students = [],
   studentCount = 0,
   draftTemplate = null,
+  sampleData = null,
   onClose,
 }) {
   const [blob, setBlob] = useState(null);
@@ -99,11 +100,19 @@ export default function ReportCardPdfPreview({
   }, [cancelRenderTasks]);
 
   const fetchReportBlob = useCallback(async (scope, targetStudentId, signal, onProgress) => {
-    const params = { year, term, offset: 0, limit: 50 };
+    if(sampleData) {
+      const { generatePdfBlob } = await import('../utils/reportPdfGenerator.jsx');
+      return generatePdfBlob(draftTemplate,[sampleData],{signal,onProgress:(done,total)=>onProgress?.(done,total)});
+    }
+    const templates=await get('/report-templates');
+    const available=templates.data || [];
+    const shouldVerify=Boolean(draftTemplate?.features?.showQR || available.some(item=>item.json?.features?.showQR && (item.id===selectedTemplate || item.isDefault)));
+    const verifyParams=shouldVerify?{verify:'1'}:{};
+    const params = { year, term, offset: 0, limit: 50, ...verifyParams };
     let result;
     let records = [];
     if (scope === 'student') {
-      result = await get('/reports/student/' + encodeURIComponent(targetStudentId) + '/data', { year, term, classId });
+      result = await get('/reports/student/' + encodeURIComponent(targetStudentId) + '/data', { year, term, classId, ...verifyParams });
       records = result.students || [];
     } else {
       result = await get('/reports/class/' + encodeURIComponent(classId) + '/data', params);
@@ -111,7 +120,7 @@ export default function ReportCardPdfPreview({
       let offset = records.length;
       while (result.meta?.hasMore) {
         if (signal?.aborted) throw new DOMException('PDF generation cancelled.', 'AbortError');
-        result = await get('/reports/class/' + encodeURIComponent(classId) + '/data', { year, term, offset, limit: 50 });
+        result = await get('/reports/class/' + encodeURIComponent(classId) + '/data', { year, term, offset, limit: 50, ...verifyParams });
         records.push(...(result.students || []));
         offset = records.length;
       }
@@ -141,8 +150,6 @@ export default function ReportCardPdfPreview({
         development: saved ? { settings: levelSettings, ratings: saved.ratings || {}, teacherComment: saved.teacherComment || '' } : record.development,
       };
     });
-    const templates = await get('/report-templates');
-    const available = templates.data || [];
     setTemplateOptions(available);
     const level = result.meta?.class?.level;
     const selected = draftTemplate
@@ -159,10 +166,10 @@ export default function ReportCardPdfPreview({
       onProgress: (done, total) => onProgress?.(done, total),
     });
     return blob;
-  }, [classId, year, term, selectedTemplate, draftTemplate]);
+  }, [classId, year, term, selectedTemplate, draftTemplate, sampleData]);
 
   const loadPdf = useCallback(async (scope = studentId ? 'student' : 'class') => {
-    if (!classId || !year || !term || (scope === 'student' && !studentId)) return;
+    if ((!classId && !sampleData) || !year || !term || (scope === 'student' && !studentId && !sampleData)) return;
     const requestId = ++requestRef.current;
     generationControllerRef.current?.abort();
     const controller = new AbortController();
@@ -201,7 +208,7 @@ export default function ReportCardPdfPreview({
     } finally {
       if (requestId === requestRef.current) setLoading(false);
     }
-  }, [classId, studentId, year, term, selectedTemplate, releasePdf, fetchReportBlob, studentCount, students.length]);
+  }, [classId, studentId, year, term, selectedTemplate, releasePdf, fetchReportBlob, studentCount, students.length, sampleData]);
 
   useEffect(() => {
     loadPdf(studentId ? 'student' : 'class');
