@@ -42,6 +42,7 @@ import ParentChat from './pages/parent/ParentChat.jsx';
 import ParentForgotPassword from './pages/parent/ParentForgotPassword.jsx';
 import ParentPasswordReset from './pages/parent/ParentPasswordReset.jsx';
 import ParentLinkRequestsPage from './pages/ParentLinkRequestsPage.jsx';
+import ReportVerificationPage from './pages/ReportVerificationPage.jsx';
 
 export default function App() {
   return (
@@ -62,6 +63,7 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/forgot-password" element={<ForgotSchoolPassword />} />
       <Route path="/reset-password" element={<SchoolPasswordReset />} />
+      <Route path="/verify/:token" element={<ReportVerificationPage />} />
       <Route path="/register-school" element={<SchoolRegistrationPage />} />
       <Route element={<SchoolWorkspaceLayout />}>
         <Route path="/dashboard" element={<AdminDashboard />} />
