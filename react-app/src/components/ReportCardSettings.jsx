@@ -2,29 +2,6 @@ import { useEffect, useState } from 'react';
 import { get, put } from '../../../js/api.js';
 import ToggleSwitch from './ToggleSwitch.jsx';
 
-const SECTIONS = [
-  ['header', 'School header'], ['studentInfo', 'Student information'],
-  ['subjectResults', 'Subject results'], ['subjectSummary', 'Subject summary'],
-  ['attendanceSummary', 'Attendance summary'], ['gradeKey', 'Key to grades'],
-  ['affectiveAssessment', 'Affective assessment'], ['psychomotorAssessment', 'Psychomotor assessment'],
-  ['developmentComment', 'Development comment'], ['schoolSummary', 'School summary, fees and notice'],
-  ['classTeacherComment', 'Class teacher comment'], ['headTeacherComment', 'Head Teacher comment and signature'],
-  ['principalComment', 'Principal comment'], ['principalSignature', 'Principal signature'],
-];
-const DENSITIES = [
-  ['comfortable', 'Comfortable', 'More breathing room; best when fewer sections are enabled.'],
-  ['compact', 'Compact spacing', 'Reduces section and table spacing while keeping text readable.'],
-  ['condensed', 'Condensed', 'Smallest supported spacing for schools with many enabled sections.'],
-];
-const TEMPLATES = [
-  ['classic', 'Classic', 'Traditional school report with green section headings.'],
-  ['modern', 'Modern', 'Bold blue headings with a clean contemporary layout.'],
-  ['minimal', 'Minimal', 'Simple monochrome design with reduced decoration.'],
-  ['compact', 'Compact', 'Tighter spacing for schools with more report sections.'],
-  ['ledger', 'Ruled Ledger', 'A formal, high-contrast ruled layout designed for photocopying and dense subject tables.'],
-  ['heritage', 'Navy & Gold', 'A formal crest-led design with navy headings and restrained gold accents.'],
-  ['nursery', 'Early Years', 'A softer, friendly layout for nursery and early-primary reports.'],
-];
 const inputClass = 'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm';
 const blankHeader = { title: 'Student Report Card', motto: '', phone: '', email: '', showLogo: true };
 const blankPeriod = { termBegins: '', schoolCloses: '', nextTermBegins: '', notice: '' };
@@ -108,10 +85,6 @@ export default function ReportCardSettings({ year, term }) {
           return [level, {
             amount: fee.amount ?? '', feeNote: fee.note || '',
             principalName: signature.principalName || '',
-            template: layout.template || 'classic', density: layout.density || 'comfortable',
-            sections: Object.fromEntries(SECTIONS.map(([key]) => [key, layout[key] !== false])),
-            staffTitle: layout.staffTitle || 'Class Teacher',
-            customFields: linesToText(layout.customFields, item => `${item.label} | ${item.value || ''}`),
             ratingScale: linesToText(dev.ratingScale, item => `${item.score} | ${item.label}`),
             affectiveTraits: linesToText(dev.affectiveTraits, item => `${item.id} | ${item.label}`),
             psychomotorTraits: linesToText(dev.psychomotorTraits, item => `${item.id} | ${item.label}`),
@@ -160,13 +133,6 @@ export default function ReportCardSettings({ year, term }) {
       const signatureBody = { principalName: form.principalName };
       if (Object.prototype.hasOwnProperty.call(pendingSignatures, level)) signatureBody.signature = pendingSignatures[level];
       await put(`/report-settings/signature/${level}`, signatureBody);
-      completed = 'report-card layout';
-      const customFields = form.customFields.split(/\r?\n/).map((line, index) => {
-        const [label, ...value] = line.split('|');
-        return { id: `${level.toLowerCase()}-${index + 1}`, label: label.trim(), value: value.join('|').trim(), visible: true };
-      }).filter(item => item.label);
-      if (customFields.length > 8) throw new Error('A maximum of eight additional fields is allowed.');
-      await put(`/report-settings/layout/${level}`, { ...form.sections, template: form.template || 'classic', density: form.density || 'comfortable', staffTitle: form.staffTitle, customFields });
       completed = 'development assessment configuration';
       const settings = {
         ratingScale: parseRatingLines(form.ratingScale),
@@ -201,10 +167,6 @@ export default function ReportCardSettings({ year, term }) {
     const dev = development?.[level]?.settings || {};
     setLevelForms(old => ({ ...old, [level]: {
       amount: fee.amount ?? '', feeNote: fee.note || '', principalName: signature.principalName || '',
-      template: layout.template || 'classic', density: layout.density || 'comfortable',
-      sections: Object.fromEntries(SECTIONS.map(([key]) => [key, layout[key] !== false])),
-      staffTitle: layout.staffTitle || 'Class Teacher',
-      customFields: linesToText(layout.customFields, item => `${item.label} | ${item.value || ''}`),
       ratingScale: linesToText(dev.ratingScale, item => `${item.score} | ${item.label}`),
       affectiveTraits: linesToText(dev.affectiveTraits, item => `${item.id} | ${item.label}`),
       psychomotorTraits: linesToText(dev.psychomotorTraits, item => `${item.id} | ${item.label}`),
@@ -218,8 +180,7 @@ export default function ReportCardSettings({ year, term }) {
 
   return <section id="report-card-settings" className="scroll-mt-20 mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
     <details open>
-      <summary className="cursor-pointer font-bold">Report-card settings <span className="ml-2 text-xs font-normal text-slate-500">Header, term details, fees, signatures, layouts and development traits</span></summary>
-      <a href="/report-templates#report-design-gallery" className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-emerald-200 px-3 text-sm font-semibold text-emerald-800">Browse report-card designs</a>
+      <summary className="cursor-pointer font-bold">School report details <span className="ml-2 text-xs font-normal text-slate-500">Header, dates, fees, signatures and assessment criteria</span></summary>
       {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {notice && <p role="status" className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
       <div className="mt-5 border-b border-slate-200 pb-5">
@@ -248,7 +209,7 @@ export default function ReportCardSettings({ year, term }) {
       </div>
       <div className="pt-5">
         <h3 className="font-semibold">Settings by school section</h3>
-        <p className="mt-1 text-xs text-slate-500">Each configured section has its own fees, principal signature, report layout and development assessment criteria.</p>
+        <p className="mt-1 text-xs text-slate-500">Each school section has its own fees, principal signature and development assessment criteria.</p>
         <div className="mt-4 space-y-3">
           {sectionNames.map(level => {
             const form = levelForms[level] || {};
@@ -263,22 +224,6 @@ export default function ReportCardSettings({ year, term }) {
                 <label className="text-sm">Principal name<input className={inputClass} value={form.principalName || ''} onChange={e => updateLevel(level,'principalName',e.target.value)}/></label>
                 <div className="text-sm"><span>Principal signature (PNG)</span><div className="mt-1 flex flex-wrap items-center gap-3">{signature ? <img src={signature} alt={`${level} principal signature`} className="max-h-16 max-w-40 border border-slate-200 object-contain p-1"/> : <span className="text-xs text-slate-500">No signature saved</span>}<label className="cursor-pointer rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">Choose PNG<input className="hidden" type="file" accept="image/png" onChange={async e => { const file = e.target.files?.[0]; if (!file) return; try { const signatureData = await resizePng(file); setPendingSignatures(old => ({ ...old, [level]: signatureData })); } catch (err) { setError(err.message); } e.target.value = ''; }}/></label>{signature && <button type="button" className="text-xs font-semibold text-red-700" onClick={() => setPendingSignatures(old => ({ ...old, [level]: '' }))}>Remove</button>}</div></div>
               </div>
-              <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                <h4 className="text-sm font-semibold">Report sheet template</h4>
-                <p className="mt-1 text-xs text-slate-500">Choose the appearance that best fits this school section. The selection applies to every report card in this section.</p>
-                <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  {TEMPLATES.map(([value, title, description]) => <label key={value} className={`flex cursor-pointer gap-3 rounded-lg border p-3 ${(form.template || 'classic') === value ? 'border-blue-500 bg-blue-50' : 'border-slate-200 bg-white'}`}>
-                    <input type="radio" name={`report-template-${level}`} value={value} checked={(form.template || 'classic') === value} onChange={() => updateLevel(level, 'template', value)} className="mt-1"/>
-                    <span><strong className="block text-sm">{title}</strong><span className="mt-1 block text-xs text-slate-500">{description}</span></span>
-                  </label>)}
-                </div>
-                <label className="mt-4 block text-sm font-semibold">Page density and spacing<select className={inputClass} value={form.density || 'comfortable'} onChange={e => updateLevel(level, 'density', e.target.value)}>{DENSITIES.map(([value,title,description]) => <option key={value} value={value}>{title} — {description}</option>)}</select></label>
-                <p className="mt-2 text-xs text-slate-500">The preview keeps an A4 page ratio on small screens. Print uses the selected spacing; sections that cannot fit legibly continue onto another page rather than being clipped.</p>
-              </div>
-              <h4 className="mt-5 text-sm font-semibold">Report-card section visibility</h4>
-              <div className="mt-2 grid gap-3 sm:grid-cols-2">{SECTIONS.map(([key,label]) => <ToggleSwitch key={key} checked={form.sections?.[key] !== false} onChange={value => updateLevel(level,'sections',{ ...form.sections, [key]: value })} label={label} />)}</div>
-              <label className="mt-4 block text-sm">Staff designation<select className={inputClass} value={form.staffTitle || 'Class Teacher'} onChange={e => updateLevel(level,'staffTitle',e.target.value)}>{['Class Teacher','Form Master','Form Mistress','Head Teacher'].map(value => <option key={value}>{value}</option>)}</select></label>
-              <label className="mt-3 block text-sm">Additional report-card fields <span className="text-xs text-slate-500">(one per line: Label | Value; maximum 8)</span><textarea className={inputClass} rows="4" value={form.customFields || ''} onChange={e => updateLevel(level,'customFields',e.target.value)} placeholder={'Tuition | ₦20,000\nPTA levy | ₦2,000'}/></label>
               <h4 className="mt-5 text-sm font-semibold">Development assessment configuration</h4>
               <p className="mt-1 text-xs text-slate-500">Use one entry per line. Rating format: score | label. Trait format: id | label.</p>
               <label className="mt-3 block text-sm">Rating scale<textarea className={inputClass} rows="4" value={form.ratingScale || ''} onChange={e => updateLevel(level,'ratingScale',e.target.value)} placeholder={'5 | Excellent\n4 | Very Good\n3 | Good\n2 | Fair\n1 | Needs Improvement'}/></label>
