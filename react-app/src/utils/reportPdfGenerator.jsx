@@ -102,7 +102,7 @@ function ReportCard({ template, data, logo, components }) {
     name:data.student?.name, admissionNo:data.student?.admissionNo, gender:data.student?.gender,
     class:data.student?.className, level:data.student?.level, position:data.classPosition,
     promotion:data.promotion, classSize:data.classSize, photo:data.student?.photoUrl,
-    nextTermBegins:data.nextTermBegins, opened:data.attendance?.opened, present:data.attendance?.present,
+    nextTermBegins:data.nextTermBegins, dateIssued:data.dateIssued, opened:data.attendance?.opened, present:data.attendance?.present,
     late:data.attendance?.late, absent:data.attendance?.absent, percent:data.attendance?.percent,
     status:data.attendance?.status, passed:data.summary?.passed, failed:data.summary?.failed,
     subjectsOffered:data.summary?.subjectsOffered, subjectsWithResults:data.summary?.subjectsWithResults,
@@ -116,7 +116,7 @@ function ReportCard({ template, data, logo, components }) {
         {logo ? <Image src={logo} style={{ width:48, height:48, objectFit:'contain', marginBottom:5 }} /> : null}
         <Text style={styles.title}>{data.school?.name || 'School'}</Text>
         <Text style={styles.muted}>{data.school?.address || ''}</Text>
-        <Text style={styles.sectionTitle}>{section.title || 'STUDENT REPORT CARD'} · {data.term || ''} · {data.session || ''}</Text>
+        <Text style={styles.sectionTitle}>{section.title || data.reportTitle || 'STUDENT REPORT CARD'} · {data.term || ''} · {data.session || ''}</Text>
       </View>
     </View>;
     if (section.type === 'infoGrid') return <View style={[styles.section, styles.info]}>
