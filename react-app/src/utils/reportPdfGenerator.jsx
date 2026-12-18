@@ -297,7 +297,7 @@ function ReportCard({template,data,logo,assets={},components}) {
   </View> : null;
   const hasCommentData=Boolean(data.teacherComment||data.headTeacherComment||data.principalComment||teacherName||principalName||assets.teacherSignature||assets.principalSignature);
   const commentsBlock=sectionEnabled('comments')&&hasCommentData ? <View style={styles.section} wrap={false}>
-    {(secondary || design.id==='modern-banner' || design.id==='nursery-ratings') && secondaryComments.length>1
+    {(secondary || design.id==='modern-banner' || design.id==='nursery-ratings' || design.id==='nigerian-dense') && secondaryComments.length>1
       ? <View style={styles.commentRow}>{secondaryComments.slice(0,2).map(item=><View key={item[0]} style={{flexGrow:1,flexBasis:0}}>{titleBar(item[0])}<View style={styles.commentBox}><Text style={{fontSize:8,lineHeight:10}}>{item[1]}</Text></View></View>)}</View>
       : <>{titleBar(mainTitle)}<View style={styles.commentBox}><Text style={{fontSize:8,lineHeight:10}}>{textValue(mainComment)}</Text></View></>}
     <View style={styles.signatureRow}>
