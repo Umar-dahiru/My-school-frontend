@@ -153,11 +153,13 @@ function ReportCard({template,data,logo,assets={},components}) {
   const customFields=Array.isArray(data.customFields) ? data.customFields : [];
   const schoolRows=[
     ['School closes on',closeDate],
-    ['School resumes on',resumeDate],
-    ['Next Term School Fees ('+feeLevel+')',feeConfig.amount ?? data.nextTermFees ?? data.schoolFees],
     ...(feeConfig.note ? [['School Fees Note',feeConfig.note]] : []),
     ['Fees Balance',feeConfig.balance ?? data.feesBalance],
     ...customFields.map(item=>[item.label,item.value]),
+  ].filter(row=>row[1] !== null && row[1] !== undefined && row[1] !== '');
+  const nextTermRows=[
+    ['Next term begins',resumeDate],
+    ['Next term fees ('+feeLevel+')',feeConfig.amount ?? data.nextTermFees ?? data.schoolFees],
   ].filter(row=>row[1] !== null && row[1] !== undefined && row[1] !== '');
   const development=data.development || data.developmentAssessment || {};
   const ratings=development.ratings || data.ratings || {};
@@ -390,7 +392,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     </View> : null}</>},
     {rank:sectionRank(['school-summary','affective-assessment','psychomotor-assessment'],4),key:'school-domains',node:!layout.continuationRequired ? <>{schoolDomainBlock}</> : null},
     {rank:sectionRank(['comments'],5),key:'comments',node:!layout.continuationRequired ? <>{commentsBlock}</> : null},
-    {rank:sectionRank(['footer'],6),key:'footer',node:<>{sectionEnabled('footer') ? <View fixed style={styles.footer}><View style={styles.footerRule}/>{template.footerText ? <Text style={styles.footerText}>{template.footerText}</Text> : null}</View> : null}</>},
+    {rank:sectionRank(['footer'],6),key:'footer',node:<>{sectionEnabled('footer') ? <View fixed style={styles.footer}><View style={styles.footerRule}/>{reportShow.nextTermAndFees!==false && nextTermRows.length ? <Text style={styles.footerText}>{nextTermRows.map(row=>row[0]+': '+(row[0].toLowerCase().includes('fees')?money(row[1]):textValue(row[1]))).join(' · ')}</Text> : null}{template.footerText ? <Text style={styles.footerText}>{template.footerText}</Text> : null}</View> : null}</>},
   ].sort((a,b)=>a.rank-b.rank);
   return <><Page size="A4" style={styles.page} wrap>
     {template.features?.showWatermark && design.pageDecor?.watermark && logo ? <Image fixed src={logo} style={{position:'absolute',top:245,left:205,width:150,height:150,opacity:0.06,objectFit:'contain'}}/> : null}
