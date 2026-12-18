@@ -91,8 +91,14 @@ export function resolveLayout(template, data, options = {}) {
     return resolveSection(section,data,Boolean(options.narrow),contentWidth);
   }).filter(Boolean);
   const table=flatten(sections).find(section=>section.type==='table');
+  // Preserve the authored template order as a stable, flat sequence for the PDF
+  // renderer. Row children retain their relative order at the row's position.
+  const sectionOrder=sections.flatMap(section=>section.type==='row'
+    ? section.children.map(child=>child.id)
+    : [section.id]).filter(Boolean);
+
   return {
-    sections,contentWidth,subjectCount,rowHeight,tableFontSize,fitMode,continuationRequired:fitMode==='continuation',designId,
+    sections,sectionOrder,contentWidth,subjectCount,rowHeight,tableFontSize,fitMode,continuationRequired:fitMode==='continuation',designId,
     affective,psychomotor,domains,
     schoolSummaryWidth:domains===2?34:domains===1?50:100,
     affectiveWidth:affective?(domains===2?31:50):0,
