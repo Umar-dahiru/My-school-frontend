@@ -4,7 +4,11 @@ import { chunkArray, mergePdfParts } from './reportPdfChunks.js';
 
 const DASH = '—';
 const textValue = value => value === null || value === undefined || value === '' ? DASH : String(value);
-const money = value => value === null || value === undefined || value === '' ? DASH : 'NGN ' + Number(value).toLocaleString('en-NG',{minimumFractionDigits:2,maximumFractionDigits:2});
+const money = value => {
+  if (value === null || value === undefined || value === '') return DASH;
+  const numeric = Number(value);
+  return Number.isFinite(numeric) ? 'NGN ' + numeric.toLocaleString('en-NG',{minimumFractionDigits:2,maximumFractionDigits:2}) : String(value);
+};
 let cachedLogo = null;
 
 async function logoDataUrl(source) {
@@ -92,6 +96,7 @@ function ReportCard({template,data,logo,components}) {
     ['School closes on',closeDate],
     ['School resumes on',resumeDate],
     ['Next Term School Fees ('+feeLevel+')',feeConfig.amount ?? data.nextTermFees ?? data.schoolFees],
+    ...(feeConfig.note ? [['School Fees Note',feeConfig.note]] : []),
     ...customFields.map(item=>[item.label,item.value]),
   ].filter(row=>row[1] !== null && row[1] !== undefined && row[1] !== '');
   const development=data.development || data.developmentAssessment || {};
@@ -257,7 +262,7 @@ function ReportCard({template,data,logo,components}) {
         : <>{titleBar(mainTitle)}<View style={styles.commentBox}><Text style={{fontSize:8,lineHeight:10}}>{textValue(mainComment)}</Text></View></>}
       <View style={styles.signatureRow}>
         <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Name</Text><Text style={styles.signatureValue}>{teacherName || principalName || DASH}</Text></View>
-        <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Signature</Text><Text style={styles.signatureValue}>{DASH}</Text></View>
+        <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Signature</Text>{data.signatures?.teacherImage || data.signatures?.principalImage ? <Image src={data.signatures.teacherImage || data.signatures.principalImage} style={{width:90,height:15,objectFit:'contain'}}/> : <Text style={styles.signatureValue}>{DASH}</Text>}</View>
         <View style={[styles.signatureCell,{borderRightWidth:0}]}><Text style={styles.signatureLabel}>Date</Text><Text style={styles.signatureValue}>{textValue(data.dateIssued)}</Text></View>
       </View>
     </View>
