@@ -268,6 +268,10 @@ function ReportCard({template,data,logo,assets={},components}) {
     : design.id==='nigerian-dense'
       ? [['Name',student.name],['Class',student.className || student.class],['No. in class',data.classSize],['Sex',student.gender],['Term',data.term],['Session',data.session],['Days opened',attendance.opened],['Days present',attendance.present],['Days absent',attendance.absent],['Next term begins',resumeDate]].filter(([,value])=>value!==null&&value!==undefined&&value!=='')
       : baseFieldRows;
+  const longStudentName=fieldRows.some(([label,value])=>/name/i.test(label)&&String(value??'').length>22);
+  const infoRowGroups=longStudentName
+    ? [fieldRows.slice(0,3),fieldRows.slice(3,6),fieldRows.slice(6)]
+    : Array.from({length:Math.ceil(fieldRows.length/4)},(_,rowIndex)=>fieldRows.slice(rowIndex*4,rowIndex*4+4));
   const titleBar=title=><View style={styles.sectionBar}><Text style={styles.sectionTitle}>{title}</Text></View>;
   const pairTable=(title,rows,width)=> <View style={[styles.summaryTable,{width}]}>{titleBar(title)}<View style={styles.table}>{rows.map((row,index)=><View key={title+index} style={[styles.keyRow,{height:rows.length?Math.max(10,78/rows.length):10,minHeight:rows.length?Math.max(10,78/rows.length):10}]}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{textValue(row[1])}</Text></View></View>)}</View></View>;
   const performanceRows=[
@@ -360,7 +364,7 @@ function ReportCard({template,data,logo,assets={},components}) {
       {modernStatItems.map(([label,value])=><View key={label} style={{flexGrow:1,alignItems:'center'}}><Text style={{fontSize:7,color:theme.muted}}>{label}</Text><Text style={{fontSize:10,fontWeight:'bold',color:theme.accent}}>{textValue(value)}</Text></View>)}
     </View> : null}</>},
     {rank:sectionRank(['student-info'],1),key:'student-info',node:<>{sectionEnabled('student-info') ? <View style={styles.section}>
-      <View style={styles.grid}>{Array.from({length:Math.ceil(fieldRows.length/4)},(_,rowIndex)=><View key={'info-row-'+rowIndex} style={styles.infoRow}>{fieldRows.slice(rowIndex*4,rowIndex*4+4).map(row=>{const longName=/name/i.test(row[0])&&String(row[1]??'').length>22;const lineStyle=longName?[styles.smallLabel,{fontSize:6.5,lineHeight:8,color:theme.ink}]:[styles.smallLabel,{color:theme.ink}];return <View key={row[0]} style={styles.infoCell}><Text style={lineStyle}>{row[0]}: {textValue(row[1])}</Text></View>;})}</View>)}</View></View> : null}</>},
+      <View style={styles.grid}>{infoRowGroups.map((rows,rowIndex)=><View key={'info-row-'+rowIndex} style={styles.infoRow}>{rows.map((row,cellIndex)=>{const width=longStudentName?(rowIndex===0?(cellIndex===0?'50%':'25%'):(rows.length===3?'33.333%':'50%')):'25%';return <View key={row[0]} style={[styles.infoCell,{width}]}><Text style={[styles.smallLabel,{color:theme.ink}]}>{row[0]}: {textValue(row[1])}</Text></View>;})}</View>)}</View></View> : null}</>},
     {rank:sectionRank(['results'],2),key:'results',node:<><View style={styles.section}>
       {titleBar(design.id==='nursery-ratings'?'LEARNING AREAS':'SUBJECT RESULTS')}
       <View style={styles.table}>
