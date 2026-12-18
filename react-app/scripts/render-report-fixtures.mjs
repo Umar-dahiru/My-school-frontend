@@ -52,7 +52,7 @@ for(const design of REPORT_DESIGNS){
     const bytes=new Uint8Array(await blob.arrayBuffer());
     await writeFile(pdfPath,bytes);
     const info=execFileSync('pdfinfo',[pdfPath],{encoding:'utf8'});
-    const pages=Number(info.match(/^Pages:\\s+(\\d+)/m)?.[1]||0);
+    const pages=Number(info.match(/^Pages:\s+(\d+)/m)?.[1]||0);
     const sizeBytes=(await stat(pdfPath)).size;
     const imagePrefix=join(outputDir,filename);
     execFileSync('pdftoppm',['-f','1','-l',String(Math.max(1,Math.min(pages,2))),'-png','-r','110',pdfPath,imagePrefix]);
