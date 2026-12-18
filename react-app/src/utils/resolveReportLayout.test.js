@@ -118,6 +118,21 @@ test('enabled domain tables remain visible when ratings have not yet been entere
   assert.equal(hidden.domains,0);
 });
 
+
+test('legacy per-level settings can enable configured domains on a report template',()=>{
+  const template=createClassicTemplate();
+  template.sections.push(
+    {id:'affective-assessment',type:'keyValue',visible:false,fields:[]},
+    {id:'psychomotor-assessment',type:'keyValue',visible:false,fields:[]},
+  );
+  const data={...base,reportSettings:{layouts:{Junior:{affectiveAssessment:true,psychomotorAssessment:true}}},development:{
+    settings:{affectiveTraits:[{id:'punctuality',label:'Punctuality'}],psychomotorTraits:[{id:'handwriting',label:'Handwriting'}]},
+    ratings:{affective:{},psychomotor:{}},
+  }};
+  const result=resolveLayout(template,data);
+  assert.equal(result.domains,2);
+});
+
 import { REPORT_DESIGNS, validateReportDesignRegistry } from '../report-designs/registry.js';
 import { hasAccessibleContrast } from './reportDesignUtils.js';
 
