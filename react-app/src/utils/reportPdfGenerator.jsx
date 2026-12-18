@@ -404,7 +404,7 @@ function ReportCard({template,data,logo,assets={},components}) {
       <Text style={{fontSize:7,color:theme.muted}}>{student.name || ''} · {data.term || ''} {data.session || ''}</Text>
     </View>
     {schoolDomainBlock}{commentsBlock}
-    <View fixed style={styles.footer}><View style={styles.footerRule}/><Text style={styles.footerText}>Together for a Brighter Future</Text></View>
+    {sectionEnabled('footer') && (nextTermRows.length>0 || Boolean(template.footerText)) ? <View fixed style={styles.footer}><View style={styles.footerRule}/>{reportShow.nextTermAndFees!==false && nextTermRows.length ? <Text style={styles.footerText}>{nextTermRows.map(row=>row[0]+': '+(row[0].toLowerCase().includes('fees')?money(row[1]):textValue(row[1]))).join(' · ')}</Text> : null}{template.footerText ? <Text style={styles.footerText}>{template.footerText}</Text> : null}</View> : null}
   </Page> : null}
   </>;
 }
