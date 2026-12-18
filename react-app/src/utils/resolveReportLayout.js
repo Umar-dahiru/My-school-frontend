@@ -93,9 +93,9 @@ export function resolveLayout(template, data, options = {}) {
   const table=flatten(sections).find(section=>section.type==='table');
   // Preserve the authored template order as a stable, flat sequence for the PDF
   // renderer. Row children retain their relative order at the row's position.
-  const sectionOrder=sections.flatMap(section=>section.type==='row'
-    ? section.children.map(child=>child.id)
-    : [section.id]).filter(Boolean);
+  const sectionOrder=source.flatMap(section=>section.type==='row'
+    ? (section.children || []).filter(child=>child.visible!==false).map(child=>child.id)
+    : (section.visible===false ? [] : [section.id])).filter(Boolean);
 
   return {
     sections,sectionOrder,contentWidth,subjectCount,rowHeight,tableFontSize,fitMode,continuationRequired:fitMode==='continuation',designId,
