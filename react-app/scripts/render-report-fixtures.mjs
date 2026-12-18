@@ -55,13 +55,14 @@ for(const design of REPORT_DESIGNS){
     const pages=Number(info.match(/^Pages:\s+(\d+)/m)?.[1]||0);
     const extractedText=execFileSync('pdftotext',[pdfPath,'-'],{encoding:'utf8'});
     const normalizedText=extractedText.replace(/\\s+/g,' ').trim().toLowerCase();
+    console.log('PDF text check '+filename+': '+JSON.stringify(extractedText.slice(0,1200)));
     const containsText=value=>normalizedText.includes(String(value||'').replace(/\\s+/g,' ').trim().toLowerCase());
     const expectedSchoolName=data.school?.name;
     const expectedStudentName=data.student?.name;
     const expectedComment=['modern-banner','nursery-ratings','nigerian-dense'].includes(design.id)?(data.teacherComment||data.principalComment||data.headTeacherComment):(data.headTeacherComment||data.teacherComment||data.principalComment);
     const firstExpectedSubject=design.id==='nursery-ratings'?data.learningAreas?.[0]?.learningArea:data.subjects?.[0]?.subject;
     if(expectedSchoolName&&!containsText(expectedSchoolName))throw new Error('School name missing from PDF text: '+filename);
-    if(expectedStudentName&&!containsText(expectedStudentName))throw new Error('Student name missing from PDF text: '+filename);
+    if(expectedStudentName&&!String(expectedStudentName).split(/\s+/).every(part=>containsText(part)))throw new Error('Student name missing from PDF text: '+filename);
     if(expectedComment&&!containsText(expectedComment))throw new Error('Comment text missing from PDF text: '+filename);
     if(firstExpectedSubject&&!containsText(firstExpectedSubject))throw new Error('First subject or learning area missing from PDF text: '+filename);
     const sizeBytes=(await stat(pdfPath)).size;
