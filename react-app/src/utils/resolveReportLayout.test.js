@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveLayout } from './resolveReportLayout.js';
-import { createClassicTemplate, validateReportTemplate } from './reportTemplateSchema.js';
+import { createClassicTemplate, validateReportTemplate, reportTemplateZodSchema } from './reportTemplateSchema.js';
 
 const base = {
   student:{name:'Ada',admissionNo:'A1',className:'JSS 1',level:'Junior'},
@@ -151,4 +151,12 @@ test('15 subjects with both configured development domains move the bottom group
   assert.equal(result.continuationRequired,true);
   assert.equal(result.rowHeight,16);
   assert.ok(result.tableFontSize>=8);
+});
+
+test('template schema accepts registered designs and rejects unknown design IDs or non-hex theme tokens',()=>{
+  const template=createClassicTemplate();
+  assert.equal(reportTemplateZodSchema.safeParse(template).success,true);
+  assert.equal(reportTemplateZodSchema.safeParse({...template,designId:'not-a-real-design'}).success,false);
+  assert.equal(reportTemplateZodSchema.safeParse({...template,theme:{...template.theme,accent:'green'}}).success,false);
+  assert.equal(reportTemplateZodSchema.safeParse({...template,theme:{...template.theme,accent:'#123456'}}).success,true);
 });
