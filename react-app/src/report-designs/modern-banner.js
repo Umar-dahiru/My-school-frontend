@@ -9,5 +9,5 @@ export default {
   blockVariants:{header:'banner',info:'photo-card',summary:'stat-strip',table:'grade-pill',ratings:'text',comments:'tinted-cards',signatures:'stamp-qr',footer:'next-term-lines'},
   pageDecor:{border:'hatched',watermark:true,bottomBand:false},
   photo:{size:68},
-  defaultSections:['header','student-info','stat-strip','results','grade-key','comments','school-summary','signatures','footer'],
+  defaultSections:['header','student-info','results','attendance','summary','grade-key','school-summary','affective-assessment','psychomotor-assessment','comments','footer'],
 };
