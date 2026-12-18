@@ -1,7 +1,7 @@
 import { isSchoolAdmin } from '../roles.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { get, savedUser, token } from '../../../js/api.js';
+import { get, put, savedUser, token } from '../../../js/api.js';
 import ReportCardPdfPreview from '../components/ReportCardPdfPreview.jsx';
 import { downloadA4Pdf } from '../utils/a4PdfExport.js';
 
@@ -122,6 +122,10 @@ export default function ReportsPage() {
       ]);
       const JSZip = zipModule.default;
       const zip = new JSZip();
+      const issueSettings=settingsResult.period?.settingsSnapshot || settingsResult.reportCardSettings;
+      if(!settingsResult.period?.settingsSnapshot && issueSettings){
+        await put('/report-settings/snapshot',{year,term,settingsVersion:issueSettings.version||1,designId:'per-level',settingsSnapshot:issueSettings});
+      }
       let completed = 0;
       for (const target of targets) {
         let result = await get('/reports/class/' + encodeURIComponent(target.id) + '/data', { year, term, offset: 0, limit: 50 });
@@ -132,9 +136,9 @@ export default function ReportsPage() {
           reportStudents.push(...(result.students || []));
           offset = reportStudents.length;
         }
-        if (!settingsResult.reportCardSettings) throw new Error('Report-card settings are not available. Open School / Grading Settings and save them first.');
+        if (!issueSettings) throw new Error('Report-card settings are not available. Open School / Grading Settings and save them first.');
         for (const student of reportStudents) {
-          const blob = await renderer.generateReportCardsPdfBlob(settingsResult.reportCardSettings, [{ ...student, meta: result.meta }], result.meta);
+          const blob = await renderer.generateReportCardsPdfBlob(issueSettings, [{ ...student, meta: result.meta }], result.meta);
           const safeName = String(student.student?.name || 'Student').replace(/[\\/:*?"<>|]+/g, '-');
           const safeAdmission = String(student.student?.admissionNo || '').replace(/[\\/:*?"<>|]+/g, '-');
           zip.file((all ? target.name + '/' : '') + safeName + (safeAdmission ? ' - ' + safeAdmission : '') + '.pdf', blob);
