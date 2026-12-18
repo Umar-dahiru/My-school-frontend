@@ -12,6 +12,30 @@ const money = value => {
 };
 const imageCache = new Map();
 const qrCache = new Map();
+
+async function photoDataUrl(source) {
+  if(!source)return null;
+  const cacheKey='photo:'+source;
+  if(imageCache.has(cacheKey))return imageCache.get(cacheKey);
+  try {
+    const response=await fetch(source,{mode:'cors'});
+    if(!response.ok)return null;
+    const blob=await response.blob();
+    const bitmap=await createImageBitmap(blob);
+    const scale=Math.min(1,150/bitmap.width,150/bitmap.height);
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+    canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    const context=canvas.getContext('2d');
+    if(!context){bitmap.close?.();return null;}
+    context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    bitmap.close?.();
+    const image=canvas.toDataURL('image/jpeg',0.82);
+    imageCache.set(cacheKey,image);
+    return image;
+  } catch { return null; }
+}
+
 async function qrDataUrl(value) {
   if(!value)return null;
   if(qrCache.has(value))return qrCache.get(value);
@@ -68,7 +92,7 @@ export async function generatePdfBlob(template, students, {onProgress=()=>{},sig
     const data=hydrate(raw);
     const assets={
       logo: data.reportSettings?.header?.showLogo === false ? null : await logoDataUrl(data.school?.logoUrl || data.school?.logo || null),
-      photo: data.student?.photoUrl ? await logoDataUrl(data.student.photoUrl) : null,
+      photo: data.student?.photoUrl ? await photoDataUrl(data.student.photoUrl) : null,
       teacherSignature: data.signatures?.teacherImage ? await logoDataUrl(data.signatures.teacherImage) : null,
       principalSignature: data.signatures?.principalImage ? await logoDataUrl(data.signatures.principalImage) : null,
       stamp: data.school?.stampUrl ? await logoDataUrl(data.school.stampUrl) : null,
@@ -201,7 +225,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     schoolTable:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
     domainTable:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border,flexGrow:1},
     commentRow:{flexDirection:'row',gap:8},
-    commentBox:{borderWidth:0.5,borderColor:theme.border,minHeight:40,padding:5,justifyContent:'center'},
+    commentBox:{borderWidth:0.5,borderColor:theme.border,backgroundColor:['modern-banner','nursery-ratings'].includes(design.id)?theme.stripe:'#FFFFFF',minHeight:40,padding:5,justifyContent:'center'},
     signatureRow:{flexDirection:'row',marginTop:3,borderWidth:0.5,borderColor:theme.border,minHeight:20},
     signatureCell:{flexGrow:1,borderRightWidth:0.5,borderColor:theme.border,justifyContent:'center',paddingHorizontal:5},
     signatureLabel:{fontSize:7.5,color:theme.muted},
@@ -272,8 +296,8 @@ function ReportCard({template,data,logo,assets={},components}) {
   </View> : null;
   const hasCommentData=Boolean(data.teacherComment||data.headTeacherComment||data.principalComment||teacherName||principalName||assets.teacherSignature||assets.principalSignature);
   const commentsBlock=sectionEnabled('comments')&&hasCommentData ? <View style={styles.section} wrap={false}>
-    {secondary && secondaryComments.length>1
-      ? <View style={styles.commentRow}>{secondaryComments.map(item=><View key={item[0]} style={{flexGrow:1,flexBasis:0}}>{titleBar(item[0])}<View style={styles.commentBox}><Text style={{fontSize:8,lineHeight:10}}>{item[1]}</Text></View></View>)}</View>
+    {(secondary || design.id==='modern-banner') && secondaryComments.length>1
+      ? <View style={styles.commentRow}>{secondaryComments.slice(0,2).map(item=><View key={item[0]} style={{flexGrow:1,flexBasis:0}}>{titleBar(item[0])}<View style={styles.commentBox}><Text style={{fontSize:8,lineHeight:10}}>{item[1]}</Text></View></View>)}</View>
       : <>{titleBar(mainTitle)}<View style={styles.commentBox}><Text style={{fontSize:8,lineHeight:10}}>{textValue(mainComment)}</Text></View></>}
     <View style={styles.signatureRow}>
       <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Name</Text><Text style={styles.signatureValue}>{teacherName || principalName || DASH}</Text></View>
