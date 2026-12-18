@@ -261,7 +261,7 @@ function ReportCard({template,data,logo,assets={},components}) {
   const baseFieldRows=[
     ['Student Name',student.name],['Admission No.',student.admissionNo],['Gender',student.gender],['Class / Section',student.className || student.class],
     ['Education Level',student.level || student.educationLevel],['Class Position',positionText],
-    ['Promotion Recommendation',data.promotion],['Total Students in Class',data.classSize],
+    ['Promotion',data.promotion],['Total Students in Class',data.classSize],
   ];
   const fieldRows=design.id==='nursery-ratings'
     ? baseFieldRows.filter(([label])=>!['Class Position','Promotion Recommendation','Total Students in Class'].includes(label))
