@@ -1,11 +1,13 @@
 import { mkdir, writeFile, stat } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { generatePdfBlob } from '../src/utils/reportPdfGenerator.jsx';
-import { createClassicTemplate } from '../src/utils/reportTemplateSchema.js';
-import { REPORT_DESIGNS } from '../src/report-designs/registry.js';
-import { createReportDesignFixtures } from '../src/report-designs/fixtures.js';
+import { createServer } from 'vite';
+
+const vite=await createServer({server:{middlewareMode:true},appType:'custom'});
+const {generatePdfBlob}=await vite.ssrLoadModule('/src/utils/reportPdfGenerator.jsx');
+const {createClassicTemplate}=await vite.ssrLoadModule('/src/utils/reportTemplateSchema.js');
+const {REPORT_DESIGNS}=await vite.ssrLoadModule('/src/report-designs/registry.js');
+const {createReportDesignFixtures}=await vite.ssrLoadModule('/src/report-designs/fixtures.js');
 
 const outputDir=join(process.cwd(),'artifacts','report-card-pdf-fixtures');
 await mkdir(outputDir,{recursive:true});
@@ -59,4 +61,4 @@ for(const design of REPORT_DESIGNS){
   }
 }
 await writeFile(join(outputDir,'summary.json'),JSON.stringify({generatedAt:new Date().toISOString(),count:results.length,results},null,2));
-console.log('Rendered '+results.length+' report-card PDF fixtures to '+outputDir);
+console.log('Rendered '+results.length+' report-card PDF fixtures to '+outputDir);\nawait vite.close();
