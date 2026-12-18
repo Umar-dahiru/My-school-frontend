@@ -118,6 +118,29 @@ export default function ReportCardPdfPreview({
     }
     if (signal?.aborted) throw new DOMException('PDF generation cancelled.', 'AbortError');
     if (!records.length) throw new Error('No report data is available for this selection.');
+    const [settingsResponse, developmentResponse] = await Promise.allSettled([
+      get('/report-settings', { year, term }),
+      get('/reports/class/' + encodeURIComponent(classId) + '/development', { year, term }),
+    ]);
+    const reportSettings = settingsResponse.status === 'fulfilled' ? settingsResponse.value : {};
+    const developmentResult = developmentResponse.status === 'fulfilled' ? developmentResponse.value : null;
+    const developmentSettings = developmentResult?.settings || {};
+    const developmentRows = new Map((developmentResult?.records || []).map(row => [String(row.studentId), row]));
+    records = records.map(record => {
+      const studentKey = String(record.student?.id || record.student?.studentId || record.studentId || '');
+      const saved = developmentRows.get(studentKey);
+      const levelKey = String(record.student?.level || result.meta?.class?.level || '');
+      const levelSettings = reportSettings?.development?.[levelKey]?.settings || developmentSettings;
+      const levelLayout = reportSettings?.layouts?.[levelKey] || {};
+      return {
+        ...record,
+        reportSettings,
+        period: reportSettings?.period || record.period,
+        fees: reportSettings?.fees || record.fees,
+        customFields: levelLayout.customFields || record.customFields || [],
+        development: saved ? { settings: levelSettings, ratings: saved.ratings || {}, teacherComment: saved.teacherComment || '' } : record.development,
+      };
+    });
     const templates = await get('/report-templates');
     const available = templates.data || [];
     setTemplateOptions(available);

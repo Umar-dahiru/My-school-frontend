@@ -71,3 +71,46 @@ test('client schema rejects hidden locked fields and malformed theme colours',()
   template.sections[1].fields=template.sections[1].fields.filter(field=>field!=='admissionNo');
   assert.ok(validateReportTemplate(template).length>0);
 });
+
+
+test('subject rows tighten from ten to fifteen subjects',()=>{
+  const template=createClassicTemplate();
+  const rows=count=>resolveLayout(template,{...base,subjects:Array.from({length:count},(_,i)=>({subject:'Subject '+i,total:50,grade:'C'}))});
+  assert.equal(rows(10).rowHeight,24);
+  assert.equal(rows(14).rowHeight,19);
+  assert.equal(rows(15).rowHeight,18);
+});
+
+test('domain tables reserve widths from the school summary row only when configured and assessed',()=>{
+  const template=createClassicTemplate();
+  template.sections.push(
+    {id:'affective-assessment',type:'keyValue',visible:true,fields:[]},
+    {id:'psychomotor-assessment',type:'keyValue',visible:true,fields:[]},
+  );
+  const data={
+    ...base,
+    development:{
+      settings:{
+        affectiveTraits:[{id:'punctuality',label:'Punctuality'}],
+        psychomotorTraits:[{id:'handwriting',label:'Handwriting'}],
+        ratingScale:[{score:5,label:'Excellent'}],
+      },
+      ratings:{
+        affective:{punctuality:5},
+        psychomotor:{handwriting:4},
+      },
+    },
+  };
+  const both=resolveLayout(template,data);
+  assert.equal(both.domains,2);
+  assert.equal(both.schoolSummaryWidth,34);
+  assert.equal(both.affectiveWidth,31);
+  assert.equal(both.psychomotorWidth,31);
+  const one=resolveLayout(template,{...data,development:{...data.development,ratings:{affective:{punctuality:5},psychomotor:{}}}});
+  assert.equal(one.domains,1);
+  assert.equal(one.schoolSummaryWidth,50);
+  assert.equal(one.affectiveWidth,50);
+  const none=resolveLayout(template,{...data,development:{...data.development,ratings:{affective:{},psychomotor:{}}}});
+  assert.equal(none.domains,0);
+  assert.equal(none.schoolSummaryWidth,100);
+});
