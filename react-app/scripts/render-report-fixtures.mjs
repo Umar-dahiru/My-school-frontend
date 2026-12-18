@@ -61,4 +61,5 @@ for(const design of REPORT_DESIGNS){
   }
 }
 await writeFile(join(outputDir,'summary.json'),JSON.stringify({generatedAt:new Date().toISOString(),count:results.length,results},null,2));
-console.log('Rendered '+results.length+' report-card PDF fixtures to '+outputDir);\nawait vite.close();
+console.log('Rendered '+results.length+' report-card PDF fixtures to '+outputDir);
+await vite.close();
