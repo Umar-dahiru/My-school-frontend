@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { REPORT_DESIGNS } from '../report-designs/registry.js';
-import { createClassicTemplate } from '../utils/reportTemplateSchema.js';
+import { buildReportTemplate, defaultReportCardSettings } from '../utils/fixedReportCardSettings.js';
 import { generatePdfBlob } from '../utils/reportPdfGenerator.jsx';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc=workerUrl;
@@ -44,15 +44,10 @@ export function createDesignSampleData(design,schoolLogo=null) {
 }
 
 async function renderThumbnail(design,schoolLogo) {
-  const template=createClassicTemplate();
-  template.designId=design.id;
-  template.theme={...design.theme};
-  template.page={...template.page,fontFamily:design.fontFamily,margin:26};
-  const sectionsById=new Map(template.sections.map(section=>[section.id,section]));
-  template.sections=design.defaultSections.map(id=>sectionsById.get(id)).filter(Boolean);
-  const table=template.sections.find(section=>section.type==='table');
-  if(table && design.id==='nigerian-dense')table.columns=['no','subject','ca1','ca2','exam','total','grade','subjectPosition','remark'].map(id=>({id,required:['subject','total','grade'].includes(id)}));
-  if(table && design.id==='nursery-ratings')table.columns=['subject','total','grade','remark'].map(id=>({id,required:['subject','total','grade'].includes(id)}));
+  const sampleLevel=design.id==='nursery-ratings'?'Nursery':'Primary';
+  const settings=defaultReportCardSettings(['Nursery','Primary','JSS','SSS']);
+  settings.designByLevel[sampleLevel.toLowerCase()]=design.id;
+  const template=buildReportTemplate(settings,sampleLevel);
   const blob=await generatePdfBlob(template,[createDesignSampleData(design,schoolLogo)]);
   const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;
   const page=await pdf.getPage(1);
