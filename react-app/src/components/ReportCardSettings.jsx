@@ -219,6 +219,7 @@ export default function ReportCardSettings({ year, term }) {
   return <section id="report-card-settings" className="scroll-mt-20 mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
     <details open>
       <summary className="cursor-pointer font-bold">Report-card settings <span className="ml-2 text-xs font-normal text-slate-500">Header, term details, fees, signatures, layouts and development traits</span></summary>
+      <a href="/report-templates#report-design-gallery" className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-emerald-200 px-3 text-sm font-semibold text-emerald-800">Browse report-card designs</a>
       {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {notice && <p role="status" className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
       <div className="mt-5 border-b border-slate-200 pb-5">
