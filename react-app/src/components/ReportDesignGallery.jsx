@@ -9,7 +9,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc=workerUrl;
 function levelKey(level){const value=String(level||'').toLowerCase();return value.includes('nursery')?'nursery':value.includes('primary')?'primary':/secondary|jss|sss|junior|senior/.test(value)?'secondary':null;}
 const CACHE_PREFIX='nextech-report-design-thumb-v1:';
 
-function sampleFor(design) {
+export function createDesignSampleData(design) {
   const nursery=design.id==='nursery-ratings';
   const subjects=Array.from({length:10},(_,index)=>({
     id:'sample-'+index,subject:['English Language','Mathematics','Basic Science','Social Studies','Computer Studies','Civic Education','Agricultural Science','Creative Arts','Physical Education','Home Economics'][index],
@@ -48,7 +48,7 @@ async function renderThumbnail(design) {
   template.designId=design.id;
   template.theme={...design.theme};
   template.page={...template.page,fontFamily:design.fontFamily,margin:26};
-  const blob=await generatePdfBlob(template,[sampleFor(design)]);
+  const blob=await generatePdfBlob(template,[createDesignSampleData(design)]);
   const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;
   const page=await pdf.getPage(1);
   const viewport=page.getViewport({scale:0.62});
@@ -63,7 +63,7 @@ async function renderThumbnail(design) {
   return image;
 }
 
-export default function ReportDesignGallery({selectedId,availableLevels=[],onUse,onCustomize,onSetDefault}) {
+export default function ReportDesignGallery({selectedId,availableLevels=[],onPreview,onUse,onCustomize,onSetDefault}) {
   const [thumbnails,setThumbnails]=useState({});
   const [errors,setErrors]=useState({});
   const [generating,setGenerating]=useState(true);
@@ -101,7 +101,7 @@ export default function ReportDesignGallery({selectedId,availableLevels=[],onUse
         <div className="p-3"><div className="flex items-start justify-between gap-2"><h3 className="font-semibold">{design.name}</h3>{selectedId===design.id?<span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">Selected</span>:null}</div>
           <p className="mt-1 min-h-10 text-xs text-slate-500">{design.description}</p>
           <div className="mt-2 flex flex-wrap gap-1">{design.levels.map(level=><span key={level} className="rounded-full bg-slate-100 px-2 py-1 text-[10px] capitalize text-slate-600">{level}</span>)}</div>
-          <div className="mt-3 grid grid-cols-2 gap-2"><button type="button" onClick={()=>onUse(design)} className="min-h-11 rounded-lg bg-emerald-700 px-3 text-xs font-semibold text-white">Use this design</button><button type="button" onClick={()=>onCustomize(design)} className="min-h-11 rounded-lg border border-slate-300 px-3 text-xs font-semibold">Customize</button></div>
+          <div className="mt-3 grid grid-cols-3 gap-1"><button type="button" onClick={()=>onPreview(design)} className="min-h-11 rounded-lg border border-slate-300 px-2 text-[11px] font-semibold">Preview</button><button type="button" onClick={()=>onUse(design)} className="min-h-11 rounded-lg bg-emerald-700 px-2 text-[11px] font-semibold text-white">Use</button><button type="button" onClick={()=>onCustomize(design)} className="min-h-11 rounded-lg border border-slate-300 px-2 text-[11px] font-semibold">Customize</button></div>
           <div className="mt-2 grid grid-cols-3 gap-1">{availableLevels.filter(level=>design.levels.includes(levelKey(level))).map(level=><button type="button" key={level} onClick={()=>onSetDefault(design,level)} className="min-h-11 rounded-lg border border-slate-200 px-1 text-[10px] font-medium text-slate-600">Default: {level}</button>)}</div>
         </div>
       </article>)}
