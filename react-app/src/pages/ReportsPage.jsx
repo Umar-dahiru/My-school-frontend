@@ -1,7 +1,7 @@
 import { isSchoolAdmin } from '../roles.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { apiBlob, get, savedUser, token } from '../../../js/api.js';
+import { get, savedUser, token } from '../../../js/api.js';
 import ReportCardPdfPreview from '../components/ReportCardPdfPreview.jsx';
 import { downloadA4Pdf } from '../utils/a4PdfExport.js';
 
@@ -113,10 +113,43 @@ export default function ReportsPage() {
   async function downloadZip(all = false) {
     await runTask('zip', async () => {
       if (!all && !classId) throw new Error('Select a class first.');
-      const path = all ? '/reports/school/zip' : `/reports/class/${classId}/zip`;
-      const blob = await apiBlob(path, { year, term });
-      saveBlob(blob, all ? `All report cards - ${term} ${year}.zip` : `${classes.find(c => c.id === classId)?.name || 'Class'} - ${term} ${year}.zip`);
-      setNotice('Report-card ZIP prepared.');
+      const targets = all ? classes.filter(item => item.status === 'active' || !item.status) : classes.filter(item => item.id === classId);
+      if (!targets.length) throw new Error('No classes are available for this export.');
+      const [templateResult, renderer, zipModule] = await Promise.all([
+        get('/report-templates'),
+        import('../utils/reportPdfGenerator.jsx'),
+        import('jszip'),
+      ]);
+      const JSZip = zipModule.default;
+      const zip = new JSZip();
+      const templates = templateResult.data || [];
+      let completed = 0;
+      for (const target of targets) {
+        let result = await get('/reports/class/' + encodeURIComponent(target.id) + '/data', { year, term, offset: 0, limit: 50 });
+        const reportStudents = [...(result.students || [])];
+        let offset = reportStudents.length;
+        while (result.meta?.hasMore) {
+          result = await get('/reports/class/' + encodeURIComponent(target.id) + '/data', { year, term, offset, limit: 50 });
+          reportStudents.push(...(result.students || []));
+          offset = reportStudents.length;
+        }
+        const template = templates.find(item => item.isDefault && item.level === result.meta?.class?.level)
+          || templates.find(item => item.name?.toLowerCase() === 'classic')
+          || templates[0];
+        if (!template?.json) throw new Error('No report template is available for ' + target.name + '.');
+        for (const student of reportStudents) {
+          const blob = await renderer.generatePdfBlob(template.json, [{ ...student, meta: result.meta }]);
+          const safeName = String(student.student?.name || 'Student').replace(/[\\/:*?"<>|]+/g, '-');
+          const safeAdmission = String(student.student?.admissionNo || '').replace(/[\\/:*?"<>|]+/g, '-');
+          zip.file((all ? target.name + '/' : '') + safeName + (safeAdmission ? ' - ' + safeAdmission : '') + '.pdf', blob);
+          completed += 1;
+          setNotice('Preparing report-card ZIP: ' + completed + ' students…');
+          await new Promise(resolve => setTimeout(resolve, 0));
+        }
+      }
+      const archive = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 4 } });
+      saveBlob(archive, all ? 'All report cards - ' + term + ' ' + year + '.zip' : (targets[0].name || 'Class') + ' - ' + term + ' ' + year + '.zip');
+      setNotice('Report-card ZIP downloaded.');
     });
   }
 
