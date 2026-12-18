@@ -1,0 +1,62 @@
+import { mkdir, writeFile, stat } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { generatePdfBlob } from '../src/utils/reportPdfGenerator.jsx';
+import { createClassicTemplate } from '../src/utils/reportTemplateSchema.js';
+import { REPORT_DESIGNS } from '../src/report-designs/registry.js';
+import { createReportDesignFixtures } from '../src/report-designs/fixtures.js';
+
+const outputDir=join(process.cwd(),'artifacts','report-card-pdf-fixtures');
+await mkdir(outputDir,{recursive:true});
+const fixtures=createReportDesignFixtures();
+const standardCases=[
+  ['10-subjects',fixtures.tenSubjects],
+  ['14-subjects-3-incomplete',fixtures.fourteenWithThreeEmpty],
+  ['15-subjects',fixtures.fifteenSubjects],
+  ['15-subjects-with-domains',fixtures.fifteenWithDomains],
+  ['long-student-name',fixtures.longName],
+  ['missing-images',fixtures.missingImages],
+  ['incomplete-results',fixtures.incompleteResults],
+];
+const results=[];
+
+for(const design of REPORT_DESIGNS){
+  const cases=design.id==='nursery-ratings'
+    ? [['nursery-learning-areas',fixtures.nursery],
+       ['nursery-long-name',{...fixtures.nursery,student:{...fixtures.nursery.student,name:fixtures.longName.student.name}}],
+       ['nursery-missing-images',{...fixtures.nursery,school:{...fixtures.nursery.school,logo:null},student:{...fixtures.nursery.student,photoUrl:null}}]]
+    : standardCases;
+  for(const [caseName,data] of cases){
+    const template=createClassicTemplate();
+    template.name=design.name+' · '+caseName;
+    template.designId=design.id;
+    template.theme={...design.theme};
+    template.page={...template.page,fontFamily:design.fontFamily,margin:26};
+    template.sections=design.defaultSections.map(id=>template.sections.find(section=>section.id===id)).filter(Boolean);
+    const table=template.sections.find(section=>section.type==='table');
+    if(table&&design.id==='nigerian-dense'){
+      table.columns=['no','subject','ca1','ca2','exam','total','grade','subjectPosition','remark']
+        .map(id=>({id,required:['subject','total','grade'].includes(id)}));
+    }
+    if(table&&design.id==='nursery-ratings'){
+      table.columns=['subject','total','grade','remark'].map(id=>({id,required:['subject','total','grade'].includes(id)}));
+    }
+    const filename=design.id+'-'+caseName;
+    const pdfPath=join(outputDir,filename+'.pdf');
+    const started=performance.now();
+    const blob=await generatePdfBlob(template,[data]);
+    const generationMs=Math.round(performance.now()-started);
+    const bytes=new Uint8Array(await blob.arrayBuffer());
+    await writeFile(pdfPath,bytes);
+    const info=execFileSync('pdfinfo',[pdfPath],{encoding:'utf8'});
+    const pages=Number(info.match(/^Pages:\\s+(\\d+)/m)?.[1]||0);
+    const sizeBytes=(await stat(pdfPath)).size;
+    const imagePrefix=join(outputDir,filename);
+    execFileSync('pdftoppm',['-f','1','-l',String(Math.max(1,Math.min(pages,2))),'-png','-r','110',pdfPath,imagePrefix]);
+    results.push({design:design.id,fixture:caseName,pages,sizeBytes,generationMs,pdf:filename+'.pdf',screenshotPrefix:filename});
+    console.log(design.id+'/'+caseName+': '+pages+' page(s), '+sizeBytes+' bytes, '+generationMs+' ms');
+  }
+}
+await writeFile(join(outputDir,'summary.json'),JSON.stringify({generatedAt:new Date().toISOString(),count:results.length,results},null,2));
+console.log('Rendered '+results.length+' report-card PDF fixtures to '+outputDir);
