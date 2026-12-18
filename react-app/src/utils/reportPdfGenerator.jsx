@@ -370,7 +370,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     {rank:sectionRank(['summary','attendance','grade-key'],3),key:'summary-group',node:<>{design.id==='nursery-ratings' ? (sectionEnabled('grade-key')&&gradeRows.length ? <View style={{flexDirection:'row',flexWrap:'wrap',marginTop:5,padding:5,backgroundColor:theme.stripe,borderRadius:5}}>{gradeRows.map((row,index)=><Text key={'nursery-grade-'+index} style={{fontSize:7,color:theme.ink,marginRight:8}}>{row[0]} · {row[1]}</Text>)}</View>:null) : summaryParts.length ? <View style={[styles.section,styles.summaryRow]} wrap={false}>
       {summaryParts.map(item=><React.Fragment key={item.key}>{item.node}</React.Fragment>)}
     </View> : null}</>},
-    {rank:sectionRank(['school-summary','affective','psychomotor'],4),key:'school-domains',node:!layout.continuationRequired ? <>{schoolDomainBlock}</> : null},
+    {rank:sectionRank(['school-summary','affective-assessment','psychomotor-assessment'],4),key:'school-domains',node:!layout.continuationRequired ? <>{schoolDomainBlock}</> : null},
     {rank:sectionRank(['comments'],5),key:'comments',node:!layout.continuationRequired ? <>{commentsBlock}</> : null},
     {rank:sectionRank(['footer'],6),key:'footer',node:<>{sectionEnabled('footer') ? <View fixed style={styles.footer}><View style={styles.footerRule}/><Text style={styles.footerText}>Together for a Brighter Future</Text></View> : null}</>},
   ].sort((a,b)=>a.rank-b.rank);
