@@ -79,7 +79,6 @@ export default function App() {
         <Route path="/grading-settings" element={<Navigate to="/settings#grading-settings" replace />} />
         <Route path="/results-review" element={<ResultsReviewPage />} />
         <Route path="/reports" element={<ReportsPage />} />
-        <Route path="/report-templates" element={<Navigate to="/settings#report-cards" replace />} />
         <Route path="/promotions" element={<PromotionsPage />} />
         <Route path="/announcements" element={<AnnouncementsPage />} />
         <Route path="/settings" element={<SchoolSettingsPage />} />
