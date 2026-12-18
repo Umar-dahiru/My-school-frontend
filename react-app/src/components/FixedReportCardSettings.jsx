@@ -84,7 +84,7 @@ export default function FixedReportCardSettings(){
           <div className="mt-4 space-y-3">{levels.map(level=>{
             const key=levelKey(level);const selected=draft.designByLevel?.[key]||'classic-green';
             const allowed=REPORT_DESIGNS.filter(design=>designAllowedForLevel(design,level));
-            return <label key={level} className="block rounded-xl border border-slate-200 p-3 text-sm"><span className="mb-1 block font-semibold">{level}</span><select className={control} value={selected} onChange={e=>chooseLevelDesign(level,e.target.value)}>{allowed.map(design=><option key={design.id} value={design.id}>{design.name}</option>)}</select><span className="mt-1 block text-xs text-emerald-700">Selected: {allowed.find(item=>item.id===selected)?.name||'Classic Green'}</span></label>;
+            return <label key={level} className="block rounded-xl border border-slate-200 p-3 text-sm"><span className="mb-1 block font-semibold">{level}</span><select className={control} value={selected} onChange={e=>chooseLevelDesign(level,e.target.value)}>{allowed.map(design=><option key={design.id} value={design.id}>{design.name}</option>)}</select><span className="mt-2 inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">Selected · {allowed.find(item=>item.id===selected)?.name||'Classic Green'}</span></label>;
           })}</div>
         </section>
         <section><h3 className="font-semibold">Show on report card</h3><p className="mt-1 text-xs text-slate-500">Hidden automatically when there is no data.</p>
