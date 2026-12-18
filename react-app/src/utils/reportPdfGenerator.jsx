@@ -42,6 +42,7 @@ function hydrate(data) {
     school:{...school,motto:header.motto || school.motto,phone:header.phone || school.phone,email:header.email || school.email},
     term:data.term || meta.term || 'First Term',
     session:data.session || meta.session || meta.year || '',
+    dateIssued:data.dateIssued || meta.dateIssued,
     reportTitle:data.reportTitle || meta.reportTitle || 'STUDENT ACADEMIC REPORT CARD',
     gradeKey:data.gradeKey || meta.gradeKey || reportSettings.gradeKeys?.[level] || [],
     nextTermBegins:data.nextTermBegins ?? meta.nextTermBegins,
@@ -90,7 +91,7 @@ function ReportCard({template,data,logo,components}) {
   const feeLevel=student.level || student.educationLevel || '';
   const feeConfig=data.fees?.[feeLevel] || data.fees?.[String(feeLevel).toLowerCase()] || {};
   const closeDate=period.schoolCloses || data.schoolCloses || data.meta?.schoolCloses;
-  const resumeDate=period.nextTermBegins || period.schoolResumes || data.schoolResumes;
+  const resumeDate=period.nextTermBegins || period.schoolResumes || data.schoolResumes || data.nextTermBegins;
   const customFields=Array.isArray(data.customFields) ? data.customFields : [];
   const schoolRows=[
     ['School closes on',closeDate],
@@ -183,7 +184,6 @@ function ReportCard({template,data,logo,components}) {
     ['Education Level',student.level || student.educationLevel],['Class Position',positionText],
     ['Promotion Recommendation',data.promotion],['Total Students in Class',data.classSize],
   ];
-  const cell=(label,value,width='50%')=><View style={[styles.keyRow,{width}]}><View style={styles.keyCell}><Text style={styles.kvLabel}>{label}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{textValue(value)}</Text></View></View>;
   const titleBar=title=><View style={styles.sectionBar}><Text style={styles.sectionTitle}>{title}</Text></View>;
   const pairTable=(title,rows,width)=> <View style={[styles.summaryTable,{width}]}>{titleBar(title)}<View style={styles.table}>{rows.map((row,index)=><View key={title+index} style={[styles.keyRow,{minHeight:14}]}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{textValue(row[1])}</Text></View></View>)}</View></View>;
   const performanceRows=[
@@ -211,7 +211,6 @@ function ReportCard({template,data,logo,components}) {
   const teacherName=data.signatures?.teacherName || data.teacherName || '';
   const principalName=data.signatures?.principalName || data.principalName || '';
   const mainTitle=mainComment ? commentHeading : (commentFields[0]?.[0] || commentHeading);
-  const otherComments=secondary ? secondaryComments : [];
   return <Page size="A4" style={styles.page} wrap>
     <View style={styles.header}>
       <View style={styles.logoSlot}>{logo && showLogo ? <Image src={logo} style={styles.logo}/> : null}</View>
