@@ -152,7 +152,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     ['PRINCIPAL\'S COMMENT',data.principalComment],
   ].filter(item=>item[1]);
   const styles=StyleSheet.create({
-    page:{paddingTop:template.page?.margin || 28,paddingHorizontal:template.page?.margin || 28,paddingBottom:34,fontFamily,fontSize:template.page?.baseFont || 10,color:theme.ink,backgroundColor:theme.pageBg,borderWidth:design.pageDecor?.border==='thin'?0.6:0,borderColor:theme.border},
+    page:{paddingTop:template.page?.margin || 28,paddingHorizontal:template.page?.margin || 28,paddingBottom:34,fontFamily,fontSize:template.page?.baseFont || 10,color:theme.ink,backgroundColor:theme.pageBg,borderWidth:(design.pageDecor?.border==='thin'||template.features?.showPageBorder)?0.6:0,borderColor:theme.border},
     header:{height:74,flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:design.id==='modern-banner'?'#123F36':'transparent',borderRadius:design.id==='modern-banner'?8:0,paddingHorizontal:design.id==='modern-banner'?8:0},
     logoSlot:{width:66,height:62,justifyContent:'center',alignItems:'flex-start'},
     logo:{width:56,height:56,objectFit:'contain'},
@@ -231,7 +231,16 @@ function ReportCard({template,data,logo,assets={},components}) {
     ['Days absent',attendance.absent],['Attendance (%)',attendance.percent],['Status',attendance.status || (attendance.opened == null ? 'Not available' : DASH)],
   ];
   const gradeRows=(gradeKey.length ? gradeKey : []).map(item=>[item.range,(item.grade || '')+' — '+(item.label || item.remark || '')]).filter(row=>row[0] || row[1]);
-  const domain=(name,traits,values,width)=> <View style={[styles.domainTable,{width}]}>{titleBar(name+' DOMAIN')}<View>{traits.map((trait,index)=><View key={trait.id || trait.label || index} style={[styles.keyRow,{minHeight:14}]}><View style={[styles.keyCell,{width:'68%'}]}><Text style={styles.kvLabel}>{trait.label || trait.name || trait.id}</Text></View><View style={[styles.keyCell,{width:'32%',borderRightWidth:0,alignItems:'center'}]}><Text style={styles.kvValue}>{textValue(values[trait.id])}</Text></View></View>)}</View><Text style={{fontSize:7.5,color:theme.muted,marginTop:2}}>{scaleNote ? 'Scale: '+scaleNote : 'Rating scale'}</Text></View>;
+  const domain=(name,traits,values,width)=> <View style={[styles.domainTable,{width}]}>{titleBar(name+' DOMAIN')}<View>{traits.map((trait,index)=>{
+    const score=Number(values[trait.id]);
+    const rating=ratingScale.find(item=>Number(item.score)===score)?.label || (values[trait.id]==null?'Not assessed':String(values[trait.id]));
+    return <View key={trait.id || trait.label || index} style={[styles.keyRow,{minHeight:design.blockVariants.ratings==='dots'?20:14}]}>
+      <View style={[styles.keyCell,{width:design.blockVariants.ratings==='dots'?'48%':'62%'}]}><Text style={styles.kvLabel}>{trait.label || trait.name || trait.id}</Text></View>
+      {design.blockVariants.ratings==='dots'
+        ? <View style={{width:'52%',flexDirection:'row',alignItems:'center',justifyContent:'space-around',paddingHorizontal:3}}>{[1,2,3,4,5].map(dot=><View key={dot} style={{width:7,height:7,borderRadius:4,borderWidth:0.7,borderColor:theme.accent,backgroundColor:score>=dot?theme.accent:'#FFFFFF'}}/>)}</View>
+        : <View style={[styles.keyCell,{width:'38%',borderRightWidth:0,alignItems:'center'}]}><Text style={styles.kvValue}>{design.id==='nursery-ratings'?rating:textValue(values[trait.id])}</Text></View>}
+    </View>;
+  })}</View>{design.blockVariants.ratings==='dots'&&scaleNote?<Text style={{fontSize:6.5,color:theme.muted,marginTop:2}}>Scale: {scaleNote}</Text>:null}</View>;
   const domainWidth=layout.domains===2?'31%':'49%';
   const schoolWidth=layout.domains===2?'34%':layout.domains===1?'49%':'100%';
   const hasPrimary=level.includes('primary') || level.includes('nursery');
@@ -242,6 +251,7 @@ function ReportCard({template,data,logo,assets={},components}) {
   const mainTitle=mainComment ? commentHeading : (commentFields[0]?.[0] || commentHeading);
   const tableColumns=design.id==='nursery-ratings' ? [{id:'no',width:0},{id:'subject',width:'48%'},{id:'grade',width:'18%'},{id:'remark',width:'34%'}].filter(column=>column.width!==0) : layout.tableColumns;
   return <Page size="A4" style={styles.page} wrap>
+    {template.features?.showWatermark && design.pageDecor?.watermark && logo ? <Image fixed src={logo} style={{position:'absolute',top:245,left:205,width:150,height:150,opacity:0.06,objectFit:'contain'}}/> : null}
     <View style={styles.header}>
       <View style={styles.logoSlot}>{logo && showLogo ? <Image src={logo} style={styles.logo}/> : null}</View>
       <View style={styles.headerText}>
@@ -294,9 +304,10 @@ function ReportCard({template,data,logo,assets={},components}) {
         : <>{titleBar(mainTitle)}<View style={styles.commentBox}><Text style={{fontSize:8,lineHeight:10}}>{textValue(mainComment)}</Text></View></>}
       <View style={styles.signatureRow}>
         <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Name</Text><Text style={styles.signatureValue}>{teacherName || principalName || DASH}</Text></View>
-        <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Signature</Text>{assets.teacherSignature || assets.principalSignature ? <Image src={assets.teacherSignature || assets.principalSignature} style={{width:90,height:15,objectFit:'contain'}}/> : <Text style={styles.signatureValue}>{DASH}</Text>}</View>
+        <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Signature</Text>{assets.teacherSignature || assets.principalSignature ? <Image src={assets.teacherSignature || assets.principalSignature} style={{width:90,height:15,objectFit:'contain'}}/> : <View style={{height:10,borderBottomWidth:0.7,borderColor:theme.ink,width:95}}/>}</View>
         <View style={[styles.signatureCell,{borderRightWidth:0}]}><Text style={styles.signatureLabel}>Date</Text><Text style={styles.signatureValue}>{textValue(data.dateIssued)}</Text></View>
       </View>
+      {template.features?.showStamp ? <View style={[styles.signatureCell,{width:60,borderRightWidth:0,alignItems:'center'}]}>{assets.stamp?<Image src={assets.stamp} style={{width:44,height:44,objectFit:'contain'}}/>:<View style={{width:42,height:42,borderWidth:1,borderStyle:'dashed',borderColor:theme.muted,borderRadius:21,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:6,color:theme.muted}}>STAMP</Text></View>}</View>:null}
     </View>
     <View fixed style={styles.footer}><View style={styles.footerRule}/><Text style={styles.footerText}>Together for a Brighter Future</Text></View>
   </Page>;
