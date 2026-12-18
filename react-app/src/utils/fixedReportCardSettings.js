@@ -36,7 +36,7 @@ export function buildReportTemplate(settings, level, sampleData=null) {
   const show=settings.show||{};
   const sectionToggle={
     attendance:'attendance',summary:'resultSummary','grade-key':'gradeKey','school-summary':'schoolSummary',
-    'affective-assessment':'affective','psychomotor-assessment':'psychomotor',comments:'comments',
+    'affective-assessment':'affective','psychomotor-assessment':'psychomotor',comments:'comments',footer:'nextTermAndFees',
   };
   const definitions={
     header:{id:'header',type:'header',visible:true,locked:true},
