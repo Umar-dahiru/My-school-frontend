@@ -6,7 +6,7 @@ import { createClassicTemplate } from '../utils/reportTemplateSchema.js';
 import { generatePdfBlob } from '../utils/reportPdfGenerator.jsx';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc=workerUrl;
-const LEVELS=[['nursery','Nursery'],['primary','Primary'],['secondary','JSS / SSS']];
+function levelKey(level){const value=String(level||'').toLowerCase();return value.includes('nursery')?'nursery':value.includes('primary')?'primary':/secondary|jss|sss|junior|senior/.test(value)?'secondary':null;}
 const CACHE_PREFIX='nextech-report-design-thumb-v1:';
 
 function sampleFor(design) {
@@ -67,7 +67,7 @@ async function renderThumbnail(design) {
   return image;
 }
 
-export default function ReportDesignGallery({selectedId,onUse,onCustomize,onSetDefault}) {
+export default function ReportDesignGallery({selectedId,availableLevels=[],onUse,onCustomize,onSetDefault}) {
   const [thumbnails,setThumbnails]=useState({});
   const [errors,setErrors]=useState({});
   const [generating,setGenerating]=useState(true);
@@ -106,7 +106,7 @@ export default function ReportDesignGallery({selectedId,onUse,onCustomize,onSetD
           <p className="mt-1 min-h-10 text-xs text-slate-500">{design.description}</p>
           <div className="mt-2 flex flex-wrap gap-1">{design.levels.map(level=><span key={level} className="rounded-full bg-slate-100 px-2 py-1 text-[10px] capitalize text-slate-600">{level}</span>)}</div>
           <div className="mt-3 grid grid-cols-2 gap-2"><button type="button" onClick={()=>onUse(design)} className="min-h-11 rounded-lg bg-emerald-700 px-3 text-xs font-semibold text-white">Use this design</button><button type="button" onClick={()=>onCustomize(design)} className="min-h-11 rounded-lg border border-slate-300 px-3 text-xs font-semibold">Customize</button></div>
-          <div className="mt-2 grid grid-cols-3 gap-1">{LEVELS.map(([level,label])=><button type="button" key={level} onClick={()=>onSetDefault(design,level)} className="min-h-11 rounded-lg border border-slate-200 px-1 text-[10px] font-medium text-slate-600">Default: {label}</button>)}</div>
+          <div className="mt-2 grid grid-cols-3 gap-1">{availableLevels.filter(level=>design.levels.includes(levelKey(level))).map(level=><button type="button" key={level} onClick={()=>onSetDefault(design,level)} className="min-h-11 rounded-lg border border-slate-200 px-1 text-[10px] font-medium text-slate-600">Default: {level}</button>)}</div>
         </div>
       </article>)}
     </div>
