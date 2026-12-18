@@ -17,7 +17,7 @@ export function resolveLayout(template, data, options = {}) {
   const availableHeight = options.availableHeight || 720;
   const source = template.sections || [];
   const resolved = source.map(section => {
-    if (section.type === 'row') {
+    if (section.type === 'row') {\n      if (section.visible === false) return null;
       const children = (section.children || []).map(child => resolveSection(child, data, narrow, availableWidth)).filter(Boolean);
       return children.length ? {...section, children, childWidth:100/children.length} : null;
     }
