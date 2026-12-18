@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { REPORT_DESIGNS, DEFAULT_REPORT_DESIGN_ID } from '../report-designs/registry.js';
 export const REPORT_FIELD_IDS = [
   'name','admissionNo','gender','class','level','position','promotion','classSize','photo','nextTermBegins','dateIssued','headTeacherComment','teacherSignature','principalSignature',
   'no','subject','ca1','ca2','ca3','exam','total','grade','remark',
@@ -25,8 +26,18 @@ export const reportTemplateZodSchema = z.object({
   name:z.string().trim().min(1).max(80),
   version:z.number().int().positive().optional(),
   level:z.string().trim().max(60).nullable().optional(),
-  page:z.object({size:z.literal('A4'),margin:z.number().min(8).max(60),baseFont:z.union([z.literal(9),z.literal(10),z.literal(11)]),fontFamily:z.literal('Helvetica')}).strict(),
-  theme:z.object({accent:z.string().regex(/^#[0-9a-fA-F]{6}$/),headerFill:z.string().regex(/^#[0-9a-fA-F]{6}$/),border:z.string().regex(/^#[0-9a-fA-F]{6}$/),ink:z.string().regex(/^#[0-9a-fA-F]{6}$/),muted:z.string().regex(/^#[0-9a-fA-F]{6}$/)}).strict(),
+  page:z.object({size:z.literal('A4'),margin:z.number().min(24).max(30),baseFont:z.union([z.literal(9),z.literal(10),z.literal(11)]),fontFamily:z.enum(['Helvetica','Times-Roman'])}).strict(),
+  designId:z.enum(REPORT_DESIGNS.map(design=>design.id)).default(DEFAULT_REPORT_DESIGN_ID),
+  theme:z.object({
+    accent:z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    accent2:z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+    headerFill:z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    zebra:z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+    border:z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    ink:z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    muted:z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    pageBg:z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  }).strict(),
   sections:z.array(z.union([
     sectionSchema,
     z.object({id:z.string().min(1).max(60),type:z.literal('row'),visible:z.boolean().default(true),children:z.array(sectionSchema).min(1).max(3)}).strict(),
@@ -53,8 +64,8 @@ export function validateReportTemplate(template) {
 
 export function createClassicTemplate() {
   return {
-    name:'Classic', version:1, level:null,
-    page:{size:'A4',margin:30,baseFont:10,fontFamily:'Helvetica'},
+    name:'Classic Green', version:1, level:null, designId:DEFAULT_REPORT_DESIGN_ID,
+    page:{size:'A4',margin:28,baseFont:10,fontFamily:'Helvetica'},
     theme:{accent:'#2f7a5f',headerFill:'#e8eef5',border:'#cbd5e1',ink:'#172033',muted:'#647082'},
     sections:[
       {id:'header',type:'header',visible:true,locked:true},
