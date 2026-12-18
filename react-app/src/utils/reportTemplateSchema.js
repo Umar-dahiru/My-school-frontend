@@ -1,3 +1,4 @@
+import { z } from 'zod';
 export const REPORT_FIELD_IDS = [
   'name','admissionNo','gender','class','level','position','promotion','classSize','photo','nextTermBegins',
   'no','subject','ca1','ca2','ca3','exam','total','grade','remark',
@@ -9,29 +10,42 @@ export const REPORT_BLOCK_TYPES = ['header','infoGrid','table','keyValue','grade
 const LOCKED_FIELDS = ['name','admissionNo'];
 const LOCKED_COLUMNS = ['subject','total','grade'];
 
-export function validateReportTemplate(template) {
-  const errors = [];
-  if (!template || typeof template !== 'object') return ['Template must be an object.'];
-  if (!template.name || String(template.name).trim().length > 80) errors.push('Enter a template name of up to 80 characters.');
-  if (template.page?.size !== 'A4' || !Number.isFinite(template.page?.margin) || template.page.margin < 8 || template.page.margin > 60) errors.push('Page must be A4 with a margin between 8 and 60 points.');
-  if (!Number.isInteger(template.page?.baseFont) || ![9,10,11].includes(template.page.baseFont)) errors.push('Base font size must be 9, 10 or 11.');
-  for (const [key,value] of Object.entries(template.theme || {})) if (!/^#[0-9a-f]{6}$/i.test(value || '')) errors.push(`Theme colour ${key} must be a six-digit hex colour.`);
-  if (!Array.isArray(template.sections) || !template.sections.length || template.sections.length > 25) errors.push('A template must contain between 1 and 25 sections.');
-  const flat = (template.sections || []).flatMap(section => section.type === 'row' ? section.children || [] : [section]);
-  const allFields = flat.flatMap(section => section.fields || []);
-  const allColumns = flat.flatMap(section => (section.columns || []).map(column => column.id));
-  for (const section of flat) {
-    if (!REPORT_BLOCK_TYPES.includes(section.type)) errors.push(`Unsupported block type: ${section.type}.`);
-    for (const field of section.fields || []) if (!REPORT_FIELD_IDS.includes(field)) errors.push(`Unknown field: ${field}.`);
-    for (const column of section.columns || []) if (!REPORT_FIELD_IDS.includes(column.id)) errors.push(`Unknown table column: ${column.id}.`);
-    const text = String(section.options?.text || section.options?.footerText || '');
-    if (text.length > 500) errors.push('Custom text must be 500 characters or fewer.');
-    if (/<\/?[a-z][^>]*>|javascript:|<script/i.test(text)) errors.push('Custom text cannot contain HTML or scripts.');
+const sectionSchema = z.object({
+  id:z.string().min(1).max(60),
+  type:z.enum(REPORT_BLOCK_TYPES),
+  visible:z.boolean().default(true),
+  locked:z.boolean().optional(),
+  title:z.string().max(120).optional(),
+  fields:z.array(z.enum(REPORT_FIELD_IDS)).max(30).optional(),
+  columns:z.array(z.object({id:z.enum(REPORT_FIELD_IDS),required:z.boolean().optional(),weight:z.number().positive().max(100).optional()}).strict()).max(20).optional(),
+  options:z.record(z.union([z.string().max(500),z.number(),z.boolean(),z.null()])).optional(),
+}).strict();
+export const reportTemplateZodSchema = z.object({
+  id:z.string().optional(),
+  name:z.string().trim().min(1).max(80),
+  version:z.number().int().positive().optional(),
+  level:z.string().trim().max(60).nullable().optional(),
+  page:z.object({size:z.literal('A4'),margin:z.number().min(8).max(60),baseFont:z.union([z.literal(9),z.literal(10),z.literal(11)]),fontFamily:z.literal('Helvetica')}).strict(),
+  theme:z.object({accent:z.string().regex(/^#[0-9a-fA-F]{6}$/),headerFill:z.string().regex(/^#[0-9a-fA-F]{6}$/),border:z.string().regex(/^#[0-9a-fA-F]{6}$/),ink:z.string().regex(/^#[0-9a-fA-F]{6}$/),muted:z.string().regex(/^#[0-9a-fA-F]{6}$/)}).strict(),
+  sections:z.array(z.union([
+    sectionSchema,
+    z.object({id:z.string().min(1).max(60),type:z.literal('row'),visible:z.boolean().default(true),children:z.array(sectionSchema).min(1).max(3)}).strict(),
+  ])).min(1).max(25),
+}).strict().superRefine((template,ctx)=>{
+  const flat=template.sections.flatMap(section=>section.type==='row'?section.children:[section]);
+  const has=(type,field)=>flat.some(section=>section.type===type&&section.visible&&(section.fields||section.columns?.map(column=>column.id)||[]).includes(field));
+  if(!has('infoGrid','name'))ctx.addIssue({code:'custom',path:['sections'],message:'Student name is required and cannot be hidden.'});
+  if(!has('infoGrid','admissionNo'))ctx.addIssue({code:'custom',path:['sections'],message:'Admission number is required and cannot be hidden.'});
+  if(!flat.some(section=>section.type==='table'&&section.visible!==false&&['subject','total','grade'].every(field=>(section.columns||[]).some(column=>column.id===field))))ctx.addIssue({code:'custom',path:['sections'],message:'The results table must include Subject, Total and Grade.'});
+  for(const section of flat){
+    const strings=Object.values(section.options||{}).filter(value=>typeof value==='string');
+    if(strings.some(value=>value.length>500||/<\\/?[a-z][^>]*>|javascript:|<script/i.test(value)))ctx.addIssue({code:'custom',path:['sections'],message:'Custom text must be 500 characters or fewer and cannot contain HTML or scripts.'});
   }
-  if (LOCKED_FIELDS.some(field => !allFields.includes(field))) errors.push('Student name and admission number are required.');
-  const resultTable = flat.find(section => section.type === 'table' && section.visible !== false);
-  if (!resultTable || LOCKED_COLUMNS.some(field => !(resultTable.columns || []).some(column => column.id === field))) errors.push('The results table must include Subject, Total and Grade.');
-  return errors;
+});
+
+export function validateReportTemplate(template) {
+  const result=reportTemplateZodSchema.safeParse(template);
+  return result.success ? [] : result.error.issues.map(issue=>issue.message);
 }
 
 export function createClassicTemplate() {
