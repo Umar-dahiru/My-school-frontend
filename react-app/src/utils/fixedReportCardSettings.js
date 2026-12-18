@@ -45,7 +45,7 @@ export function buildReportTemplate(settings, level, sampleData=null) {
     attendance:{id:'attendance',type:'keyValue',visible:true,title:'Attendance',fields:['opened','present','late','absent','percent','status']},
     summary:{id:'summary',type:'keyValue',visible:true,title:'Result Summary',fields:['subjectsOffered','subjectsWithResults','passed','failed','total','average','grade','position']},
     'grade-key':{id:'grade-key',type:'gradeKey',visible:true},
-    'school-summary':{id:'school-summary',type:'keyValue',visible:true,title:'School Summary',fields:['nextTermBegins']},
+    'school-summary':{id:'school-summary',type:'keyValue',visible:true,title:'School Summary',fields:['schoolCloses','schoolFees','feesBalance']},
     'affective-assessment':{id:'affective-assessment',type:'keyValue',visible:true,fields:[]},
     'psychomotor-assessment':{id:'psychomotor-assessment',type:'keyValue',visible:true,fields:[]},
     comments:{id:'comments',type:'comments',visible:true,fields:['teacherComment','headTeacherComment','principalComment','teacherSignature','principalSignature']},
