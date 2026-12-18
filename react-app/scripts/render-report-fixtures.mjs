@@ -5,7 +5,7 @@ import { createServer } from 'vite';
 
 const vite=await createServer({server:{middlewareMode:true},appType:'custom'});
 const {generatePdfBlob}=await vite.ssrLoadModule('/src/utils/reportPdfGenerator.jsx');
-const {createClassicTemplate}=await vite.ssrLoadModule('/src/utils/reportTemplateSchema.js');
+const {buildReportTemplate,defaultReportCardSettings}=await vite.ssrLoadModule('/src/utils/fixedReportCardSettings.js');
 const {REPORT_DESIGNS}=await vite.ssrLoadModule('/src/report-designs/registry.js');
 const {createReportDesignFixtures}=await vite.ssrLoadModule('/src/report-designs/fixtures.js');
 
@@ -38,20 +38,12 @@ for(const design of REPORT_DESIGNS){
         }]]
       : standardCases;
   for(const [caseName,data] of cases){
-    const template=createClassicTemplate();
+    const level=design.id==='nursery-ratings'?'Nursery':'Primary';
+    const settings=defaultReportCardSettings(['Nursery','Primary','JSS','SSS']);
+    settings.designByLevel[level.toLowerCase()]=design.id;
+    const template=buildReportTemplate(settings,level);
     template.name=design.name+' · '+caseName;
-    template.designId=design.id;
-    template.theme={...design.theme};
-    template.page={...template.page,fontFamily:design.fontFamily,margin:26};
-    template.sections=design.defaultSections.map(id=>template.sections.find(section=>section.id===id)).filter(Boolean);
-    const table=template.sections.find(section=>section.type==='table');
-    if(table&&design.id==='nigerian-dense'){
-      table.columns=['no','subject','ca1','ca2','exam','total','grade','subjectPosition','remark']
-        .map(id=>({id,required:['subject','total','grade'].includes(id)}));
-    }
-    if(table&&design.id==='nursery-ratings'){
-      table.columns=['subject','total','grade','remark'].map(id=>({id,required:['subject','total','grade'].includes(id)}));
-    }
+    template.page={...template.page,margin:26};
     const filename=design.id+'-'+caseName;
     const pdfPath=join(outputDir,filename+'.pdf');
     const started=performance.now();
@@ -96,15 +88,12 @@ for(const design of REPORT_DESIGNS){
     ...classBase,
     student:{...classBase.student,name:'Fixture Student '+String(index+1).padStart(2,'0'),admissionNo:'FIX-'+String(index+1).padStart(3,'0')},
   }));
-  const classTemplate=createClassicTemplate();
+  const classLevel=design.id==='nursery-ratings'?'Nursery':'Primary';
+  const classSettings=defaultReportCardSettings(['Nursery','Primary','JSS','SSS']);
+  classSettings.designByLevel[classLevel.toLowerCase()]=design.id;
+  const classTemplate=buildReportTemplate(classSettings,classLevel);
   classTemplate.name=design.name+' · 42-student class';
-  classTemplate.designId=design.id;
-  classTemplate.theme={...design.theme};
-  classTemplate.page={...classTemplate.page,fontFamily:design.fontFamily,margin:26};
-  classTemplate.sections=design.defaultSections.map(id=>classTemplate.sections.find(section=>section.id===id)).filter(Boolean);
-  const classTable=classTemplate.sections.find(section=>section.type==='table');
-  if(classTable&&design.id==='nigerian-dense')classTable.columns=['no','subject','ca1','ca2','exam','total','grade','subjectPosition','remark'].map(id=>({id,required:['subject','total','grade'].includes(id)}));
-  if(classTable&&design.id==='nursery-ratings')classTable.columns=['subject','total','grade','remark'].map(id=>({id,required:['subject','total','grade'].includes(id)}));
+  classTemplate.page={...classTemplate.page,margin:26};
   const classFilename=design.id+'-42-students';
   const classPdfPath=join(outputDir,classFilename+'.pdf');
   const classStarted=performance.now();
