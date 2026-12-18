@@ -192,7 +192,7 @@ export default function ReportCardPdfPreview({
     } finally {
       if (requestId === requestRef.current) setLoading(false);
     }
-  }, [classId, studentId, year, term, selectedTemplate, releasePdf, fetchReportBlob, studentCount, students.length, sampleData]);
+  }, [classId, studentId, year, term, releasePdf, fetchReportBlob, studentCount, students.length, sampleData]);
 
   useEffect(() => {
     loadPdf(studentId ? 'student' : 'class');
