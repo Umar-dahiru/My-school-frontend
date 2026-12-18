@@ -73,7 +73,9 @@ export function resolveLayout(template, data, options = {}) {
   const compactFits = fixedHeight + subjectCount * compactRowHeight <= availableHeight;
   const fitMode = normalFits ? 'normal' : compactFits ? 'compact' : 'continuation';
   const rowHeight = fitMode === 'normal' ? normalRowHeight : compactRowHeight;
-  const tableFontSize = fitMode === 'normal' ? 10 : fitMode === 'compact' ? 8.5 : 8;
+  const normalFontSize = template.page?.baseFont || 10;
+  const compactFontSize = Math.max(8.5,Math.min(9,normalFontSize-0.5));
+  const tableFontSize = fitMode === 'normal' ? normalFontSize : fitMode === 'compact' ? compactFontSize : 8;
   const source=template.sections || [];
   const sections=source.map(section=>{
     if(section.type==='row'){
