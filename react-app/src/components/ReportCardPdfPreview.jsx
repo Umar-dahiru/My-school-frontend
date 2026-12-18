@@ -99,11 +99,15 @@ export default function ReportCardPdfPreview({
   }, [cancelRenderTasks]);
 
   const fetchReportBlob = useCallback(async (scope, targetStudentId, signal, onProgress) => {
-    const params = { year, term, offset: 0, limit: 50 };
+    const templates=await get('/report-templates');
+    const available=templates.data || [];
+    const shouldVerify=Boolean(draftTemplate?.features?.showQR || available.some(item=>item.json?.features?.showQR && (item.id===selectedTemplate || item.isDefault)));
+    const verifyParams=shouldVerify?{verify:'1'}:{};
+    const params = { year, term, offset: 0, limit: 50, ...verifyParams };
     let result;
     let records = [];
     if (scope === 'student') {
-      result = await get('/reports/student/' + encodeURIComponent(targetStudentId) + '/data', { year, term, classId });
+      result = await get('/reports/student/' + encodeURIComponent(targetStudentId) + '/data', { year, term, classId, ...verifyParams });
       records = result.students || [];
     } else {
       result = await get('/reports/class/' + encodeURIComponent(classId) + '/data', params);
@@ -111,7 +115,7 @@ export default function ReportCardPdfPreview({
       let offset = records.length;
       while (result.meta?.hasMore) {
         if (signal?.aborted) throw new DOMException('PDF generation cancelled.', 'AbortError');
-        result = await get('/reports/class/' + encodeURIComponent(classId) + '/data', { year, term, offset, limit: 50 });
+        result = await get('/reports/class/' + encodeURIComponent(classId) + '/data', { year, term, offset, limit: 50, ...verifyParams });
         records.push(...(result.students || []));
         offset = records.length;
       }
@@ -141,8 +145,6 @@ export default function ReportCardPdfPreview({
         development: saved ? { settings: levelSettings, ratings: saved.ratings || {}, teacherComment: saved.teacherComment || '' } : record.development,
       };
     });
-    const templates = await get('/report-templates');
-    const available = templates.data || [];
     setTemplateOptions(available);
     const level = result.meta?.class?.level;
     const selected = draftTemplate
