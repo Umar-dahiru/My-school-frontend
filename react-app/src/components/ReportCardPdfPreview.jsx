@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { get } from '../../../js/api.js';
+import { mergeDevelopmentAssessment } from '../utils/mergeDevelopmentAssessment.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -147,7 +148,7 @@ export default function ReportCardPdfPreview({
         period: reportSettings?.period || record.period,
         fees: reportSettings?.fees || record.fees,
         customFields: levelLayout.customFields || record.customFields || [],
-        development: saved ? { settings: levelSettings, ratings: saved.ratings || {}, teacherComment: saved.teacherComment || '' } : record.development,
+        ...mergeDevelopmentAssessment(record, saved, levelSettings),
       };
     });
     setTemplateOptions(available);
