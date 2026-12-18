@@ -4,10 +4,10 @@ import { chunkArray, mergePdfParts } from './reportPdfChunks.js';
 
 const LABELS = {
   name:'Student', admissionNo:'Admission No.', gender:'Gender', class:'Class', level:'Level',
-  position:'Position', promotion:'Promotion', classSize:'Class Size', nextTermBegins:'Next Term Begins',
+  position:'Position', promotion:'Promotion', classSize:'Class Size', nextTermBegins:'Next Term Begins', dateIssued:'Date Issued',
   opened:'School Days', present:'Present', late:'Late', absent:'Absent', percent:'Attendance %', status:'Status',
   passed:'Passed', failed:'Failed', subjectsOffered:'Subjects Offered', subjectsWithResults:'Subjects With Results',
-  total:'Overall Total', average:'Average', grade:'Grade', teacherComment:'Teacher Comment', principalComment:'Principal Comment',
+  total:'Overall Total', average:'Average', grade:'Grade', teacherComment:'Teacher Comment', headTeacherComment:'Head Teacher Comment', principalComment:'Principal Comment', teacherSignature:'Teacher Signature', principalSignature:'Principal Signature',
   no:'No.', subject:'Subject', ca1:'CA 1', ca2:'CA 2', ca3:'CA 3', exam:'Exam', remark:'Remark',
 };
 const valueText = value => value === null || value === undefined || value === '' ? '—' : String(value);
@@ -107,7 +107,7 @@ function ReportCard({ template, data, logo, components }) {
     status:data.attendance?.status, passed:data.summary?.passed, failed:data.summary?.failed,
     subjectsOffered:data.summary?.subjectsOffered, subjectsWithResults:data.summary?.subjectsWithResults,
     total:data.summary?.overallTotal, average:data.summary?.average, grade:data.summary?.grade,
-    teacherComment:data.teacherComment, principalComment:data.principalComment,
+    teacherComment:data.teacherComment, headTeacherComment:data.headTeacherComment, principalComment:data.principalComment,\n    teacherSignature:data.signatures?.teacherImage, principalSignature:data.signatures?.principalImage,
   })[field];
 
   const renderSection = section => {
@@ -150,7 +150,7 @@ function ReportCard({ template, data, logo, components }) {
       {(data.gradeKey || []).map(item => <View key={item.grade} style={styles.pair}><Text>{item.range}</Text><Text>{item.grade} · {item.label}</Text></View>)}
     </View>;
     if (section.type === 'comments') return <View style={styles.section} wrap={false}>
-      {section.fields.map(field => <View key={field} style={styles.comment}><Text style={styles.label}>{LABELS[field] || field}</Text><Text>{valueText(fieldValue(field))}</Text></View>)}
+      {section.fields.map(field => <View key={field} style={styles.comment}><Text style={styles.label}>{LABELS[field] || field}</Text>{field === 'teacherSignature' && data.signatures?.teacherImage ? <Image src={data.signatures.teacherImage} style={{width:110,height:36,objectFit:'contain'}} /> : field === 'principalSignature' && data.signatures?.principalImage ? <Image src={data.signatures.principalImage} style={{width:110,height:36,objectFit:'contain'}} /> : <Text>{valueText(fieldValue(field))}</Text>}{field === 'teacherSignature' ? <Text style={styles.muted}>{data.signatures?.teacherName || ''}</Text> : null}{field === 'principalSignature' ? <Text style={styles.muted}>{data.signatures?.principalName || ''}</Text> : null}</View>)}
     </View>;
     if (section.type === 'text') return <View style={styles.section}><Text>{section.options?.text || ''}</Text></View>;
     if (section.type === 'spacer') return <View style={{ height:Math.min(60, Math.max(4, Number(section.options?.height) || 12)) }} />;
