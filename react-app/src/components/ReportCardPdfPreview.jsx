@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-import { get } from '../../../js/api.js';
+import { get, put } from '../../../js/api.js';
 import { mergeDevelopmentAssessment } from '../utils/mergeDevelopmentAssessment.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
@@ -101,7 +101,7 @@ export default function ReportCardPdfPreview({
       return generatePdfBlob(draftTemplate,[sampleData],{signal,onProgress:(done,total)=>onProgress?.(done,total)});
     }
     const initialSettings=await get('/report-settings');
-    const reportCardSettings=initialSettings.reportCardSettings;
+    const reportCardSettings=initialSettings.period?.settingsSnapshot || initialSettings.reportCardSettings;
     const shouldVerify=Boolean(reportCardSettings?.show?.verificationQr);
     const verifyParams=shouldVerify?{verify:'1'}:{};
     const params = { year, term, offset: 0, limit: 50, ...verifyParams };
@@ -362,6 +362,17 @@ export default function ReportCardPdfPreview({
         file = await fetchReportBlob(isStudent ? 'student' : 'class', targetStudentId, controller.signal, (done, total) => setGenerationProgress({ done, total }));
       }
       if (!file) throw new Error('The PDF is not ready yet.');
+      if (!sampleData) {
+        const issueSettings=await get('/report-settings',{year,term});
+        if (!issueSettings.period?.settingsSnapshot && issueSettings.reportCardSettings) {
+          await put('/report-settings/snapshot',{
+            year,term,
+            settingsVersion:issueSettings.reportCardSettings.version || 1,
+            designId:'per-level',
+            settingsSnapshot:issueSettings.reportCardSettings,
+          });
+        }
+      }
       saveBlob(file, isStudent ? studentFileName : classFileName);
     } catch (cause) {
       setError(cause?.message || 'Unable to download the PDF.');
