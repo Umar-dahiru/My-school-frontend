@@ -360,7 +360,7 @@ function ReportCard({template,data,logo,assets={},components}) {
       {modernStatItems.map(([label,value])=><View key={label} style={{flexGrow:1,alignItems:'center'}}><Text style={{fontSize:7,color:theme.muted}}>{label}</Text><Text style={{fontSize:10,fontWeight:'bold',color:theme.accent}}>{textValue(value)}</Text></View>)}
     </View> : null}</>},
     {rank:sectionRank(['student-info'],1),key:'student-info',node:<>{sectionEnabled('student-info') ? <View style={styles.section}>
-      <View style={styles.grid}>{Array.from({length:Math.ceil(fieldRows.length/4)},(_,rowIndex)=><View key={'info-row-'+rowIndex} style={styles.infoRow}>{fieldRows.slice(rowIndex*4,rowIndex*4+4).map(row=><View key={row[0]} style={styles.infoCell}><Text style={[styles.smallLabel,{color:theme.ink}]}>{row[0]}: {textValue(row[1])}</Text></View>)}</View>)}</View></View> : null}</>},
+      <View style={styles.grid}>{Array.from({length:Math.ceil(fieldRows.length/4)},(_,rowIndex)=><View key={'info-row-'+rowIndex} style={styles.infoRow}>{fieldRows.slice(rowIndex*4,rowIndex*4+4).map(row=>{const longName=/name/i.test(row[0])&&String(row[1]??'').length>22;const lineStyle=longName?[styles.smallLabel,{fontSize:6.5,lineHeight:8,color:theme.ink}]:[styles.smallLabel,{color:theme.ink}];return <View key={row[0]} style={styles.infoCell}><Text style={lineStyle}>{row[0]}: {textValue(row[1])}</Text></View>;})}</View>)}</View></View> : null}</>},
     {rank:sectionRank(['results'],2),key:'results',node:<><View style={styles.section}>
       {titleBar(design.id==='nursery-ratings'?'LEARNING AREAS':'SUBJECT RESULTS')}
       <View style={styles.table}>
