@@ -106,15 +106,25 @@ export default function ReportTemplatesPage() {
 
   function useDesign(design) {
     setDraft(current=>{
-      const next={...current,designId:design.id,theme:{...design.theme},page:{...current.page,fontFamily:design.fontFamily,margin:26}};
-      const tableIndex=next.sections.findIndex(section=>section.type==='table');
-      if(tableIndex>=0 && design.id==='nigerian-dense') {
-        next.sections=next.sections.map((section,index)=>index===tableIndex?{...section,columns:['no','subject','ca1','ca2','exam','total','grade','subjectPosition','remark'].map(id=>({id,required:['subject','total','grade'].includes(id)}))}:section);
-      }
-      if(tableIndex>=0 && design.id==='nursery-ratings') {
-        next.sections=next.sections.map((section,index)=>index===tableIndex?{...section,columns:['subject','total','grade','remark'].map(id=>({id,required:['subject','total','grade'].includes(id)}))}:section);
-      }
-      return next;
+      const defaults={
+        header:{id:'header',type:'header',visible:true,locked:true},
+        'student-info':{id:'student-info',type:'infoGrid',visible:true,locked:true,fields:['name','admissionNo','gender','class','level','position','promotion','classSize']},
+        results:{id:'results',type:'table',visible:true,locked:true,columns:['no','subject','ca1','ca2','ca3','exam','total','grade','remark'].map(id=>({id,required:['subject','total','grade'].includes(id)}))},
+        attendance:{id:'attendance',type:'keyValue',visible:true,title:'Attendance',fields:['opened','present','late','absent','percent','status']},
+        summary:{id:'summary',type:'keyValue',visible:true,title:'Result Summary',fields:['subjectsOffered','subjectsWithResults','passed','failed','total','average','grade','position']},
+        'grade-key':{id:'grade-key',type:'gradeKey',visible:true},
+        'school-summary':{id:'school-summary',type:'keyValue',visible:true,title:'School Summary',fields:['nextTermBegins']},
+        'affective-assessment':{id:'affective-assessment',type:'keyValue',visible:true,fields:[]},
+        'psychomotor-assessment':{id:'psychomotor-assessment',type:'keyValue',visible:true,fields:[]},
+        comments:{id:'comments',type:'comments',visible:true,fields:['teacherComment','headTeacherComment','principalComment','teacherSignature','principalSignature']},
+        footer:{id:'footer',type:'footer',visible:true,fields:['nextTermBegins','dateIssued']},
+      };
+      const existing=new Map(current.sections.filter(section=>section.type!=='row').map(section=>[section.id,section]));
+      const sections=design.defaultSections.map(id=>existing.get(id)||defaults[id]).filter(Boolean);
+      const tableIndex=sections.findIndex(section=>section.type==='table');
+      if(tableIndex>=0 && design.id==='nigerian-dense')sections[tableIndex]={...sections[tableIndex],columns:['no','subject','ca1','ca2','exam','total','grade','subjectPosition','remark'].map(id=>({id,required:['subject','total','grade'].includes(id)}))};
+      if(tableIndex>=0 && design.id==='nursery-ratings')sections[tableIndex]={...sections[tableIndex],columns:['subject','total','grade','remark'].map(id=>({id,required:['subject','total','grade'].includes(id)}))};
+      return {...current,designId:design.id,theme:{...design.theme},page:{...current.page,fontFamily:design.fontFamily,margin:26},sections};
     });
     setDirty(true);setErrors([]);setMessage(design.name+' selected. Save the template to apply it to reports.');
   }
