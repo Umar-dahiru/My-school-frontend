@@ -250,7 +250,23 @@ function ReportCard({template,data,logo,assets={},components}) {
   const principalName=data.signatures?.principalName || data.principalName || '';
   const mainTitle=mainComment ? commentHeading : (commentFields[0]?.[0] || commentHeading);
   const tableColumns=design.id==='nursery-ratings' ? [{id:'no',width:0},{id:'subject',width:'48%'},{id:'grade',width:'18%'},{id:'remark',width:'34%'}].filter(column=>column.width!==0) : layout.tableColumns;
-  return <Page size="A4" style={styles.page} wrap>
+  const schoolDomainBlock=(schoolRows.length || layout.affective || layout.psychomotor) ? <View style={[styles.section,styles.schoolDomainRow]} wrap={false}>
+    <View style={[styles.schoolTable,{width:schoolWidth}]}>{titleBar('SCHOOL SUMMARY')}{schoolRows.map((row,index)=><View key={'school'+index} style={[styles.keyRow,{minHeight:15}]}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{row[0].toLowerCase().includes('fees')?money(row[1]):textValue(row[1])}</Text></View></View>)}</View>
+    {layout.affective ? domain('AFFECTIVE',affectiveTraits,affectiveValues,domainWidth) : null}
+    {layout.psychomotor ? domain('PSYCHOMOTOR',psychomotorTraits,psychomotorValues,domainWidth) : null}
+  </View> : null;
+  const commentsBlock=<View style={styles.section} wrap={false}>
+    {secondary && secondaryComments.length>1
+      ? <View style={styles.commentRow}>{secondaryComments.map(item=><View key={item[0]} style={{flexGrow:1,flexBasis:0}}>{titleBar(item[0])}<View style={styles.commentBox}><Text style={{fontSize:8,lineHeight:10}}>{item[1]}</Text></View></View>)}</View>
+      : <>{titleBar(mainTitle)}<View style={styles.commentBox}><Text style={{fontSize:8,lineHeight:10}}>{textValue(mainComment)}</Text></View></>}
+    <View style={styles.signatureRow}>
+      <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Name</Text><Text style={styles.signatureValue}>{teacherName || principalName || DASH}</Text></View>
+      <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Signature</Text>{assets.teacherSignature || assets.principalSignature ? <Image src={assets.teacherSignature || assets.principalSignature} style={{width:90,height:15,objectFit:'contain'}}/> : <View style={{height:10,borderBottomWidth:0.7,borderColor:theme.ink,width:95}}/>}</View>
+      <View style={[styles.signatureCell,{borderRightWidth:0}]}><Text style={styles.signatureLabel}>Date</Text><Text style={styles.signatureValue}>{textValue(data.dateIssued)}</Text></View>
+    </View>
+    {template.features?.showStamp ? <View style={[styles.signatureCell,{width:60,borderRightWidth:0,alignItems:'center'}]}>{assets.stamp?<Image src={assets.stamp} style={{width:44,height:44,objectFit:'contain'}}/>:<View style={{width:42,height:42,borderWidth:1,borderStyle:'dashed',borderColor:theme.muted,borderRadius:21,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:6,color:theme.muted}}>STAMP</Text></View>}</View>:null}
+  </View>;
+  return <><Page size="A4" style={styles.page} wrap>
     {template.features?.showWatermark && design.pageDecor?.watermark && logo ? <Image fixed src={logo} style={{position:'absolute',top:245,left:205,width:150,height:150,opacity:0.06,objectFit:'contain'}}/> : null}
     <View style={styles.header}>
       <View style={styles.logoSlot}>{logo && showLogo ? <Image src={logo} style={styles.logo}/> : null}</View>
@@ -281,8 +297,8 @@ function ReportCard({template,data,logo,assets={},components}) {
         {subjects.map((subject,index)=><View key={subject.id || subject.subject || index} wrap={false} style={[styles.tr,{height:layout.rowHeight,backgroundColor:index%2===0?theme.stripe:'#ffffff'}]}>
           {tableColumns.map(column=>{
             const value=column.id==='no'?index+1:column.id==='subject'?(subject.subject || subject.subjectName || subject.learningArea || subject.name):subject[column.id];
-            const isLeft=column.id==='subject'||column.id==='remark';
-            return <View key={column.id} style={[styles.td,{width:column.width,height:layout.rowHeight},isLeft?styles.leftCell:null]}><Text style={[styles.tdText,isLeft?styles.leftText:null,column.id==='remark'?{fontWeight:'bold'}:null]}>{textValue(value)}</Text></View>;
+            const isLeft=column.id==='subject';
+            return <View key={column.id} style={[styles.td,{width:column.width,height:layout.rowHeight},isLeft?styles.leftCell:null]}><Text wrap={column.id==='grade'||column.id==='remark'?false:undefined} style={[styles.tdText,isLeft?styles.leftText:null,column.id==='remark'?{fontWeight:'bold'}:null]}>{textValue(value)}</Text></View>;
           })}
         </View>)}
       </View>
@@ -293,22 +309,16 @@ function ReportCard({template,data,logo,assets={},components}) {
       {pairTable('ATTENDANCE SUMMARY',attendanceRows)}
       <View style={styles.summaryTable}>{titleBar('KEY TO GRADES')}<View style={styles.table}>{gradeRows.map((row,index)=><View key={'grade'+index} style={styles.keyRow}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{row[1]}</Text></View></View>)}</View></View>
     </View>}
-    <View style={[styles.section,styles.schoolDomainRow]} wrap={false}>
-      <View style={[styles.schoolTable,{width:schoolWidth}]}>{titleBar('SCHOOL SUMMARY')}{schoolRows.map((row,index)=><View key={'school'+index} style={[styles.keyRow,{minHeight:15}]}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{row[0].toLowerCase().includes('fees')?money(row[1]):textValue(row[1])}</Text></View></View>)}</View>
-      {layout.affective ? domain('AFFECTIVE',affectiveTraits,affectiveValues,domainWidth) : null}
-      {layout.psychomotor ? domain('PSYCHOMOTOR',psychomotorTraits,psychomotorValues,domainWidth) : null}
-    </View>
-    <View style={styles.section} wrap={false}>
-      {secondary && secondaryComments.length>1
-        ? <View style={styles.commentRow}>{secondaryComments.map(item=><View key={item[0]} style={{flexGrow:1,flexBasis:0}}>{titleBar(item[0])}<View style={styles.commentBox}><Text style={{fontSize:8,lineHeight:10}}>{item[1]}</Text></View></View>)}</View>
-        : <>{titleBar(mainTitle)}<View style={styles.commentBox}><Text style={{fontSize:8,lineHeight:10}}>{textValue(mainComment)}</Text></View></>}
-      <View style={styles.signatureRow}>
-        <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Name</Text><Text style={styles.signatureValue}>{teacherName || principalName || DASH}</Text></View>
-        <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Signature</Text>{assets.teacherSignature || assets.principalSignature ? <Image src={assets.teacherSignature || assets.principalSignature} style={{width:90,height:15,objectFit:'contain'}}/> : <View style={{height:10,borderBottomWidth:0.7,borderColor:theme.ink,width:95}}/>}</View>
-        <View style={[styles.signatureCell,{borderRightWidth:0}]}><Text style={styles.signatureLabel}>Date</Text><Text style={styles.signatureValue}>{textValue(data.dateIssued)}</Text></View>
-      </View>
-      {template.features?.showStamp ? <View style={[styles.signatureCell,{width:60,borderRightWidth:0,alignItems:'center'}]}>{assets.stamp?<Image src={assets.stamp} style={{width:44,height:44,objectFit:'contain'}}/>:<View style={{width:42,height:42,borderWidth:1,borderStyle:'dashed',borderColor:theme.muted,borderRadius:21,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:6,color:theme.muted}}>STAMP</Text></View>}</View>:null}
-    </View>
+    {!layout.continuationRequired ? <>{schoolDomainBlock}{commentsBlock}</> : null}
     <View fixed style={styles.footer}><View style={styles.footerRule}/><Text style={styles.footerText}>Together for a Brighter Future</Text></View>
-  </Page>;
+  </Page>
+  {layout.continuationRequired ? <Page size="A4" style={styles.page} wrap>
+    <View style={{height:38,justifyContent:'center',borderBottomWidth:0.7,borderColor:theme.border,marginBottom:8}}>
+      <Text style={{fontSize:8,fontWeight:'bold',color:theme.accent}}>{String(school.name||'').toUpperCase()} · REPORT CARD CONTINUED</Text>
+      <Text style={{fontSize:7,color:theme.muted}}>{student.name || ''} · {data.term || ''} {data.session || ''}</Text>
+    </View>
+    {schoolDomainBlock}{commentsBlock}
+    <View fixed style={styles.footer}><View style={styles.footerRule}/><Text style={styles.footerText}>Together for a Brighter Future</Text></View>
+  </Page> : null}
+  </>;
 }
