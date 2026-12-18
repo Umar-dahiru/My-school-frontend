@@ -209,7 +209,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     grid:{flexDirection:'row',flexWrap:'wrap',alignContent:'flex-start',alignItems:'flex-start',borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
     infoCell:{width:'25%',minHeight:25,paddingHorizontal:5,paddingVertical:3,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,justifyContent:'center'},
     smallLabel:{fontSize:7.5,color:theme.muted,marginBottom:2},
-    infoValue:{fontSize:9.5,fontWeight:'bold',lineHeight:11,flexWrap:'wrap'},
+    infoValue:{fontSize:9.5,fontWeight:'bold',lineHeight:11},
     table:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
     tableHead:{flexDirection:'row',backgroundColor:design.id==='modern-banner'?'#123F36':theme.accent,borderBottomWidth:0.5,borderColor:theme.border},
     th:{height:20,justifyContent:'center',alignItems:'center',paddingHorizontal:2,borderRightWidth:0.5,borderColor:theme.border},
