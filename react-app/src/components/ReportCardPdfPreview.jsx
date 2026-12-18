@@ -35,6 +35,7 @@ export default function ReportCardPdfPreview({
   students = [],
   studentCount = 0,
   draftTemplate = null,
+  sampleData = null,
   onClose,
 }) {
   const [blob, setBlob] = useState(null);
@@ -99,6 +100,10 @@ export default function ReportCardPdfPreview({
   }, [cancelRenderTasks]);
 
   const fetchReportBlob = useCallback(async (scope, targetStudentId, signal, onProgress) => {
+    if(sampleData) {
+      const { generatePdfBlob } = await import('../utils/reportPdfGenerator.jsx');
+      return generatePdfBlob(draftTemplate,[sampleData],{signal,onProgress:(done,total)=>onProgress?.(done,total)});
+    }
     const templates=await get('/report-templates');
     const available=templates.data || [];
     const shouldVerify=Boolean(draftTemplate?.features?.showQR || available.some(item=>item.json?.features?.showQR && (item.id===selectedTemplate || item.isDefault)));
@@ -161,10 +166,10 @@ export default function ReportCardPdfPreview({
       onProgress: (done, total) => onProgress?.(done, total),
     });
     return blob;
-  }, [classId, year, term, selectedTemplate, draftTemplate]);
+  }, [classId, year, term, selectedTemplate, draftTemplate, sampleData]);
 
   const loadPdf = useCallback(async (scope = studentId ? 'student' : 'class') => {
-    if (!classId || !year || !term || (scope === 'student' && !studentId)) return;
+    if ((!classId && !sampleData) || !year || !term || (scope === 'student' && !studentId && !sampleData)) return;
     const requestId = ++requestRef.current;
     generationControllerRef.current?.abort();
     const controller = new AbortController();
@@ -203,7 +208,7 @@ export default function ReportCardPdfPreview({
     } finally {
       if (requestId === requestRef.current) setLoading(false);
     }
-  }, [classId, studentId, year, term, selectedTemplate, releasePdf, fetchReportBlob, studentCount, students.length]);
+  }, [classId, studentId, year, term, selectedTemplate, releasePdf, fetchReportBlob, studentCount, students.length, sampleData]);
 
   useEffect(() => {
     loadPdf(studentId ? 'student' : 'class');
