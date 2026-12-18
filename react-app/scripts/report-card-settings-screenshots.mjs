@@ -37,12 +37,12 @@ try{
   await page.getByText('Report cards',{exact:true}).waitFor();
   await page.waitForFunction(()=>document.querySelectorAll('[data-testid="report-design-thumbnail"]').length===4,{timeout:60000});
   await page.screenshot({path:output+'/settings-top-360.png'});
+  const levelSelect=page.locator('label').filter({hasText:'Primary'}).locator('select');
+  await levelSelect.selectOption('classic-green');
   await page.getByText('Behaviour',{exact:true}).scrollIntoViewIfNeeded();
   await page.screenshot({path:output+'/settings-middle-360.png'});
   await page.getByText('Look',{exact:true}).scrollIntoViewIfNeeded();
   await page.screenshot({path:output+'/settings-bottom-360.png'});
-  const levelSelect=page.locator('label').filter({hasText:'Primary'}).locator('select');
-  await levelSelect.selectOption('classic-green');
   await page.getByRole('switch',{name:'Attendance'}).click();
   await page.getByTestId('report-card-preview').click();
   await page.getByRole('button',{name:'Preview with a real student'}).waitFor({timeout:30000});
