@@ -48,6 +48,8 @@ async function renderThumbnail(design) {
   template.designId=design.id;
   template.theme={...design.theme};
   template.page={...template.page,fontFamily:design.fontFamily,margin:26};
+  const sectionsById=new Map(template.sections.map(section=>[section.id,section]));
+  template.sections=design.defaultSections.map(id=>sectionsById.get(id)).filter(Boolean);
   const table=template.sections.find(section=>section.type==='table');
   if(table && design.id==='nigerian-dense')table.columns=['no','subject','ca1','ca2','exam','total','grade','subjectPosition','remark'].map(id=>({id,required:['subject','total','grade'].includes(id)}));
   if(table && design.id==='nursery-ratings')table.columns=['subject','total','grade','remark'].map(id=>({id,required:['subject','total','grade'].includes(id)}));
@@ -75,7 +77,7 @@ export default function ReportDesignGallery({selectedId,availableLevels=[],onPre
     let active=true;
     async function load() {
       for(const design of REPORT_DESIGNS) {
-        const cacheKey=CACHE_PREFIX+design.id+':'+JSON.stringify(design.theme);
+        const cacheKey=CACHE_PREFIX+design.id+':'+JSON.stringify([design.theme,design.blockVariants,design.defaultSections]);
         let cached=null;
         try{cached=sessionStorage.getItem(cacheKey);}catch{}
         if(cached){if(active)setThumbnails(old=>({...old,[design.id]:cached}));continue;}
