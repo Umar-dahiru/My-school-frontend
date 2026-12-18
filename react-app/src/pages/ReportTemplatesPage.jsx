@@ -17,7 +17,7 @@ function SortableSection({ section, index, total, onChange, onMove, onRemove, on
   const style = {transform:CSS.Transform.toString(transform),transition};
   const fields = section.fields || [];
   const columns = section.columns || [];
-  const locked = Boolean(section.locked);
+  const locked = Boolean(section.locked) || (section.type === 'row' && (section.children || []).some(child => child.locked));
   return <article ref={setNodeRef} style={style} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
     <div className="flex flex-wrap items-center gap-2">
       <button type="button" aria-label="Drag section" {...attributes} {...listeners} className="min-h-11 min-w-11 rounded-lg border border-slate-200 text-lg touch-none">⠿</button>
