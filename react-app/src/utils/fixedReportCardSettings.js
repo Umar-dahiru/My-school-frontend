@@ -51,7 +51,7 @@ export function buildReportTemplate(settings, level, sampleData=null) {
     comments:{id:'comments',type:'comments',visible:true,fields:['teacherComment','headTeacherComment','principalComment','teacherSignature','principalSignature']},
     footer:{id:'footer',type:'footer',visible:true,fields:['nextTermBegins','dateIssued'],options:{footerText:settings.footerText||''}},
   };
-  const sections=(design.defaultSections||[]).filter(id=>!sectionToggle[id] || show[sectionToggle[id]]!==false).map(id=>({...definitions[id]})).filter(Boolean);
+  const sections=(design.defaultSections||[]).filter(id=>!sectionToggle[id] || (design.supports.includes(sectionToggle[id]) && show[sectionToggle[id]]!==false)).map(id=>({...definitions[id]})).filter(Boolean);
   const info=sections.find(section=>section.id==='student-info');
   if(info) info.fields=info.fields.filter(field=>{
     if(field==='photo')return show.photo!==false&&design.supports.includes('photo');
