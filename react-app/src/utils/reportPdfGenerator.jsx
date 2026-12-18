@@ -10,12 +10,12 @@ const money = value => {
   const numeric = Number(value);
   return Number.isFinite(numeric) ? 'NGN ' + numeric.toLocaleString('en-NG',{minimumFractionDigits:2,maximumFractionDigits:2}) : String(value);
 };
-let cachedLogo = null;
+const imageCache = new Map();
 
 async function logoDataUrl(source) {
   if (!source) return null;
   if (source.startsWith('data:')) return source;
-  if (cachedLogo?.source === source) return cachedLogo.value;
+  if (imageCache.has(source)) return imageCache.get(source);
   try {
     const response = await fetch(source,{mode:'cors'});
     if (!response.ok) return null;
@@ -26,7 +26,7 @@ async function logoDataUrl(source) {
       reader.onerror = () => resolve(null);
       reader.readAsDataURL(blob);
     });
-    cachedLogo = {source,value};
+    imageCache.set(source,value);
     return value;
   } catch { return null; }
 }
@@ -58,15 +58,25 @@ export async function generatePdfBlob(template, students, {onProgress=()=>{},sig
   if (!Array.isArray(students) || !students.length) throw new Error('At least one student report is required.');
   const {pdf,Document,Page,Text,View,Image,StyleSheet,Font} = await import('@react-pdf/renderer');
   Font.registerHyphenationCallback(word => [word]);
-  const records = students.map(hydrate);
-  const logo = records[0]?.reportSettings?.header?.showLogo === false ? null : await logoDataUrl(records[0]?.school?.logoUrl || records[0]?.school?.logo || null);
+  const records = await Promise.all(students.map(async raw => {
+    const data=hydrate(raw);
+    const assets={
+      logo: data.reportSettings?.header?.showLogo === false ? null : await logoDataUrl(data.school?.logoUrl || data.school?.logo || null),
+      photo: data.student?.photoUrl ? await logoDataUrl(data.student.photoUrl) : null,
+      teacherSignature: data.signatures?.teacherImage ? await logoDataUrl(data.signatures.teacherImage) : null,
+      principalSignature: data.signatures?.principalImage ? await logoDataUrl(data.signatures.principalImage) : null,
+      stamp: data.school?.stampUrl ? await logoDataUrl(data.school.stampUrl) : null,
+    };
+    return {...data,__pdfAssets:assets};
+  }));
+  const logo = records[0]?.__pdfAssets?.logo || null;
   const chunks = chunkArray(records,10);
   const parts = [];
   let completed = 0;
   for (let chunkIndex=0;chunkIndex<chunks.length;chunkIndex+=1) {
     if (signal?.aborted) throw new DOMException('PDF generation cancelled.','AbortError');
     const docs = React.createElement(Document,null,...chunks[chunkIndex].map((data,index) =>
-      React.createElement(ReportCard,{key:completed+index,template,data,logo,components:{Page,Text,View,Image,StyleSheet}})));
+      React.createElement(ReportCard,{key:completed+index,template,data,logo:data.__pdfAssets?.logo || logo,assets:data.__pdfAssets || {},components:{Page,Text,View,Image,StyleSheet}})));
     const blob = await pdf(docs).toBlob();
     parts.push(new Uint8Array(await blob.arrayBuffer()));
     completed += chunks[chunkIndex].length;
@@ -77,7 +87,7 @@ export async function generatePdfBlob(template, students, {onProgress=()=>{},sig
   return mergePdfParts(parts);
 }
 
-function ReportCard({template,data,logo,components}) {
+function ReportCard({template,data,logo,assets={},components}) {
   const {Page,Text,View,Image,StyleSheet}=components;
   const school=data.school || {};
   const student=data.student || {};
@@ -147,7 +157,9 @@ function ReportCard({template,data,logo,components}) {
     logoSlot:{width:66,height:62,justifyContent:'center',alignItems:'flex-start'},
     logo:{width:56,height:56,objectFit:'contain'},
     headerText:{flexGrow:1,flexBasis:0,alignItems:'center',justifyContent:'center',paddingHorizontal:2},
-    rightSlot:{width:66},
+    rightSlot:{width:66,height:62,justifyContent:'center',alignItems:'flex-end'},
+    photo:{width:design.photo?.size || 58,height:design.photo?.size || 58,objectFit:'cover',borderRadius:design.id==='modern-banner'?7:3},
+    photoPlaceholder:{width:design.photo?.size || 58,height:design.photo?.size || 58,borderWidth:1,borderStyle:'dashed',borderColor:theme.border,alignItems:'center',justifyContent:'center'},
     schoolName:{fontSize:design.id==='nigerian-dense'?13:12,fontWeight:'bold',color:theme.accent,textAlign:design.id==='nursery-ratings'?'left':'center',lineHeight:13.5},
     motto:{fontSize:8.5,fontStyle:'italic',color:theme.muted,textAlign:'center',marginTop:3},
     headerLine:{fontSize:8,color:theme.muted,textAlign:'center',marginTop:2},
@@ -238,7 +250,7 @@ function ReportCard({template,data,logo,components}) {
         {school.address ? <Text style={styles.headerLine}>{school.address}</Text> : null}
         {(school.phone || school.email) ? <Text style={styles.headerLine}>{[school.phone ? 'Tel: '+school.phone : '',school.email ? 'Email: '+school.email : ''].filter(Boolean).join(' | ')}</Text> : null}
       </View>
-      <View style={styles.rightSlot}/>
+      <View style={styles.rightSlot}>{showPhoto ? <Image src={assets.photo} style={styles.photo}/> : showPhotoPlaceholder ? <View style={styles.photoPlaceholder}><Text style={{fontSize:7,color:theme.muted}}>Photo</Text></View> : null}</View>
     </View>
     <View style={styles.reportBar}>
       <Text style={styles.reportTitle}>{design.id==='nigerian-dense'?'PRIMARY / SECONDARY SCHOOL REPORT SHEET':'STUDENT ACADEMIC REPORT CARD'}</Text>
@@ -271,7 +283,7 @@ function ReportCard({template,data,logo,components}) {
       {pairTable('ATTENDANCE SUMMARY',attendanceRows)}
       <View style={styles.summaryTable}>{titleBar('KEY TO GRADES')}<View style={styles.table}>{gradeRows.map((row,index)=><View key={'grade'+index} style={styles.keyRow}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{row[1]}</Text></View></View>)}</View></View>
     </View>}
-    <View style={[styles.section,styles.schoolDomainRow]}>
+    <View style={[styles.section,styles.schoolDomainRow]} wrap={false}>
       <View style={[styles.schoolTable,{width:schoolWidth}]}>{titleBar('SCHOOL SUMMARY')}{schoolRows.map((row,index)=><View key={'school'+index} style={[styles.keyRow,{minHeight:15}]}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{row[0].toLowerCase().includes('fees')?money(row[1]):textValue(row[1])}</Text></View></View>)}</View>
       {layout.affective ? domain('AFFECTIVE',affectiveTraits,affectiveValues,domainWidth) : null}
       {layout.psychomotor ? domain('PSYCHOMOTOR',psychomotorTraits,psychomotorValues,domainWidth) : null}
@@ -282,7 +294,7 @@ function ReportCard({template,data,logo,components}) {
         : <>{titleBar(mainTitle)}<View style={styles.commentBox}><Text style={{fontSize:8,lineHeight:10}}>{textValue(mainComment)}</Text></View></>}
       <View style={styles.signatureRow}>
         <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Name</Text><Text style={styles.signatureValue}>{teacherName || principalName || DASH}</Text></View>
-        <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Signature</Text>{data.signatures?.teacherImage || data.signatures?.principalImage ? <Image src={data.signatures.teacherImage || data.signatures.principalImage} style={{width:90,height:15,objectFit:'contain'}}/> : <Text style={styles.signatureValue}>{DASH}</Text>}</View>
+        <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Signature</Text>{assets.teacherSignature || assets.principalSignature ? <Image src={assets.teacherSignature || assets.principalSignature} style={{width:90,height:15,objectFit:'contain'}}/> : <Text style={styles.signatureValue}>{DASH}</Text>}</View>
         <View style={[styles.signatureCell,{borderRightWidth:0}]}><Text style={styles.signatureLabel}>Date</Text><Text style={styles.signatureValue}>{textValue(data.dateIssued)}</Text></View>
       </View>
     </View>
