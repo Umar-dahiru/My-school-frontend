@@ -103,9 +103,9 @@ function ReportCard({template,data,logo,components}) {
   const gradeKey=data.gradeKey || [];
   const subjects=data.subjects || [];
   const commentFields=[
-    ['CLASS TEACHER\\'S COMMENT',data.teacherComment || development.teacherComment],
-    ['HEAD TEACHER\\'S COMMENT',data.headTeacherComment],
-    ['PRINCIPAL\\'S COMMENT',data.principalComment],
+    ['CLASS TEACHER\'S COMMENT',data.teacherComment || development.teacherComment],
+    ['HEAD TEACHER\'S COMMENT',data.headTeacherComment],
+    ['PRINCIPAL\'S COMMENT',data.principalComment],
   ].filter(item=>item[1]);
   const styles=StyleSheet.create({
     page:{paddingTop:28,paddingHorizontal:28,paddingBottom:34,fontFamily:'Helvetica',fontSize:9,color:theme.ink,backgroundColor:'#ffffff'},
@@ -183,12 +183,12 @@ function ReportCard({template,data,logo,components}) {
   const domainWidth=layout.domains===2?'31%':'50%';
   const schoolWidth=layout.domains===2?'34%':layout.domains===1?'50%':'100%';
   const hasPrimary=level.includes('primary') || level.includes('nursery');
-  const commentHeading=hasPrimary ? 'HEAD TEACHER\\'S COMMENT' : 'CLASS TEACHER\\'S COMMENT';
+  const commentHeading=hasPrimary ? 'HEAD TEACHER\'S COMMENT' : 'CLASS TEACHER\'S COMMENT';
   const mainComment=hasPrimary ? (data.headTeacherComment || data.teacherComment) : data.teacherComment;
   const teacherName=data.signatures?.teacherName || data.teacherName || '';
   const principalName=data.signatures?.principalName || data.principalName || '';
   const mainTitle=mainComment ? commentHeading : (commentFields[0]?.[0] || commentHeading);
-  const otherComments=secondary ? commentFields.filter(item=>item[0]!=='CLASS TEACHER\\'S COMMENT') : [];
+  const otherComments=secondary ? commentFields.filter(item=>item[0]!=='CLASS TEACHER\'S COMMENT') : [];
   return <Page size="A4" style={styles.page} wrap>
     <View style={styles.header}>
       <View style={styles.logoSlot}>{logo ? <Image src={logo} style={styles.logo}/> : null}</View>
@@ -235,7 +235,7 @@ function ReportCard({template,data,logo,components}) {
     </View>
     <View style={styles.section} wrap={false}>
       {secondary && commentFields.length>1
-        ? <View style={styles.commentRow}>{commentFields.filter(item=>item[0]!=='CLASS TEACHER\\'S COMMENT').slice(0,2).map(item=><View key={item[0]} style={{flexGrow:1,flexBasis:0}}>{titleBar(item[0])}<View style={styles.commentBox}><Text style={{fontSize:8,lineHeight:10}}>{item[1]}</Text></View></View>)}</View>
+        ? <View style={styles.commentRow}>{commentFields.filter(item=>item[0]!=='CLASS TEACHER\'S COMMENT').slice(0,2).map(item=><View key={item[0]} style={{flexGrow:1,flexBasis:0}}>{titleBar(item[0])}<View style={styles.commentBox}><Text style={{fontSize:8,lineHeight:10}}>{item[1]}</Text></View></View>)}</View>
         : <>{titleBar(mainTitle)}<View style={styles.commentBox}><Text style={{fontSize:8,lineHeight:10}}>{textValue(mainComment)}</Text></View></>}
       <View style={styles.signatureRow}>
         <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Name</Text><Text style={styles.signatureValue}>{teacherName || principalName || DASH}</Text></View>
