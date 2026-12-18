@@ -55,8 +55,12 @@ for(const design of REPORT_DESIGNS){
     const pages=Number(info.match(/^Pages:\s+(\d+)/m)?.[1]||0);
     const extractedText=execFileSync('pdftotext',[pdfPath,'-'],{encoding:'utf8'});
     const expectedSchoolName=String(data.school?.name||'').toUpperCase();
+    const expectedStudentName=data.student?.name;
+    const expectedComment=data.headTeacherComment||data.teacherComment||data.principalComment;
     const firstExpectedSubject=design.id==='nursery-ratings'?data.learningAreas?.[0]?.learningArea:data.subjects?.[0]?.subject;
     if(expectedSchoolName&&!extractedText.includes(expectedSchoolName))throw new Error('School name missing from PDF text: '+filename);
+    if(expectedStudentName&&!extractedText.includes(expectedStudentName))throw new Error('Student name missing from PDF text: '+filename);
+    if(expectedComment&&!extractedText.includes(expectedComment))throw new Error('Comment text missing from PDF text: '+filename);
     if(firstExpectedSubject&&!extractedText.includes(firstExpectedSubject))throw new Error('First subject or learning area missing from PDF text: '+filename);
     const sizeBytes=(await stat(pdfPath)).size;
     if(!pages||!sizeBytes)throw new Error('The renderer produced an empty PDF for '+filename);
