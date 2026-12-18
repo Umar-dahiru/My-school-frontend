@@ -162,7 +162,7 @@ export default function ReportTemplatesPage() {
         ? await put('/report-templates/'+selectedId,{...payload,id:undefined})
         : await post('/report-templates',payload);
       await post('/report-templates/'+saved.id+'/default',{level});
-      setSelectedId(saved.id);setDraft(saved.json);setTemplates(current=>[...current.filter(item=>item.id!==saved.id),{...saved,isDefault:true}]);
+      setSelectedId(saved.id);setDraft(saved.json);setTemplates(current=>[...current.filter(item=>item.id!==saved.id).map(item=>item.level===level?{...item,isDefault:false}:item),{...saved,isDefault:true}]);
       setDirty(false);setMessage(design.name+' is now the default for '+level+'.');
     } catch(error) { setMessage(error.message||'Unable to set the design default.'); }
     finally { setBusy(false); }
