@@ -55,8 +55,9 @@ test('more than fifteen subjects reduce table font size and row height',()=>{
   const template=createClassicTemplate();
   const data={...base,subjects:Array.from({length:20},(_,i)=>({subject:'Subject '+i,total:50,grade:'C'}))};
   const result=resolveLayout(template,data);
-  assert.equal(result.tableFontSize,9);
-  assert.equal(result.rowHeight,18);
+  assert.equal(result.tableFontSize,8);
+  assert.equal(result.rowHeight,16);
+  assert.equal(result.fitMode,'continuation');
 });
 test('info grid uses at most four columns and two on narrow layouts',()=>{
   const template=createClassicTemplate();
@@ -76,9 +77,9 @@ test('client schema rejects hidden locked fields and malformed theme colours',()
 test('subject rows tighten from ten to fifteen subjects',()=>{
   const template=createClassicTemplate();
   const rows=count=>resolveLayout(template,{...base,subjects:Array.from({length:count},(_,i)=>({subject:'Subject '+i,total:50,grade:'C'}))});
-  assert.equal(rows(10).rowHeight,24);
-  assert.equal(rows(14).rowHeight,19);
-  assert.equal(rows(15).rowHeight,18);
+  assert.equal(rows(10).rowHeight,20);
+  assert.equal(rows(14).rowHeight,16);
+  assert.equal(rows(15).rowHeight,16);
 });
 
 test('domain tables reserve widths from the school summary row only when configured and assessed',()=>{
@@ -113,4 +114,26 @@ test('domain tables reserve widths from the school summary row only when configu
   const none=resolveLayout(template,{...data,development:{...data.development,ratings:{affective:{},psychomotor:{}}}});
   assert.equal(none.domains,0);
   assert.equal(none.schoolSummaryWidth,100);
+});
+
+import { REPORT_DESIGNS, validateReportDesignRegistry } from '../report-designs/registry.js';
+import { hasAccessibleContrast } from './reportDesignUtils.js';
+
+test('all phase-one designs are registered and have valid unique IDs',()=>{
+  assert.equal(validateReportDesignRegistry(),true);
+  assert.deepEqual(REPORT_DESIGNS.map(item=>item.id),['classic-green','modern-banner','nursery-ratings','nigerian-dense']);
+});
+test('fit resolver keeps 15-subject reports at readable sizes and signals continuation beyond fit',()=>{
+  const template=createClassicTemplate();
+  const result=resolveLayout(template,{...base,subjects:Array.from({length:15},(_,i)=>({subject:'Subject '+i,total:50,grade:'C'}))});
+  assert.ok(result.tableFontSize>=8);
+  assert.ok(result.rowHeight>=16);
+  const long=resolveLayout(template,{...base,subjects:Array.from({length:22},(_,i)=>({subject:'Subject '+i,total:50,grade:'C'}))});
+  assert.equal(long.continuationRequired,true);
+  assert.ok(long.tableFontSize>=8);
+});
+test('white text contrast warning is calculated against design accent',()=>{
+  assert.equal(hasAccessibleContrast('#000000','#FFFFFF'),true);
+  assert.equal(hasAccessibleContrast('#FFFFFF','#1B7A66'),true);
+  assert.equal(hasAccessibleContrast('#FFFFFF','#F4FAF8'),false);
 });
