@@ -18,15 +18,17 @@ try{
   const page=await browser.newPage({viewport:{width:360,height:800},deviceScaleFactor:1});
   await page.route('**/*',async route=>{
     const url=new URL(route.request().url());
+    const cors={'access-control-allow-origin':'*','access-control-allow-methods':'GET,PUT,OPTIONS','access-control-allow-headers':'content-type,authorization'};
+    if(route.request().method()==='OPTIONS'){await route.fulfill({status:204,headers:cors});return;}
     if(url.pathname.endsWith('/report-settings')){
       if(route.request().method()==='PUT'){
         const body=route.request().postDataJSON();
-        await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({...body,version:2})});
-      }else await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({sections:['Nursery','Primary','JSS','SSS'],reportCardSettings:settings,period:{year:'2026/2027',term:'First Term'},fees:{}})});
+        await route.fulfill({status:200,contentType:'application/json',headers:cors,body:JSON.stringify({...body,version:2})});
+      }else await route.fulfill({status:200,contentType:'application/json',headers:cors,body:JSON.stringify({sections:['Nursery','Primary','JSS','SSS'],reportCardSettings:settings,period:{year:'2026/2027',term:'First Term'},fees:{}})});
       return;
     }
-    if(url.pathname.endsWith('/settings')){await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({logo:null,schoolName:'Sample School'})});return;}
-    if(url.pathname.includes('/public/branding')){await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({logo:null})});return;}
+    if(url.pathname.endsWith('/settings')){await route.fulfill({status:200,contentType:'application/json',headers:cors,body:JSON.stringify({logo:null,schoolName:'Sample School'})});return;}
+    if(url.pathname.includes('/public/branding')){await route.fulfill({status:200,contentType:'application/json',headers:cors,body:JSON.stringify({logo:null})});return;}
     await route.continue();
   });
   await page.goto('http://127.0.0.1:4173/scripts/report-card-settings-screenshot.html');
