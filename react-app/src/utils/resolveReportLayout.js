@@ -27,7 +27,10 @@ function hasDomain(template, data, domain) {
   const matching = sections.filter(section => (section.id || '').toLowerCase().includes(domain));
   const level = data.student?.level || data.meta?.class?.level || '';
   const layoutEnabled = data.reportSettings?.layouts?.[level]?.[domain + 'Assessment'];
-  const configured = matching.length ? matching.some(section => section.visible !== false) : layoutEnabled === true;
+  // Either the design template or the legacy per-level report setting may enable a domain.
+  const configured = matching.length
+    ? matching.some(section => section.visible !== false) || layoutEnabled === true
+    : layoutEnabled === true;
   const development = data.development || data.developmentAssessment || {};
   const traits = development.settings?.[domain + 'Traits'] || development[domain + 'Traits'] || data[domain + 'Traits'] || [];
   // A configured domain must remain visible even before the student has ratings.
