@@ -21,7 +21,7 @@ export function resolveLayout(template, data, options = {}) {
   const resolved = source.map(section => {
     if (section.type === 'row') {
       if (section.visible === false) return null;
-      const children = (section.children || []).map(child => resolveSection(child, data, narrow, availableWidth)).filter(Boolean);
+      const children = (section.children || []).map(child => resolveSection(child, data, narrow, availableWidth / Math.max(1, (section.children || []).length))).filter(Boolean);
       return children.length ? {...section, children, childWidth:100/children.length} : null;
     }
     return resolveSection(section, data, narrow, availableWidth);
@@ -61,7 +61,7 @@ function resolveSection(section, data, narrow, width) {
     const total = weights.reduce((sum,value)=>sum+value,0);
     copy.columns = copy.columns.map((column,index)=>({...column,width:width*weights[index]/total}));
   }
-  if (section.type === 'comments' && !keepEmpty && !(data.teacherComment || data.principalComment)) return null;
+  if (section.type === 'comments' && !keepEmpty && !(data.teacherComment || data.headTeacherComment || data.principalComment || (section.fields || []).some(field => field === 'teacherSignature' ? data.signatures?.teacherImage : field === 'principalSignature' ? data.signatures?.principalImage : false))) return null;
   if (section.type === 'gradeKey' && !(data.gradeKey || []).length && !keepEmpty) return null;
   return copy;
 }
