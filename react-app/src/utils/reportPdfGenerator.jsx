@@ -247,6 +247,16 @@ function ReportCard({template,data,logo,assets={},components}) {
   const positionText=data.classPosition==null?DASH:
     (typeof data.classPosition==='string'&&/out of|of \d/i.test(data.classPosition)
       ? data.classPosition : ordinal(data.classPosition)+' out of '+(data.classSize || DASH)+' students');
+  const modernStatItems=[
+    ['TOTAL',summary.overallTotal],['AVERAGE',summary.average],
+    ...(summary.aggregate!=null?[['AGGREGATE',summary.aggregate]]:[]),
+    ...(summary.division!=null?[['DIVISION',summary.division]]:[]),
+    ...(summary.classAverage!=null?[['CLASS AVG.',summary.classAverage]]:[]),
+    ...(summary.cumulativeAverage!=null?[['CUM. AVG.',summary.cumulativeAverage]]:[]),
+    ...(attendance.percent!=null?[['ATTENDANCE',String(attendance.percent)+'%']]:[]),
+    ...(data.classSize!=null?[['PUPILS',data.classSize]]:[]),
+    ['POSITION',positionText],
+  ].filter(([,value])=>value!==null&&value!==undefined&&value!=='');
   const baseFieldRows=[
     ['Student Name',student.name],['Admission No.',student.admissionNo],['Gender',student.gender],['Class / Section',student.className || student.class],
     ['Education Level',student.level || student.educationLevel],['Class Position',positionText],
@@ -345,8 +355,8 @@ function ReportCard({template,data,logo,assets={},components}) {
       <Text style={styles.reportTitle}>{design.id==='nigerian-dense'?'PRIMARY / SECONDARY SCHOOL REPORT SHEET':'STUDENT ACADEMIC REPORT CARD'}</Text>
       <Text style={styles.reportSub}>{data.term} | {data.session} Session</Text>
     </View></> : null}</>},
-    {rank:sectionRank(['student-info'],1)+0.1,key:'modern-stats',node:<>{design.id==='modern-banner' && sectionEnabled('student-info') ? <View style={{flexDirection:'row',justifyContent:'space-between',backgroundColor:'#EEF5F2',borderRadius:6,padding:6,marginTop:5}}>
-      {[['TOTAL',summary.overallTotal],['AVERAGE',summary.average],...(summary.aggregate!=null?[['AGGREGATE',summary.aggregate]]:[]),...(summary.division!=null?[['DIVISION',summary.division]]:[]),...(summary.classAverage!=null?[['CLASS AVG.',summary.classAverage]]:[]),...(summary.cumulativeAverage!=null?[['CUM. AVG.',summary.cumulativeAverage]]:[]),...(attendance.percent!=null?[['ATTENDANCE',String(attendance.percent)+'%']]:[]),...(data.classSize!=null?[['PUPILS',data.classSize]]:[]),['POSITION',positionText]].filter(([,value])=>value!==null&&value!==undefined&&value!=='').map(([label,value])=><View key={label} style={{flexGrow:1,alignItems:'center'}}><Text style={{fontSize:7,color:theme.muted}}>{label}</Text><Text style={{fontSize:10,fontWeight:'bold',color:theme.accent}}>{textValue(value)}</Text></View>)}
+    {rank:sectionRank(['student-info'],1)+0.1,key:'modern-stats',node:<>{design.id==='modern-banner' && sectionEnabled('student-info') && modernStatItems.length ? <View style={{flexDirection:'row',justifyContent:'space-between',backgroundColor:'#EEF5F2',borderRadius:6,padding:6,marginTop:5}}>
+      {modernStatItems.map(([label,value])=><View key={label} style={{flexGrow:1,alignItems:'center'}}><Text style={{fontSize:7,color:theme.muted}}>{label}</Text><Text style={{fontSize:10,fontWeight:'bold',color:theme.accent}}>{textValue(value)}</Text></View>)}
     </View> : null}</>},
     {rank:sectionRank(['student-info'],1),key:'student-info',node:<>{sectionEnabled('student-info') ? <View style={styles.section}>
       <View style={styles.grid}>{fieldRows.map((row,index)=><View key={row[0]} style={styles.infoCell}><Text style={styles.smallLabel}>{row[0]}:</Text><Text style={styles.infoValue}>{textValue(row[1])}</Text></View>)}</View>
