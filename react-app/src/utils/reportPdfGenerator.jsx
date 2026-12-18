@@ -291,7 +291,10 @@ function ReportCard({template,data,logo,assets={},components}) {
   const mainTitle=mainComment ? commentHeading : (commentFields[0]?.[0] || commentHeading);
   const tableColumns=design.id==='nursery-ratings' ? [{id:'no',width:0},{id:'subject',width:'48%'},{id:'grade',width:'18%'},{id:'remark',width:'34%'}].filter(column=>column.width!==0) : layout.tableColumns;
   const schoolDomainBlock=((sectionEnabled('school-summary') && schoolRows.length) || layout.affective || layout.psychomotor) ? <View style={[styles.section,styles.schoolDomainRow]} wrap={false}>
-    <View style={[styles.schoolTable,{width:schoolWidth}]}>{sectionEnabled('school-summary')&&schoolRows.length?titleBar('SCHOOL SUMMARY'):null}{sectionEnabled('school-summary')?schoolRows.map((row,index)=><View key={'school'+index} style={[styles.keyRow,{minHeight:15}]}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{row[0].toLowerCase().includes('fees')?money(row[1]):textValue(row[1])}</Text></View></View>):null}</View>
+    {sectionEnabled('school-summary')&&schoolRows.length ? design.id==='modern-banner'
+      ? <View style={{width:schoolWidth,padding:5,backgroundColor:theme.stripe,borderRadius:6}}>{schoolRows.map((row,index)=><Text key={'school-line'+index} style={{fontSize:7.5,color:theme.ink,marginBottom:3}}>{row[0]}: {row[0].toLowerCase().includes('fees')?money(row[1]):textValue(row[1])}</Text>)}</View>
+      : <View style={[styles.schoolTable,{width:schoolWidth}]}>{titleBar('SCHOOL SUMMARY')}{schoolRows.map((row,index)=><View key={'school'+index} style={[styles.keyRow,{minHeight:15}]}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{row[0].toLowerCase().includes('fees')?money(row[1]):textValue(row[1])}</Text></View></View>)}</View>
+      : null}
     {layout.affective ? domain('AFFECTIVE',affectiveTraits,affectiveValues,domainWidth) : null}
     {layout.psychomotor ? domain('PSYCHOMOTOR',psychomotorTraits,psychomotorValues,domainWidth) : null}
   </View> : null;
