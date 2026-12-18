@@ -363,7 +363,7 @@ function ReportCard({template,data,logo,assets={},components}) {
         const longName=/name/i.test(row[0])&&String(row[1]??'').length>22;
         const valueStyle=longName?[styles.infoValue,{fontSize:8.5}]:styles.infoValue;
         return <View key={row[0]} style={[styles.infoCell,{width:longName?'50%':'25%'}]}><Text style={styles.smallLabel}>{row[0]}:</Text><Text style={valueStyle}>{textValue(row[1])}</Text></View>;
-      })}</View> : null}</>},
+      })}</View></View> : null}</>},
     {rank:sectionRank(['results'],2),key:'results',node:<><View style={styles.section}>
       {titleBar(design.id==='nursery-ratings'?'LEARNING AREAS':'SUBJECT RESULTS')}
       <View style={styles.table}>
