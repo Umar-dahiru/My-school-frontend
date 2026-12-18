@@ -100,7 +100,7 @@ export default function ReportCardPdfPreview({
       const { generatePdfBlob } = await import('../utils/reportPdfGenerator.jsx');
       return generatePdfBlob(draftTemplate,[sampleData],{signal,onProgress:(done,total)=>onProgress?.(done,total)});
     }
-    const initialSettings=await get('/report-settings');
+    const initialSettings=await get('/report-settings',{year,term});
     const reportCardSettings=initialSettings.period?.settingsSnapshot || initialSettings.reportCardSettings;
     const shouldVerify=Boolean(reportCardSettings?.show?.verificationQr);
     const verifyParams=shouldVerify?{verify:'1'}:{};
