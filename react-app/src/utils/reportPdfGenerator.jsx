@@ -164,7 +164,7 @@ function ReportCard({ template, data, logo, components }) {
 
   return <Page size="A4" style={styles.page} wrap>
     {layout.sections.map(section => section.type === 'row'
-      ? <View key={section.id} style={{ flexDirection:'row', gap:8 }}>
+      ? <View key={section.id} style={{ flexDirection:'row' }}>
         {section.children.map(child => <View key={child.id} style={{ width:section.childWidth+'%' }}>{renderSection(child)}</View>)}
       </View>
       : <View key={section.id}>{renderSection(section)}</View>)}
