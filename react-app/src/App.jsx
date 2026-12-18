@@ -14,7 +14,6 @@ import ExamPapersPage from './pages/ExamPapersPage.jsx';
 import AssessmentsPage from './pages/AssessmentsPage.jsx';
 import ResultsReviewPage from './pages/ResultsReviewPage.jsx';
 import ReportsPage from './pages/ReportsPage.jsx';
-import ReportTemplatesPage from './pages/ReportTemplatesPage.jsx';
 import PromotionsPage from './pages/PromotionsPage.jsx';
 import AnnouncementsPage from './pages/AnnouncementsPage.jsx';
 import SchoolSettingsPage from './pages/SchoolSettingsPage.jsx';
@@ -80,7 +79,7 @@ export default function App() {
         <Route path="/grading-settings" element={<Navigate to="/settings#grading-settings" replace />} />
         <Route path="/results-review" element={<ResultsReviewPage />} />
         <Route path="/reports" element={<ReportsPage />} />
-        <Route path="/report-templates" element={<ReportTemplatesPage />} />
+        <Route path="/report-templates" element={<Navigate to="/settings#report-cards" replace />} />
         <Route path="/promotions" element={<PromotionsPage />} />
         <Route path="/announcements" element={<AnnouncementsPage />} />
         <Route path="/settings" element={<SchoolSettingsPage />} />
