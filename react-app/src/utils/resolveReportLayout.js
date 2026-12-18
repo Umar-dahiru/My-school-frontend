@@ -30,9 +30,9 @@ function hasDomain(template, data, domain) {
   const configured = matching.length ? matching.some(section => section.visible !== false) : layoutEnabled === true;
   const development = data.development || data.developmentAssessment || {};
   const traits = development.settings?.[domain + 'Traits'] || development[domain + 'Traits'] || data[domain + 'Traits'] || [];
-  const ratings = development.ratings?.[domain] || data.ratings?.[domain] || data[domain] || {};
-  const hasRatings = Object.values(ratings || {}).some(value => value !== null && value !== undefined && value !== '');
-  return configured && traits.length > 0 && hasRatings;
+  // A configured domain must remain visible even before the student has ratings.
+  // The PDF renderer labels each blank value as "Not assessed".
+  return configured && traits.length > 0;
 }
 
 function resolveSection(section, data, narrow, width) {
