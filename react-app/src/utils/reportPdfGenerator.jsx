@@ -156,7 +156,7 @@ function ReportCard({ template, data, logo, components }) {
     if (section.type === 'text') return <View style={styles.section}><Text>{section.options?.text || ''}</Text></View>;
     if (section.type === 'spacer') return <View style={{ height:Math.min(60, Math.max(4, Number(section.options?.height) || 12)) }} />;
     if (section.type === 'footer') return <View fixed style={styles.footer}>
-      <Text>{section.options?.footerText || (data.nextTermBegins ? 'Next Term Begins: ' + data.nextTermBegins : '')}</Text>
+      {section.options?.footerText ? <Text>{section.options.footerText}</Text> : section.fields.map(field => <Text key={field}>{LABELS[field] || field}: {valueText(fieldValue(field))}</Text>)}
     </View>;
     return null;
   };
