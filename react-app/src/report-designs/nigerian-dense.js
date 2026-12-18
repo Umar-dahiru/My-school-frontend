@@ -9,5 +9,5 @@ export default {
   blockVariants:{header:'serif-centred',info:'dense-fields',summary:'compact-key',table:'cognitive',ratings:'dots',comments:'ruled',signatures:'image-or-line',footer:'date-line'},
   pageDecor:{border:'thin',watermark:false,bottomBand:false},
   photo:{size:52},
-  defaultSections:['header','student-info','results','attendance','summary','grade-key','school-summary','affective-assessment','psychomotor-assessment','comments','footer'],
+  defaultSections:['header','student-info','results','grade-key','affective-assessment','psychomotor-assessment','comments','footer'],
 };
