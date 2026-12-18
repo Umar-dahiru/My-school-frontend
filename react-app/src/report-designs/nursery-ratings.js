@@ -10,5 +10,5 @@ export default {
   blockVariants:{header:'nursery-pill',info:'tinted-photo-band',summary:'hidden',table:'learning-areas',ratings:'text',comments:'tinted-cards',signatures:'stamp-qr',footer:'key-line'},
   pageDecor:{border:'none',watermark:false,bottomBand:false},
   photo:{size:64},
-  defaultSections:['header','student-info','affective-assessment','psychomotor-assessment','results','comments','grade-key','footer'],
+  defaultSections:['header','student-info','attendance','summary','affective-assessment','psychomotor-assessment','results','school-summary','comments','grade-key','footer'],
 };
