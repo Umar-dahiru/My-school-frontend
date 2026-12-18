@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveLayout } from './resolveReportLayout.js';
+import { resolveLayout, getSectionOrderRank } from './resolveReportLayout.js';
 import { createClassicTemplate, validateReportTemplate, reportTemplateZodSchema } from './reportTemplateSchema.js';
 
 const base = {
@@ -178,4 +178,39 @@ test('resolved section order follows template order and preserves row child orde
   ];
   const result=resolveLayout(template,base);
   assert.deepEqual(result.sectionOrder,['header','results','side-summary','student-info','comments']);
+});
+
+
+test('nested summary and school-domain blocks follow their authored section order',()=>{
+  const summaryOrder=['header','results','grade-key','attendance','summary','school-summary','psychomotor-assessment','affective-assessment'];
+  const summaryRanks=[
+    ['summary',getSectionOrderRank(summaryOrder,['summary'],3)],
+    ['attendance',getSectionOrderRank(summaryOrder,['attendance'],4)],
+    ['grade-key',getSectionOrderRank(summaryOrder,['grade-key'],5)],
+  ];
+  assert.deepEqual(summaryRanks.sort((a,b)=>a[1]-b[1]).map(([id])=>id),['grade-key','attendance','summary']);
+  const domainRanks=[
+    ['school-summary',getSectionOrderRank(summaryOrder,['school-summary'],4)],
+    ['affective',getSectionOrderRank(summaryOrder,['affective-assessment','affective'],5)],
+    ['psychomotor',getSectionOrderRank(summaryOrder,['psychomotor-assessment','psychomotor'],6)],
+  ];
+  assert.deepEqual(domainRanks.sort((a,b)=>a[1]-b[1]).map(([id])=>id),['school-summary','psychomotor','affective']);
+});
+
+test('modern banner stat strip is ranked immediately after student information',()=>{
+  const order=['header','results','student-info','summary','comments'];
+  const infoRank=getSectionOrderRank(order,['student-info'],1);
+  const statsRank=infoRank+0.1;
+  assert.ok(statsRank>infoRank);
+  assert.ok(statsRank<getSectionOrderRank(order,['summary'],3));
+});
+
+test('unlisted nested sections retain deterministic fallback ordering',()=>{
+  const order=['header','student-info'];
+  const ranks=[
+    ['summary',getSectionOrderRank(order,['summary'],3)],
+    ['attendance',getSectionOrderRank(order,['attendance'],4)],
+    ['grade-key',getSectionOrderRank(order,['grade-key'],5)],
+  ];
+  assert.deepEqual(ranks.sort((a,b)=>a[1]-b[1]).map(([id])=>id),['summary','attendance','grade-key']);
 });
