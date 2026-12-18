@@ -5,68 +5,61 @@ const FIELD_VALUES = (field, data) => ({
   promotion:data.promotion, classSize:data.classSize, photo:data.student?.photoUrl,
   nextTermBegins:data.nextTermBegins, dateIssued:data.dateIssued, headTeacherComment:data.headTeacherComment,
   teacherSignature:data.signatures?.teacherImage, principalSignature:data.signatures?.principalImage,
-  opened:data.attendance?.opened, present:data.attendance?.present,
-  late:data.attendance?.late, absent:data.attendance?.absent, percent:data.attendance?.percent,
-  status:data.attendance?.status, passed:data.summary?.passed, failed:data.summary?.failed,
-  subjectsOffered:data.summary?.subjectsOffered, subjectsWithResults:data.summary?.subjectsWithResults,
-  total:data.summary?.overallTotal, average:data.summary?.average, grade:data.summary?.grade,
-  teacherComment:data.teacherComment, principalComment:data.principalComment,
+  opened:data.attendance?.opened, present:data.attendance?.present, late:data.attendance?.late,
+  absent:data.attendance?.absent, percent:data.attendance?.percent, status:data.attendance?.status,
+  passed:data.summary?.passed, failed:data.summary?.failed, subjectsOffered:data.summary?.subjectsOffered,
+  subjectsWithResults:data.summary?.subjectsWithResults, total:data.summary?.overallTotal,
+  average:data.summary?.average, grade:data.summary?.grade, teacherComment:data.teacherComment,
+  principalComment:data.principalComment,
 }[field]);
 
+const flatten = sections => (sections || []).flatMap(section =>
+  section.type === 'row' ? (section.visible === false ? [] : section.children || []) : [section]
+);
+
+function hasDomain(template, data, domain) {
+  const sections = flatten(template.sections);
+  const configured = sections.some(section => section.visible !== false &&
+    (section.id || '').toLowerCase().includes(domain));
+  const development = data.development || data.developmentAssessment || {};
+  const traits = development.settings?.[domain + 'Traits'] || development[domain + 'Traits'] ||
+    data[domain + 'Traits'] || [];
+  const ratings = development.ratings?.[domain] || data.ratings?.[domain] || data[domain] || {};
+  const hasRatings = Object.keys(ratings || {}).some(key => ratings[key] !== null && ratings[key] !== undefined && ratings[key] !== '');
+  return configured && traits.length > 0 && hasRatings;
+}
+
 export function resolveLayout(template, data, options = {}) {
-  const narrow = Boolean(options.narrow);
-  const availableWidth = options.availableWidth || 535;
-  const availableHeight = options.availableHeight || 720;
-  const source = template.sections || [];
-  const resolved = source.map(section => {
-    if (section.type === 'row') {
-      if (section.visible === false) return null;
-      const children = (section.children || []).map(child => resolveSection(child, data, narrow, availableWidth)).filter(Boolean);
-      if (!children.length) return null;
-      const childWidth = 100 / children.length;
-      const fittedChildren = children.map(child => child.type === 'table'
-        ? {...child, columns:child.columns.map(column => ({...column, width:column.width * childWidth / 100}))}
-        : child);
-      return {...section, children:fittedChildren, childWidth};
-    }
-    return resolveSection(section, data, narrow, availableWidth);
-  }).filter(Boolean);
-  const table = resolved.find(section => section.type === 'table');
+  const contentWidth = options.availableWidth || 539;
   const subjectCount = data.subjects?.length || 0;
-  const rowHeight = subjectCount > 15 ? 18 : Math.max(18, Math.min(26, (availableHeight - 260) / Math.max(1, subjectCount)));
+  const affective = hasDomain(template, data, 'affective');
+  const psychomotor = hasDomain(template, data, 'psychomotor');
+  const domains = Number(affective) + Number(psychomotor);
+  const fixedHeight = 520 + (domains ? 48 : 0);
+  const availableHeight = options.availableHeight || 786;
+  const subjectSpace = Math.max(18 * subjectCount, availableHeight - fixedHeight);
+  const rowHeight = Math.max(18, Math.min(subjectCount > 15 ? 18 : 24, subjectSpace / Math.max(1, subjectCount)));
+  const tableFontSize = subjectCount > 15 || rowHeight <= 18 ? 9 : 9;
+  const sections = flatten(template.sections).filter(section => section.visible !== false);
+  const schoolSummary = domains === 2 ? 34 : domains === 1 ? 50 : 100;
+  const domainWidth = domains === 2 ? 31 : 50;
   return {
-    sections:resolved,
-    contentWidth:availableWidth,
+    sections,
+    contentWidth,
     subjectCount,
     rowHeight,
-    tableFontSize:subjectCount > 15 ? 9 : template.page?.baseFont || 10,
-    tableColumns:table?.columns || [],
+    tableFontSize,
+    affective,
+    psychomotor,
+    domains,
+    schoolSummaryWidth:schoolSummary,
+    affectiveWidth:affective ? domainWidth : 0,
+    psychomotorWidth:psychomotor ? domainWidth : 0,
+    tableColumns:[
+      {id:'no',width:28},{id:'subject',width:150},{id:'ca1',width:40},{id:'ca2',width:40},
+      {id:'ca3',width:40},{id:'exam',width:44},{id:'total',width:44},{id:'grade',width:44},{id:'remark',width:109},
+    ],
   };
 }
 
-function resolveSection(section, data, narrow, width) {
-  if (section.visible === false) return null;
-  const keepEmpty = Boolean(section.options?.keepEmpty) || Boolean(section.locked)
-    || (section.type === 'footer' && Boolean(section.options?.footerText));
-  const copy = {...section};
-  if (Array.isArray(section.fields)) {
-    const requiredFields = section.locked && section.type === 'infoGrid' ? ['name','admissionNo'] : [];
-    copy.fields = section.fields.filter(field => requiredFields.includes(field) || !EMPTY(FIELD_VALUES(field,data)));
-    if (!copy.fields.length && !keepEmpty) return null;
-    if (section.type === 'infoGrid') copy.columnCount = Math.min(copy.fields.length || 1, narrow ? 2 : 4);
-  }
-  if (section.type === 'table') {
-    copy.columns = (section.columns || []).filter(column => {
-      if (column.required) return true;
-      return (data.subjects || []).some(subject => !EMPTY(subject[column.id]));
-    });
-    if (!copy.columns.some(column => column.id === 'subject')) copy.columns.unshift({id:'subject',required:true});
-    if (!copy.columns.length) return null;
-    const weights = copy.columns.map(column => Number(column.weight) > 0 ? Number(column.weight) : (column.id === 'subject' ? 2.5 : 1));
-    const total = weights.reduce((sum,value)=>sum+value,0);
-    copy.columns = copy.columns.map((column,index)=>({...column,width:width*weights[index]/total}));
-  }
-  if (section.type === 'comments' && !keepEmpty && !(data.teacherComment || data.headTeacherComment || data.principalComment || (section.fields || []).some(field => field === 'teacherSignature' ? data.signatures?.teacherImage : field === 'principalSignature' ? data.signatures?.principalImage : false))) return null;
-  if (section.type === 'gradeKey' && !(data.gradeKey || []).length && !keepEmpty) return null;
-  return copy;
-}
+export { hasDomain };
