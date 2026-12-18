@@ -41,7 +41,7 @@ export function resolveLayout(template, data, options = {}) {
 
 function resolveSection(section, data, narrow, width) {
   if (section.visible === false) return null;
-  const keepEmpty = Boolean(section.options?.keepEmpty) || Boolean(section.locked);
+  const keepEmpty = Boolean(section.options?.keepEmpty) || Boolean(section.locked)\n    || (section.type === 'footer' && Boolean(section.options?.footerText));
   const copy = {...section};
   if (Array.isArray(section.fields)) {
     const requiredFields = section.locked && section.type === 'infoGrid' ? ['name','admissionNo'] : [];
