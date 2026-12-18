@@ -3,7 +3,6 @@ import * as pdfjsLib from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { get } from '../../../js/api.js';
 import { mergeDevelopmentAssessment } from '../utils/mergeDevelopmentAssessment.js';
-import { generateReportCardsPdfBlob } from '../utils/reportCardPdfPipeline.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -47,7 +46,6 @@ export default function ReportCardPdfPreview({
   const [loading, setLoading] = useState(false);
   const [downloading, setDownloading] = useState('');
   const [error, setError] = useState('');
-  const [selectedTemplate, setSelectedTemplate] = useState(template);
   const [generationProgress, setGenerationProgress] = useState({ done: 0, total: 0 });
   const [zoom, setZoom] = useState('fit');
   const [containerWidth, setContainerWidth] = useState(0);
@@ -76,10 +74,6 @@ export default function ReportCardPdfPreview({
     return [pageNumber - 1, pageNumber, pageNumber + 1]
       .filter((number) => number >= 1 && number <= pdf.numPages);
   }, [pdf, pageNumber]);
-
-  useEffect(() => {
-    setSelectedTemplate(template || 'classic');
-  }, [template]);
 
   const cancelRenderTasks = useCallback(() => {
     for (const task of renderTasksRef.current.values()) {
@@ -152,8 +146,6 @@ export default function ReportCardPdfPreview({
         ...mergeDevelopmentAssessment(record, saved, levelSettings),
       };
     });
-    setSelectedTemplate('fixed-designs');
-    const { generateReportCardsPdfBlob } = await import('../utils/reportCardPdfPipeline.js');
     const blob = await generateReportCardsPdfBlob(reportCardSettings, records, result.meta, {
       signal,
       onProgress: (done, total) => onProgress?.(done, total),
