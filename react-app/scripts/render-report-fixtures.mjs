@@ -70,6 +70,35 @@ for(const design of REPORT_DESIGNS){
     results.push({design:design.id,fixture:caseName,pages,sizeBytes,generationMs,pdf:filename+'.pdf',screenshots:[filename+'-1.png',...(pages>1?[filename+'-2.png']:[])]});
     console.log(design.id+'/'+caseName+': '+pages+' page(s), '+sizeBytes+' bytes, '+generationMs+' ms');
   }
+
+  const classBase=design.id==='nursery-ratings'?fixtures.nursery:fixtures.tenSubjects;
+  const classRecords=Array.from({length:42},(_,index)=>({
+    ...classBase,
+    student:{...classBase.student,name:'Fixture Student '+String(index+1).padStart(2,'0'),admissionNo:'FIX-'+String(index+1).padStart(3,'0')},
+  }));
+  const classTemplate=createClassicTemplate();
+  classTemplate.name=design.name+' · 42-student class';
+  classTemplate.designId=design.id;
+  classTemplate.theme={...design.theme};
+  classTemplate.page={...classTemplate.page,fontFamily:design.fontFamily,margin:26};
+  classTemplate.sections=design.defaultSections.map(id=>classTemplate.sections.find(section=>section.id===id)).filter(Boolean);
+  const classTable=classTemplate.sections.find(section=>section.type==='table');
+  if(classTable&&design.id==='nigerian-dense')classTable.columns=['no','subject','ca1','ca2','exam','total','grade','subjectPosition','remark'].map(id=>({id,required:['subject','total','grade'].includes(id)}));
+  if(classTable&&design.id==='nursery-ratings')classTable.columns=['subject','total','grade','remark'].map(id=>({id,required:['subject','total','grade'].includes(id)}));
+  const classFilename=design.id+'-42-students';
+  const classPdfPath=join(outputDir,classFilename+'.pdf');
+  const classStarted=performance.now();
+  const classBlob=await generatePdfBlob(classTemplate,classRecords);
+  const classGenerationMs=Math.round(performance.now()-classStarted);
+  await writeFile(classPdfPath,new Uint8Array(await classBlob.arrayBuffer()));
+  const classInfo=execFileSync('pdfinfo',[classPdfPath],{encoding:'utf8'});
+  const classPages=Number(classInfo.match(/^Pages:\s+(\d+)/m)?.[1]||0);
+  const classSizeBytes=(await stat(classPdfPath)).size;
+  if(classPages<42||!classSizeBytes)throw new Error('42-student PDF is incomplete for '+design.id);
+  const classImagePrefix=join(outputDir,classFilename);
+  execFileSync('pdftoppm',['-f','1','-l','1','-png','-r','90',classPdfPath,classImagePrefix]);
+  results.push({design:design.id,fixture:'42-students',students:42,pages:classPages,sizeBytes:classSizeBytes,generationMs:classGenerationMs,pdf:classFilename+'.pdf',screenshots:[classFilename+'-1.png']});
+  console.log(design.id+'/42-students: '+classPages+' page(s), '+classSizeBytes+' bytes, '+classGenerationMs+' ms');
 }
 await writeFile(join(outputDir,'summary.json'),JSON.stringify({generatedAt:new Date().toISOString(),count:results.length,results},null,2));
 console.log('Rendered '+results.length+' report-card PDF fixtures to '+outputDir);
