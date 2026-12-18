@@ -37,16 +37,17 @@ export async function generatePdfBlob(template, students, {onProgress=()=>{}, si
   ]);
   Font.registerHyphenationCallback(word => [word]);
   const logo = await logoDataUrl(students[0]?.school?.logoUrl || students[0]?.meta?.school?.logoUrl || null);
-  const chunkSize = students.length > 10 ? 10 : Math.max(1,students.length);
+  const hydratedStudents = students.map(data => ({...data, school:data.school || data.meta?.school, term:data.term || data.meta?.term, session:data.session || data.meta?.session, gradeKey:data.gradeKey || data.meta?.gradeKey, nextTermBegins:data.nextTermBegins ?? data.meta?.nextTermBegins}));
+  const chunkSize = hydratedStudents.length > 10 ? 10 : Math.max(1,hydratedStudents.length);
   const parts = [];
-  for (let offset=0; offset<students.length; offset+=chunkSize) {
+  for (let offset=0; offset<hydratedStudents.length; offset+=chunkSize) {
     if (signal?.aborted) throw new DOMException('PDF generation cancelled.','AbortError');
-    const chunk=students.slice(offset,offset+chunkSize);
+    const chunk=hydratedStudents.slice(offset,offset+chunkSize);
     const chunkDoc=React.createElement(Document,null,...chunk.map((data,index)=>React.createElement(ReportCard,{key:offset+index,template,data,logo,components:{Page,Text,View,Image,StyleSheet}})));
     const blob=await pdf(chunkDoc).toBlob();
     parts.push(new Uint8Array(await blob.arrayBuffer()));
-    onProgress(Math.min(offset+chunk.length,students.length),students.length);
-    if(offset+chunkSize<students.length) await new Promise(resolve=>setTimeout(resolve,0));
+    onProgress(Math.min(offset+chunk.length,hydratedStudents.length),hydratedStudents.length);
+    if(offset+chunkSize<hydratedStudents.length) await new Promise(resolve=>setTimeout(resolve,0));
   }
   if(parts.length===1) return new Blob([parts[0]],{type:'application/pdf'});
   const merged=await PDFDocument.create();
@@ -96,7 +97,7 @@ function ReportCard({template,data,logo,components}) {
   const renderSection = section => {
     if(section.type==='header') return <View style={styles.section}><View style={{alignItems:'center'}}>{logo?<Image src={logo} style={{width:48,height:48,objectFit:'contain',marginBottom:5}}/>:null}<Text style={styles.title}>{data.school?.name || 'School'}</Text><Text style={styles.muted}>{data.school?.address || ''}</Text><Text style={styles.sectionTitle}>{section.title || 'STUDENT REPORT CARD'} · {data.term || ''} · {data.session || ''}</Text></View></View>;
     if(section.type==='infoGrid') return <View style={[styles.section,styles.info]}>{section.fields.map(field=><View key={field} style={styles.infoCell}><Text style={styles.label}>{LABELS[field] || field}</Text><Text style={styles.value}>{valueText(fieldValue(field))}</Text></View>)}</View>;
-    if(section.type==='table') return <View style={styles.section}><Text style={styles.sectionTitle}>{section.title || 'Academic Results'}</Text><View style={styles.table}><View fixed style={styles.tableHead}>{section.columns.map(col=><Text key={col.id} style={[styles.th,{width:col.width}]}>{LABELS[col.id] || col.id}</Text>)}</View>{(data.subjects || []).map((subject,index)=><View key={subject.subject || index} wrap={false} style={styles.tr}>{section.columns.map(col=><Text key={col.id} style={[styles.td,{width:col.width}]}>{col.id==='no'?index+1:valueText(subject[col.id])}</Text>)}</View>)}</View>{data.summary?.subjectsWithResults<data.summary?.subjectsOffered?<Text style={{fontSize:8,fontStyle:'italic',color:theme.muted,marginTop:3}}>Some results are incomplete. Overall results are Pending.</Text>:null}</View>;
+    if(section.type==='table') return <View style={styles.section}><Text style={styles.sectionTitle}>{section.title || 'Academic Results'}</Text><View style={styles.table}><View fixed style={styles.tableHead}>{section.columns.map(col=><Text key={col.id} style={[styles.th,{width:col.width}]}>{LABELS[col.id] || col.id}</Text>)}</View>{(data.subjects || []).map((subject,index)=><View key={subject.subject || index} wrap={false} style={[styles.tr,{minHeight:layout.rowHeight}]}>{section.columns.map(col=><Text key={col.id} style={[styles.td,{width:col.width}]}>{col.id==='no'?index+1:valueText(subject[col.id])}</Text>)}</View>)}</View>{data.summary?.subjectsWithResults<data.summary?.subjectsOffered?<Text style={{fontSize:8,fontStyle:'italic',color:theme.muted,marginTop:3}}>Some results are incomplete. Overall results are Pending.</Text>:null}</View>;
     if(section.type==='keyValue') return <View style={styles.section}><Text style={styles.sectionTitle}>{section.title || 'Summary'}</Text>{section.fields.map(field=><View key={field} style={styles.pair}><Text>{LABELS[field] || field}</Text><Text>{valueText(fieldValue(field))}</Text></View>)}</View>;
     if(section.type==='gradeKey') return <View style={styles.section}><Text style={styles.sectionTitle}>{section.title || 'Grading Key'}</Text>{(data.gradeKey || []).map(item=><View key={item.grade} style={styles.pair}><Text>{item.range}</Text><Text>{item.grade} · {item.label}</Text></View>)}</View>;
     if(section.type==='comments') return <View style={styles.section} wrap={false}>{section.fields.map(field=><View key={field} style={styles.comment}><Text style={styles.label}>{LABELS[field] || field}</Text><Text>{valueText(fieldValue(field))}</Text></View>)}</View>;
