@@ -7,7 +7,7 @@ import { get, post, put, del, savedUser, token } from '../../../js/api.js';
 import { isSchoolAdmin } from '../roles.js';
 import { createClassicTemplate, REPORT_FIELD_IDS, REPORT_BLOCK_TYPES, validateReportTemplate } from '../utils/reportTemplateSchema.js';
 import ReportCardPdfPreview from '../components/ReportCardPdfPreview.jsx';
-import ReportDesignGallery from '../components/ReportDesignGallery.jsx';
+import ReportDesignGallery, { createDesignSampleData } from '../components/ReportDesignGallery.jsx';
 import { getReportDesign } from '../report-designs/registry.js';
 import { hasAccessibleContrast } from '../utils/reportDesignUtils.js';
 
@@ -48,6 +48,7 @@ export default function ReportTemplatesPage() {
   const [term,setTerm]=useState('First Term');
   const [classId,setClassId]=useState('');
   const [previewOpen,setPreviewOpen]=useState(false);
+  const [previewDesign,setPreviewDesign]=useState(null);
   const [showAdd,setShowAdd]=useState(false);
   const [errors,setErrors]=useState([]);
   const [busy,setBusy]=useState(false);
@@ -179,7 +180,7 @@ export default function ReportTemplatesPage() {
   return <main onClick={guardLeave} className="min-h-screen bg-slate-50 px-4 py-6 text-slate-900 sm:px-6"><div className="mx-auto max-w-5xl">
     <header className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><Link to="/settings" className="text-sm text-blue-700">← Settings</Link><h1 className="mt-2 text-2xl font-bold">Report Templates</h1><p className="mt-1 text-sm text-slate-500">Arrange report-card sections and control what appears on printed reports.</p></div><button type="button" onClick={()=>{if(dirty&&!window.confirm('Discard unsaved changes?'))return;setSelectedId('');setDraft(initialTemplate());setDirty(true);}} className="min-h-11 rounded-lg border bg-white px-4 text-sm font-semibold">New template</button></header>
     {message&&<p role="status" className="mb-4 rounded-xl bg-blue-50 p-3 text-sm text-blue-800">{message}</p>}
-    <ReportDesignGallery selectedId={draft.designId||'classic-green'} availableLevels={[...new Set(classes.map(item=>item.level).filter(Boolean))]} onUse={useDesign} onCustomize={customizeDesign} onSetDefault={setDesignDefault}/>
+    <ReportDesignGallery selectedId={draft.designId||'classic-green'} availableLevels={[...new Set(classes.map(item=>item.level).filter(Boolean))]} onPreview={setPreviewDesign} onUse={useDesign} onCustomize={customizeDesign} onSetDefault={setDesignDefault}/>
     <section className="mb-4 grid gap-3 sm:grid-cols-[1fr_auto_auto]"><select className={control} value={selectedId} onChange={e=>selectTemplate(e.target.value)}><option value="">New template</option>{templates.map(item=><option key={item.id} value={item.id}>{item.name}{item.isDefault?' · Default':''}</option>)}</select><button type="button" disabled={!selectedId||busy} onClick={duplicate} className="min-h-11 rounded-lg border bg-white px-4 text-sm">Duplicate</button><button type="button" disabled={!selectedId||busy} onClick={remove} className="min-h-11 rounded-lg border border-red-200 bg-white px-4 text-sm text-red-700">Delete</button></section>
     <section className="rounded-xl border bg-white p-4"><h2 className="font-bold">Template details</h2><div className="mt-3 grid gap-3 sm:grid-cols-2"><label className="text-sm">Name<input className={control+' mt-1'} value={draft.name||''} maxLength={80} onChange={e=>{setDraft({...draft,name:e.target.value});setDirty(true);}}/></label><label className="text-sm">Class level (blank = all levels)<input className={control+' mt-1'} value={draft.level||''} maxLength={60} onChange={e=>{setDraft({...draft,level:e.target.value||null});setDirty(true);}}/></label></div>
       <div className="mt-4 grid gap-3 sm:grid-cols-3"><label className="text-sm">Accent colour<input type="color" className={control+' mt-1 p-1'} value={draft.theme?.accent||'#2f7a5f'} onChange={e=>{setDraft({...draft,theme:{...draft.theme,accent:e.target.value}});setDirty(true);}}/></label><label className="text-sm">Font size<select className={control+' mt-1'} value={draft.page?.baseFont||10} onChange={e=>{setDraft({...draft,page:{...draft.page,baseFont:Number(e.target.value)}});setDirty(true);}}>{[9,10,11].map(n=><option key={n}>{n}</option>)}</select></label><label className="text-sm">Page margin<input type="number" min="24" max="30" className={control+' mt-1'} value={draft.page?.margin||30} onChange={e=>{setDraft({...draft,page:{...draft.page,margin:Number(e.target.value)}});setDirty(true);}}/></label></div>
@@ -198,6 +199,7 @@ export default function ReportTemplatesPage() {
       <div className="mt-4 flex flex-wrap justify-end gap-2"><button type="button" disabled={busy} onClick={()=>save()} className="min-h-11 rounded-lg bg-blue-700 px-5 text-sm font-semibold text-white disabled:opacity-50">{busy?'Saving…':'Save template'}</button></div>
     </section>
     {showAdd&&<div className="fixed inset-0 z-[10001] flex items-end justify-center bg-slate-950/50 p-3 sm:items-center"><div className="w-full max-w-md rounded-2xl bg-white p-4 shadow-xl"><div className="flex items-center justify-between"><h2 className="font-bold">Add element</h2><button type="button" onClick={()=>setShowAdd(false)} className="min-h-11 min-w-11 rounded-lg border">×</button></div><div className="mt-3 grid grid-cols-2 gap-2">{unused.map(type=><button type="button" key={type} onClick={()=>addBlock(type)} className="min-h-12 rounded-lg border px-3 text-sm capitalize">{type}</button>)}{!unused.length&&<p className="col-span-2 text-sm text-slate-500">All available block types are already in this template.</p>}</div></div></div>}
+    {previewDesign&&<ReportCardPdfPreview key={'sample-'+previewDesign.id} sampleData={createDesignSampleData(previewDesign)} students={[{id:'sample-student',name:'Amina Bello'}]} className="Sample student" year="2026-2027" term="First Term" draftTemplate={{...buildDesignTemplate(draft,previewDesign),id:'sample-'+previewDesign.id}} onClose={()=>setPreviewDesign(null)}/>}
     {previewOpen&&<ReportCardPdfPreview classId={classId} className={classes.find(item=>item.id===classId)?.name} year={year} term={term} template={selectedId||'draft'} draftTemplate={{...draft,id:selectedId||'draft'}} onClose={()=>setPreviewOpen(false)}/>}
   </div></main>;
 }
