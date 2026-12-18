@@ -13,7 +13,7 @@ export function createDesignSampleData(design) {
   const nursery=design.id==='nursery-ratings';
   const subjects=Array.from({length:10},(_,index)=>({
     id:'sample-'+index,subject:['English Language','Mathematics','Basic Science','Social Studies','Computer Studies','Civic Education','Agricultural Science','Creative Arts','Physical Education','Home Economics'][index],
-    ca1:8,ca2:9,ca3:8,exam:60,total:85,grade:'A',remark:'Excellent',
+    ca1:8,ca2:9,ca3:8,exam:60,total:85,grade:'A',remark:'Excellent',subjectPosition:index+1,classAverage:78,
   }));
   return {
     school:{name:'SAMPLE SCHOOL',motto:'Learning with purpose',address:'School address · Nigeria',phone:'0800 000 0000'},
@@ -48,6 +48,9 @@ async function renderThumbnail(design) {
   template.designId=design.id;
   template.theme={...design.theme};
   template.page={...template.page,fontFamily:design.fontFamily,margin:26};
+  const table=template.sections.find(section=>section.type==='table');
+  if(table && design.id==='nigerian-dense')table.columns=['no','subject','ca1','ca2','exam','total','grade','subjectPosition','remark'].map(id=>({id,required:['subject','total','grade'].includes(id)}));
+  if(table && design.id==='nursery-ratings')table.columns=['subject','total','grade','remark'].map(id=>({id,required:['subject','total','grade'].includes(id)}));
   const blob=await generatePdfBlob(template,[createDesignSampleData(design)]);
   const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;
   const page=await pdf.getPage(1);
