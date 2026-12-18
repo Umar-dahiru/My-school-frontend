@@ -271,14 +271,14 @@ function ReportCard({template,data,logo,assets={},components}) {
     ['Status',attendance.opened==null?null:(attendance.status || (Number(attendance.percent)>=75?'Satisfactory':'Needs review'))],
   ].filter(([,value])=>value!==null&&value!==undefined&&value!=='');
   const gradeRows=(gradeKey.length ? gradeKey : []).map(item=>[item.range,(item.grade || '')+' — '+(item.label || item.remark || '')]).filter(row=>row[0] || row[1]);
-  const domain=(name,traits,values,width)=> <View style={[styles.domainTable,{width}]}>{titleBar(name+' DOMAIN')}<View>{traits.map((trait,index)=>{
+  const domain=(name,traits,values,width)=> <View style={[styles.domainTable,{width}]}>{titleBar(design.id==='nursery-ratings'?(name==='AFFECTIVE'?'HOW I AM GROWING':'HOW I CAN DO THINGS'):name+' DOMAIN')}<View>{traits.map((trait,index)=>{
     const score=Number(values[trait.id]);
     const rating=ratingScale.find(item=>Number(item.score)===score)?.label || (values[trait.id]==null?'Not assessed':String(values[trait.id]));
     return <View key={trait.id || trait.label || index} style={[styles.keyRow,{minHeight:design.blockVariants.ratings==='dots'?20:14}]}>
       <View style={[styles.keyCell,{width:design.blockVariants.ratings==='dots'?'48%':'62%'}]}><Text style={styles.kvLabel}>{trait.label || trait.name || trait.id}</Text></View>
       {design.blockVariants.ratings==='dots'
         ? <View style={{width:'52%',flexDirection:'row',alignItems:'center',justifyContent:'space-around',paddingHorizontal:3}}>{[1,2,3,4,5].map(dot=><View key={dot} style={{width:7,height:7,borderRadius:4,borderWidth:0.7,borderColor:theme.accent,backgroundColor:score>=dot?theme.accent:'#FFFFFF'}}/>)}</View>
-        : <View style={[styles.keyCell,{width:'38%',borderRightWidth:0,alignItems:'center'}]}><Text style={styles.kvValue}>{design.id==='nursery-ratings'?rating:textValue(values[trait.id])}</Text></View>}
+        : <View style={[styles.keyCell,{width:'38%',borderRightWidth:0,alignItems:'center'}]}><Text style={styles.kvValue}>{design.blockVariants.ratings==='numeric'?textValue(values[trait.id]):rating}</Text></View>}
     </View>;
   })}</View>{design.blockVariants.ratings==='dots'&&scaleNote?<Text style={{fontSize:6.5,color:theme.muted,marginTop:2}}>Scale: {scaleNote}</Text>:null}</View>;
   const domainWidth=layout.domains===2?'31%':'49%';
