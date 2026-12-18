@@ -78,7 +78,7 @@ function hydrate(data) {
     gradeKey:data.gradeKey || meta.gradeKey || reportSettings.gradeKeys?.[level] || [],
     nextTermBegins:data.nextTermBegins ?? meta.nextTermBegins,
     period:data.period || meta.period || reportSettings.period || {},
-    fees:data.fees || meta.fees || reportSettings.fees || {},
+    fees:data.fees || meta.fees || reportSettings.fees || reportSettings.fee || {},
     reportSettings,
     developmentSettings:data.developmentSettings || reportSettings.developmentSettings?.settings || {},
     customFields:data.customFields || meta.customFields || layout.customFields || [],
