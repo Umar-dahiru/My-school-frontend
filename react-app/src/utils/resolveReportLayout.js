@@ -21,8 +21,13 @@ export function resolveLayout(template, data, options = {}) {
   const resolved = source.map(section => {
     if (section.type === 'row') {
       if (section.visible === false) return null;
-      const children = (section.children || []).map(child => resolveSection(child, data, narrow, availableWidth / Math.max(1, (section.children || []).length))).filter(Boolean);
-      return children.length ? {...section, children, childWidth:100/children.length} : null;
+      const children = (section.children || []).map(child => resolveSection(child, data, narrow, availableWidth)).filter(Boolean);
+      if (!children.length) return null;
+      const childWidth = 100 / children.length;
+      const fittedChildren = children.map(child => child.type === 'table'
+        ? {...child, columns:child.columns.map(column => ({...column, width:column.width * childWidth / 100}))}
+        : child);
+      return {...section, children:fittedChildren, childWidth};
     }
     return resolveSection(section, data, narrow, availableWidth);
   }).filter(Boolean);
