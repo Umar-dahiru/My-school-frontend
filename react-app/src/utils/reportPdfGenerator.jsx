@@ -107,7 +107,8 @@ function ReportCard({ template, data, logo, components }) {
     status:data.attendance?.status, passed:data.summary?.passed, failed:data.summary?.failed,
     subjectsOffered:data.summary?.subjectsOffered, subjectsWithResults:data.summary?.subjectsWithResults,
     total:data.summary?.overallTotal, average:data.summary?.average, grade:data.summary?.grade,
-    teacherComment:data.teacherComment, headTeacherComment:data.headTeacherComment, principalComment:data.principalComment,\n    teacherSignature:data.signatures?.teacherImage, principalSignature:data.signatures?.principalImage,
+    teacherComment:data.teacherComment, headTeacherComment:data.headTeacherComment, principalComment:data.principalComment,
+    teacherSignature:data.signatures?.teacherImage, principalSignature:data.signatures?.principalImage,
   })[field];
 
   const renderSection = section => {
