@@ -68,7 +68,7 @@ async function renderThumbnail(design,schoolLogo) {
   return image;
 }
 
-export default function ReportDesignGallery({selectedId,availableLevels=[],schoolLogo=null,onPreview,onUse,onCustomize,onSetDefault}) {
+export default function ReportDesignGallery({selectedId,availableLevels=[],schoolLogo=null,onPreview,onUse,onCustomize,onSetDefault,fixed=false}) {
   const [thumbnails,setThumbnails]=useState({});
   const [errors,setErrors]=useState({});
   const [generating,setGenerating]=useState(true);
