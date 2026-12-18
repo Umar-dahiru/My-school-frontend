@@ -34,6 +34,7 @@ export default function ReportCardPdfPreview({
   density = 'comfortable',
   students = [],
   studentCount = 0,
+  draftTemplate = null,
   onClose,
 }) {
   const [blob, setBlob] = useState(null);
@@ -121,10 +122,12 @@ export default function ReportCardPdfPreview({
     const available = templates.data || [];
     setTemplateOptions(available);
     const level = result.meta?.class?.level;
-    const selected = available.find(item => item.id === selectedTemplate)
-      || available.find(item => item.isDefault && item.level === level)
-      || available.find(item => item.name?.toLowerCase() === 'classic')
-      || available[0];
+    const selected = draftTemplate
+      ? { id:draftTemplate.id || 'draft', name:draftTemplate.name || 'Unsaved draft', json:draftTemplate }
+      : available.find(item => item.id === selectedTemplate)
+        || available.find(item => item.isDefault && item.level === level)
+        || available.find(item => item.name?.toLowerCase() === 'classic')
+        || available[0];
     if (!selected?.json) throw new Error('No report template is available. Ask an administrator to create a Classic template.');
     if (selected.id !== selectedTemplate) setSelectedTemplate(selected.id);
     const { generatePdfBlob } = await import('../utils/reportPdfGenerator.jsx');
@@ -374,9 +377,9 @@ export default function ReportCardPdfPreview({
           </div>
           <label className="flex min-w-[112px] flex-col text-[11px] font-medium text-slate-300">
             Template
-            <select value={selectedTemplate} onChange={(event) => { setSelectedTemplate(event.target.value); setPageNumber(1); }}
+            <select value={selectedTemplate} disabled={Boolean(draftTemplate)} onChange={(event) => { setSelectedTemplate(event.target.value); setPageNumber(1); }}
               className="mt-1 min-h-11 max-w-[145px] rounded-lg border border-slate-600 bg-slate-800 px-2 text-sm text-white">
-              {templateOptions.map(item => <option key={item.id} value={item.id}>{item.name}{item.isDefault ? ' · Default' : ''}</option>)}
+              {draftTemplate && <option value="draft">Unsaved draft</option>}{templateOptions.map(item => <option key={item.id} value={item.id}>{item.name}{item.isDefault ? ' · Default' : ''}</option>)}
             </select>
           </label>
           <button type="button" onClick={() => download(studentId ? 'student' : 'class')}
