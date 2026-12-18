@@ -32,7 +32,7 @@ export const reportTemplateZodSchema = z.object({
     z.object({id:z.string().min(1).max(60),type:z.literal('row'),visible:z.boolean().default(true),children:z.array(sectionSchema).min(1).max(3)}).strict(),
   ])).min(1).max(25),
 }).strict().superRefine((template,ctx)=>{
-  const flat=template.sections.flatMap(section=>section.type==='row'?section.children:[section]);
+  const flat=template.sections.flatMap(section=>section.type==='row'?(section.children||[]).map(child=>({...child,visible:section.visible===false?false:child.visible})):[section]);
   const has=(type,field)=>flat.some(section=>section.type===type&&section.visible&&(section.fields||section.columns?.map(column=>column.id)||[]).includes(field));
   if(!has('infoGrid','name'))ctx.addIssue({code:'custom',path:['sections'],message:'Student name is required and cannot be hidden.'});
   if(!has('infoGrid','admissionNo'))ctx.addIssue({code:'custom',path:['sections'],message:'Admission number is required and cannot be hidden.'});
