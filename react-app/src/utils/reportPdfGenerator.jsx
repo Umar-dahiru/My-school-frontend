@@ -207,9 +207,9 @@ function ReportCard({template,data,logo,assets={},components}) {
     sectionBar:{backgroundColor:theme.accent,borderRadius:5,paddingVertical:4,paddingHorizontal:7,marginBottom:0},
     sectionTitle:{fontSize:9,fontWeight:'bold',color:'#ffffff'},
     grid:{flexDirection:'row',flexWrap:'wrap',alignContent:'flex-start',alignItems:'flex-start',borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
-    infoCell:{width:'25%',height:36,flexGrow:0,flexShrink:0,paddingHorizontal:5,paddingVertical:3,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,justifyContent:'center'},
-    smallLabel:{fontSize:7.5,color:theme.muted,marginBottom:2},
-    infoValue:{fontSize:9.5,fontWeight:'bold',lineHeight:11},
+    infoCell:{width:'25%',height:48,flexGrow:0,flexShrink:0,paddingHorizontal:5,paddingVertical:3,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,justifyContent:'center'},
+    smallLabel:{fontSize:7.5,color:theme.muted,marginBottom:2,flexShrink:0},
+    infoValue:{fontSize:9.5,fontWeight:'bold',lineHeight:11,flexShrink:0},
     table:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
     tableHead:{flexDirection:'row',backgroundColor:design.id==='modern-banner'?'#123F36':theme.accent,borderBottomWidth:0.5,borderColor:theme.border},
     th:{height:20,justifyContent:'center',alignItems:'center',paddingHorizontal:2,borderRightWidth:0.5,borderColor:theme.border},
@@ -229,8 +229,8 @@ function ReportCard({template,data,logo,assets={},components}) {
     schoolTable:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
     domainTable:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border,flexGrow:1},
     commentRow:{flexDirection:'row',gap:8,alignItems:'flex-start'},
-    commentBox:{height:40,flexGrow:0,flexShrink:0,borderWidth:0.5,borderColor:theme.border,backgroundColor:['modern-banner','nursery-ratings'].includes(design.id)?theme.stripe:'#FFFFFF',padding:5,justifyContent:'center'},
-    signatureRow:{height:24,flexDirection:'row',marginTop:3,borderWidth:0.5,borderColor:theme.border},
+    commentBox:{height:52,flexGrow:0,flexShrink:0,borderWidth:0.5,borderColor:theme.border,backgroundColor:['modern-banner','nursery-ratings'].includes(design.id)?theme.stripe:'#FFFFFF',padding:5,justifyContent:'center'},
+    commentText:{fontSize:8,lineHeight:10,flexShrink:0,color:theme.ink},\n    signatureRow:{height:24,flexDirection:'row',marginTop:3,borderWidth:0.5,borderColor:theme.border},
     signatureCell:{flexGrow:1,borderRightWidth:0.5,borderColor:theme.border,justifyContent:'center',paddingHorizontal:5},
     signatureLabel:{fontSize:7.5,color:theme.muted},
     signatureValue:{fontSize:8,fontWeight:'bold'},
@@ -321,8 +321,8 @@ function ReportCard({template,data,logo,assets={},components}) {
   const hasCommentText=Boolean(mainComment || secondaryComments.length);
   const commentsBlock=sectionEnabled('comments')&&hasCommentData ? <View style={styles.section} wrap={false}>
     {hasCommentText ? (secondary || design.id==='modern-banner' || design.id==='nursery-ratings' || design.id==='nigerian-dense') && secondaryComments.length>1
-      ? <View style={styles.commentRow}>{secondaryComments.slice(0,2).map(item=><View key={item[0]} style={{flexGrow:1,flexBasis:0}}>{titleBar(item[0])}<View style={styles.commentBox}><Text style={{fontSize:8,lineHeight:10}}>{item[1]}</Text></View></View>)}</View>
-      : <>{titleBar(mainTitle)}<View style={styles.commentBox}><Text style={{fontSize:8,lineHeight:10}}>{textValue(mainComment)}</Text></View></> : null}
+      ? <View style={styles.commentRow}>{secondaryComments.slice(0,2).map(item=><View key={item[0]} style={{flexGrow:1,flexBasis:0}}>{titleBar(item[0])}<View style={styles.commentBox}><Text style={styles.commentText}>{item[1]}</Text></View></View>)}</View>
+      : <>{titleBar(mainTitle)}<View style={styles.commentBox}><Text style={styles.commentText}>{textValue(mainComment)}</Text></View></> : null}
     <View style={styles.signatureRow}>
       <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Name</Text><Text style={styles.signatureValue}>{teacherName || principalName || DASH}</Text></View>
       <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Signature</Text>{assets.teacherSignature || assets.principalSignature ? <Image src={assets.teacherSignature || assets.principalSignature} style={{width:90,height:15,objectFit:'contain'}}/> : <View style={{height:10,borderBottomWidth:0.7,borderColor:theme.ink,width:95}}/>}</View>
