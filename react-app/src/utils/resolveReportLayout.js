@@ -58,15 +58,24 @@ function resolveSection(section, data, narrow, width) {
 }
 
 export function resolveLayout(template, data, options = {}) {
+  const design = options.design || null;
+  const designId = template.designId || design?.id || 'classic-green';
   const contentWidth = options.availableWidth || 539;
   const subjectCount = data.subjects?.length || 0;
   const affective = hasDomain(template,data,'affective');
   const psychomotor = hasDomain(template,data,'psychomotor');
   const domains = Number(affective) + Number(psychomotor);
   const availableHeight = options.availableHeight || 786;
-  const fixedHeight = 520 + (domains ? 48 : 0);
-  const subjectSpace = Math.max(18 * subjectCount,availableHeight-fixedHeight);
-  const rowHeight = Math.max(18,Math.min(subjectCount>15?18:24,subjectSpace/Math.max(1,subjectCount)));
+  const bottomGroupEnabled = (template.sections || []).some(section =>
+    ['affective-assessment','psychomotor-assessment','comments','signatures'].includes(section.id) && section.visible !== false);
+  const fixedHeight = 500 + (domains ? 54 : 0) + (bottomGroupEnabled ? 76 : 0);
+  const normalRowHeight = 20;
+  const compactRowHeight = Math.max(16,Math.min(18,(availableHeight-fixedHeight)/Math.max(1,subjectCount)));
+  const normalFits = fixedHeight + subjectCount * normalRowHeight <= availableHeight;
+  const compactFits = fixedHeight + subjectCount * compactRowHeight <= availableHeight;
+  const fitMode = normalFits ? 'normal' : compactFits ? 'compact' : 'continuation';
+  const rowHeight = fitMode === 'normal' ? normalRowHeight : compactRowHeight;
+  const tableFontSize = fitMode === 'normal' ? 10 : fitMode === 'compact' ? 8.5 : 8;
   const source=template.sections || [];
   const sections=source.map(section=>{
     if(section.type==='row'){
@@ -83,7 +92,7 @@ export function resolveLayout(template, data, options = {}) {
   }).filter(Boolean);
   const table=flatten(sections).find(section=>section.type==='table');
   return {
-    sections,contentWidth,subjectCount,rowHeight,tableFontSize:9,
+    sections,contentWidth,subjectCount,rowHeight,tableFontSize,fitMode,continuationRequired:fitMode==='continuation',designId,
     affective,psychomotor,domains,
     schoolSummaryWidth:domains===2?34:domains===1?50:100,
     affectiveWidth:affective?(domains===2?31:50):0,
