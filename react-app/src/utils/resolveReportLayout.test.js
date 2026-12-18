@@ -23,6 +23,20 @@ test('empty attendance is removed and its row partner expands',()=>{
   assert.equal(row.children.length,1);
   assert.equal(row.childWidth,100);
 });
+test('visible row children reflow table columns to their share of the row width',()=>{
+  const template=createClassicTemplate();
+  const results=template.sections.find(section=>section.id==='results');
+  template.sections=template.sections.filter(section=>section.id!=='results');
+  template.sections.push({id:'side-by-side',type:'row',visible:true,children:[
+    results,
+    {id:'summary-side',type:'keyValue',visible:true,fields:['passed','failed']},
+  ]});
+  const result=resolveLayout(template,base,{availableWidth:500});
+  const row=result.sections.find(section=>section.id==='side-by-side');
+  assert.equal(row.childWidth,50);
+  const table=row.children.find(section=>section.type==='table');
+  assert.ok(Math.abs(table.columns.reduce((sum,column)=>sum+column.width,0)-250)<0.001);
+});
 test('empty optional table columns are hidden and remaining widths sum to content width',()=>{
   const template=createClassicTemplate();
   const result=resolveLayout(template,base,{availableWidth:500});
