@@ -38,6 +38,7 @@ export default function ReportCardPdfPreview({
   draftTemplate = null,
   sampleData = null,
   onClose,
+  onPreviewRealStudent,
 }) {
   const [blob, setBlob] = useState(null);
   const [pdf, setPdf] = useState(null);
@@ -413,6 +414,7 @@ export default function ReportCardPdfPreview({
               {draftTemplate && <option value="draft">Unsaved draft</option>}{templateOptions.map(item => <option key={item.id} value={item.id}>{item.name}{item.isDefault ? ' · Default' : ''}</option>)}
             </select>
           </label>
+          {onPreviewRealStudent && <button type="button" onClick={onPreviewRealStudent} className="min-h-11 rounded-lg border border-slate-600 px-3 text-xs font-semibold text-slate-100">Preview with a real student</button>}
           <button type="button" onClick={() => download(studentId ? 'student' : 'class')}
             disabled={loading || !!downloading || !blob}
             className="min-h-11 rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white disabled:opacity-40">
