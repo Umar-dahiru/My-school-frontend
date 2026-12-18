@@ -41,7 +41,7 @@ function resolveSection(section, data, narrow, width) {
   const keepEmpty = Boolean(section.options?.keepEmpty) || Boolean(section.locked);
   const copy = {...section};
   if (Array.isArray(section.fields)) {
-    copy.fields = section.fields.filter(field => !EMPTY(FIELD_VALUES(field,data)));
+    const requiredFields = section.locked && section.type === 'infoGrid' ? ['name','admissionNo'] : [];\n    copy.fields = section.fields.filter(field => requiredFields.includes(field) || !EMPTY(FIELD_VALUES(field,data)));
     if (!copy.fields.length && !keepEmpty) return null;
     if (section.type === 'infoGrid') copy.columnCount = Math.min(copy.fields.length || 1, narrow ? 2 : 4);
   }
