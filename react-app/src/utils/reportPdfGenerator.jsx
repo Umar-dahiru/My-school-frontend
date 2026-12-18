@@ -281,7 +281,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     </View>;
   })}</View>{design.blockVariants.ratings==='dots'&&scaleNote?<Text style={{fontSize:6.5,color:theme.muted,marginTop:2}}>Scale: {scaleNote}</Text>:null}</View>;
   const domainWidth=layout.domains===2?'31%':'49%';
-  const schoolWidth=layout.domains===2?'34%':layout.domains===1?'49%':'100%';
+  const schoolWidth=layout.schoolSummaryWidth+'%';
   const hasPrimary=level.includes('primary') || level.includes('nursery');
   const commentHeading=hasPrimary ? 'HEAD TEACHER\'S COMMENT' : 'CLASS TEACHER\'S COMMENT';
   const mainComment=hasPrimary ? (data.headTeacherComment || data.teacherComment) : data.teacherComment;
