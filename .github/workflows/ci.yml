@@ -51,5 +51,17 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Run report layout and PDF chunk tests
         run: npm test
+      - name: Install PDF rasterization tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y poppler-utils
+      - name: Render report PDF fixtures and page screenshots
+        run: npm run report:pdf-fixtures
+      - name: Upload rendered report PDF fixtures
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-card-pdf-fixtures
+          path: react-app/artifacts/report-card-pdf-fixtures/
+          retention-days: 14
       - name: Build React application
         run: npm run build
