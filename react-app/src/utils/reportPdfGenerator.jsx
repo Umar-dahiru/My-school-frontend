@@ -254,10 +254,10 @@ function ReportCard({template,data,logo,assets={},components}) {
     (typeof data.classPosition==='string'&&/out of|of \d/i.test(data.classPosition)
       ? data.classPosition : ordinal(data.classPosition)+' out of '+(data.classSize || DASH)+' students');
   const modernStatItems=[
-    ['TOTAL',summary.overallTotal],['AVERAGE',summary.average],
-    ...(summary.aggregate!=null?[['AGGREGATE',summary.aggregate]]:[]),
-    ...(summary.division!=null?[['DIVISION',summary.division]]:[]),
-    ...(reportShow.classAverage!==false&&summary.classAverage!=null?[['CLASS AVG.',summary.classAverage]]:[]),
+    ...(reportShow.resultSummary!==false?[['TOTAL',summary.overallTotal],['AVERAGE',summary.average],
+      ...(summary.aggregate!=null?[['AGGREGATE',summary.aggregate]]:[]),
+      ...(summary.division!=null?[['DIVISION',summary.division]]:[]),
+      ...(reportShow.classAverage!==false&&summary.classAverage!=null?[['CLASS AVG.',summary.classAverage]]:[])] : []),
     ...(summary.cumulativeAverage!=null?[['CUM. AVG.',summary.cumulativeAverage]]:[]),
     ...(reportShow.attendance!==false&&attendance.percent!=null?[['ATTENDANCE',String(attendance.percent)+'%']]:[]),
     ...(reportShow.classSize!==false&&data.classSize!=null?[['PUPILS',data.classSize]]:[]),
