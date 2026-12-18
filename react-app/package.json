@@ -7,7 +7,8 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node --test src/utils/*.test.js src/report-designs/*.test.js"
+    "test": "node --test src/utils/*.test.js src/report-designs/*.test.js",
+    "report:pdf-fixtures": "node scripts/render-report-fixtures.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",
