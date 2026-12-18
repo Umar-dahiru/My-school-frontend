@@ -118,16 +118,12 @@ export default function ReportCardPdfPreview({
     }
     if (signal?.aborted) throw new DOMException('PDF generation cancelled.', 'AbortError');
     if (!records.length) throw new Error('No report data is available for this selection.');
-    let reportSettings = {};
-    let developmentResult = null;
-    try {
-      [reportSettings, developmentResult] = await Promise.all([
-        get('/report-settings', { year, term }),
-        get('/reports/class/' + encodeURIComponent(classId) + '/development', { year, term }),
-      ]);
-    } catch {
-      // Older report periods may not have development assessments configured.
-    }
+    const [settingsResponse, developmentResponse] = await Promise.allSettled([
+      get('/report-settings', { year, term }),
+      get('/reports/class/' + encodeURIComponent(classId) + '/development', { year, term }),
+    ]);
+    const reportSettings = settingsResponse.status === 'fulfilled' ? settingsResponse.value : {};
+    const developmentResult = developmentResponse.status === 'fulfilled' ? developmentResponse.value : null;
     const developmentSettings = developmentResult?.settings || {};
     const developmentRows = new Map((developmentResult?.records || []).map(row => [String(row.studentId), row]));
     records = records.map(record => {
