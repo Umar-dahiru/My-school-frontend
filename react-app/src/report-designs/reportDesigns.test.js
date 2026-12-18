@@ -37,7 +37,7 @@ test('10, 14 and 15 subject fixtures never request text below 8pt',()=>{
 
 test('15 subjects plus both domain tables use the planned continuation page',()=>{
   const fixtures=createReportDesignFixtures();
-  const template=createClassicTemplate();
+  const template=buildReportTemplate(defaultReportCardSettings(['Nursery','Primary','JSS','SSS']),'Primary');
   const layout=resolveLayout(template,fixtures.fifteenWithDomains);
   assert.equal(layout.domains,2);
   assert.equal(layout.continuationRequired,true);
