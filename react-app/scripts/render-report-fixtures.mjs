@@ -54,9 +54,11 @@ for(const design of REPORT_DESIGNS){
     const info=execFileSync('pdfinfo',[pdfPath],{encoding:'utf8'});
     const pages=Number(info.match(/^Pages:\s+(\d+)/m)?.[1]||0);
     const sizeBytes=(await stat(pdfPath)).size;
+    if(!pages||!sizeBytes)throw new Error('The renderer produced an empty PDF for '+filename);
     const imagePrefix=join(outputDir,filename);
-    execFileSync('pdftoppm',['-f','1','-l',String(Math.max(1,Math.min(pages,2))),'-png','-r','110',pdfPath,imagePrefix]);
-    results.push({design:design.id,fixture:caseName,pages,sizeBytes,generationMs,pdf:filename+'.pdf',screenshotPrefix:filename});
+    execFileSync('pdftoppm',['-f','1','-l',String(Math.min(pages,2)),'-png','-r','110',pdfPath,imagePrefix]);
+    await stat(imagePrefix+'-1.png');
+    results.push({design:design.id,fixture:caseName,pages,sizeBytes,generationMs,pdf:filename+'.pdf',screenshots:[filename+'-1.png',...(pages>1?[filename+'-2.png']:[])]});
     console.log(design.id+'/'+caseName+': '+pages+' page(s), '+sizeBytes+' bytes, '+generationMs+' ms');
   }
 }
