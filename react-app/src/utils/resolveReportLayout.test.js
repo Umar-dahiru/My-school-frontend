@@ -214,3 +214,14 @@ test('unlisted nested sections retain deterministic fallback ordering',()=>{
   ];
   assert.deepEqual(ranks.sort((a,b)=>a[1]-b[1]).map(([id])=>id),['summary','attendance','grade-key']);
 });
+
+
+test('dense Nigerian design reserves domains, comments, and signatures for one continuation page',()=>{
+  const template=createClassicTemplate();
+  template.designId='nigerian-dense';
+  const data={...base,subjects:Array.from({length:10},(_,index)=>({...base.subjects[0],subject:'Subject '+(index+1)}))};
+  const result=resolveLayout(template,data);
+  assert.equal(result.designId,'nigerian-dense');
+  assert.equal(result.continuationRequired,true);
+  assert.equal(result.fitMode,'continuation');
+});
