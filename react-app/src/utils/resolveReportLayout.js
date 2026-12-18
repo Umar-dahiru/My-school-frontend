@@ -18,8 +18,11 @@ const flatten = sections => (sections || []).flatMap(section =>
 );
 
 function hasDomain(template, data, domain) {
-  const configured = flatten(template.sections).some(section => section.visible !== false &&
-    (section.id || '').toLowerCase().includes(domain));
+  const sections = flatten(template.sections);
+  const matching = sections.filter(section => (section.id || '').toLowerCase().includes(domain));
+  const level = data.student?.level || data.meta?.class?.level || '';
+  const layoutEnabled = data.reportSettings?.layouts?.[level]?.[domain + 'Assessment'];
+  const configured = matching.length ? matching.some(section => section.visible !== false) : layoutEnabled === true;
   const development = data.development || data.developmentAssessment || {};
   const traits = development.settings?.[domain + 'Traits'] || development[domain + 'Traits'] || data[domain + 'Traits'] || [];
   const ratings = development.ratings?.[domain] || data.ratings?.[domain] || data[domain] || {};
