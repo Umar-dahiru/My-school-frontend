@@ -28,7 +28,15 @@ for(const design of REPORT_DESIGNS){
     ? [['nursery-learning-areas',fixtures.nursery],
        ['nursery-long-name',{...fixtures.nursery,student:{...fixtures.nursery.student,name:fixtures.longName.student.name}}],
        ['nursery-missing-images',{...fixtures.nursery,school:{...fixtures.nursery.school,logo:null},student:{...fixtures.nursery.student,photoUrl:null}}]]
-    : standardCases;
+    : design.id==='classic-green'
+      ? [...standardCases,['enabled-domains-not-assessed',{
+          ...fixtures.tenSubjects,
+          development:{
+            ...fixtures.fifteenWithDomains.development,
+            ratings:{affective:{},psychomotor:{}},
+          },
+        }]]
+      : standardCases;
   for(const [caseName,data] of cases){
     const template=createClassicTemplate();
     template.name=design.name+' · '+caseName;
@@ -64,6 +72,10 @@ for(const design of REPORT_DESIGNS){
     if(expectedStudentName&&!String(expectedStudentName).split(/\s+/).every(part=>containsText(part)))throw new Error('Student name missing from PDF text: '+filename);
     if(expectedComment&&!containsText(expectedComment))throw new Error('Comment text missing from PDF text: '+filename);
     if(firstExpectedSubject&&!containsText(firstExpectedSubject))throw new Error('First subject or learning area missing from PDF text: '+filename);
+    if(design.id==='classic-green'&&caseName==='enabled-domains-not-assessed'){
+      if(!containsText('AFFECTIVE DOMAIN')||!containsText('PSYCHOMOTOR DOMAIN'))throw new Error('Enabled development sections are missing without ratings: '+filename);
+      if(!containsText('Not assessed'))throw new Error('Unrated development traits are not labelled Not assessed: '+filename);
+    }
     if(design.id==='nigerian-dense'&&caseName==='10-subjects'){
       const pageOne=execFileSync('pdftotext',['-f','1','-l','1',pdfPath,'-'],{encoding:'utf8'}).toUpperCase();
       const pageTwo=execFileSync('pdftotext',['-f','2','-l','2',pdfPath,'-'],{encoding:'utf8'}).toUpperCase();
