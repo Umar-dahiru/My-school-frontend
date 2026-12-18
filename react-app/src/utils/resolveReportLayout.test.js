@@ -160,3 +160,22 @@ test('template schema accepts registered designs and rejects unknown design IDs 
   assert.equal(reportTemplateZodSchema.safeParse({...template,theme:{...template.theme,accent:'green'}}).success,false);
   assert.equal(reportTemplateZodSchema.safeParse({...template,theme:{...template.theme,accent:'#123456'}}).success,true);
 });
+
+test('resolved section order follows template order and preserves row child order',()=>{
+  const template=createClassicTemplate();
+  const header=template.sections.find(section=>section.id==='header');
+  const info=template.sections.find(section=>section.id==='student-info');
+  const results=template.sections.find(section=>section.id==='results');
+  const comments=template.sections.find(section=>section.id==='comments');
+  template.sections=[
+    header,
+    {id:'paired',type:'row',visible:true,children:[
+      {...results,id:'results'},
+      {id:'side-summary',type:'keyValue',visible:true,fields:['average']},
+    ]},
+    info,
+    comments,
+  ];
+  const result=resolveLayout(template,base);
+  assert.deepEqual(result.sectionOrder,['header','results','side-summary','student-info','comments']);
+});
