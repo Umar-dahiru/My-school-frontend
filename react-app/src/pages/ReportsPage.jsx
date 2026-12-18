@@ -98,7 +98,7 @@ export default function ReportsPage() {
       if (!classId) throw new Error('Select a class first.');
       setStudentId('');
       setPdfOpen(true);
-      setNotice('Loading server-generated class PDF preview.');
+      setNotice('Loading report data and generating the PDF in this browser.');
     });
   }
 
