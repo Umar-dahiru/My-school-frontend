@@ -7,6 +7,9 @@ import { get, post, put, del, savedUser, token } from '../../../js/api.js';
 import { isSchoolAdmin } from '../roles.js';
 import { createClassicTemplate, REPORT_FIELD_IDS, REPORT_BLOCK_TYPES, validateReportTemplate } from '../utils/reportTemplateSchema.js';
 import ReportCardPdfPreview from '../components/ReportCardPdfPreview.jsx';
+import ReportDesignGallery from '../components/ReportDesignGallery.jsx';
+import { getReportDesign } from '../report-designs/registry.js';
+import { hasAccessibleContrast } from '../utils/reportDesignUtils.js';
 
 const control = 'min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm';
 const fieldLabel = Object.fromEntries(REPORT_FIELD_IDS.map(field => [field, field.replace(/([A-Z])/g,' $1').replace(/^./,s=>s.toUpperCase())]));
@@ -81,7 +84,7 @@ export default function ReportTemplatesPage() {
     const validation=validateReportTemplate(draft);setErrors(validation);if(validation.length)return;
     setBusy(true);setMessage('');
     try{
-      const payload={...draft,id:undefined,version:undefined};
+      const payload={...draft,version:(Number(draft.version)||0)+1,id:undefined};
       const saved=selectedId?await put('/report-templates/'+selectedId,payload):await post('/report-templates',payload);
       setDraft(saved.json);setSelectedId(saved.id);setTemplates(current=>[...current.filter(item=>item.id!==saved.id),saved]);setDirty(false);setMessage('Template saved.');
     }catch(e){setMessage(e.message||'Unable to save template.');}
@@ -100,6 +103,42 @@ export default function ReportTemplatesPage() {
     const level=draft.level||null;
     setBusy(true);try{const updated=await post('/report-templates/'+selectedId+'/default',{level});setTemplates(current=>current.map(item=>item.level===level?{...item,isDefault:item.id===selectedId}:item.id===selectedId?updated:item));setMessage('Default template updated.');}catch(e){setMessage(e.message);}finally{setBusy(false);}
   }
+
+  function useDesign(design) {
+    setDraft(current=>{
+      const next={...current,designId:design.id,theme:{...design.theme},page:{...current.page,fontFamily:design.fontFamily,margin:26}};
+      const tableIndex=next.sections.findIndex(section=>section.type==='table');
+      if(tableIndex>=0 && design.id==='nigerian-dense') {
+        next.sections=next.sections.map((section,index)=>index===tableIndex?{...section,columns:['no','subject','ca1','ca2','exam','total','grade','subjectPosition','remark'].map(id=>({id,required:['subject','total','grade'].includes(id)}))}:section);
+      }
+      if(tableIndex>=0 && design.id==='nursery-ratings') {
+        next.sections=next.sections.map((section,index)=>index===tableIndex?{...section,columns:['subject','total','grade','remark'].map(id=>({id,required:['subject','total','grade'].includes(id)}))}:section);
+      }
+      return next;
+    });
+    setDirty(true);setErrors([]);setMessage(design.name+' selected. Save the template to apply it to reports.');
+  }
+  function customizeDesign(design) {
+    useDesign(design);
+    window.setTimeout(()=>document.getElementById('sections-and-elements')?.scrollIntoView({behavior:'smooth',block:'start'}),0);
+  }
+  async function setDesignDefault(design,level) {
+    setBusy(true);setMessage('');setErrors([]);
+    try {
+      const next={...draft,designId:design.id,theme:{...design.theme},page:{...draft.page,fontFamily:design.fontFamily,margin:26},level};
+      const validation=validateReportTemplate({...next,version:(Number(next.version)||0)+1});
+      if(validation.length){setErrors(validation);throw new Error('Fix the template validation errors before setting a default.');}
+      const payload={...next,version:(Number(next.version)||0)+1};
+      const saved=selectedId
+        ? await put('/report-templates/'+selectedId,{...payload,id:undefined})
+        : await post('/report-templates',payload);
+      await post('/report-templates/'+saved.id+'/default',{level});
+      setSelectedId(saved.id);setDraft(saved.json);setTemplates(current=>[...current.filter(item=>item.id!==saved.id),{...saved,isDefault:true}]);
+      setDirty(false);setMessage(design.name+' is now the default for '+level+'.');
+    } catch(error) { setMessage(error.message||'Unable to set the design default.'); }
+    finally { setBusy(false); }
+  }
+
   function selectTemplate(id){
     if(dirty&&!window.confirm('Discard unsaved changes and open another template?'))return;
     const item=templates.find(template=>template.id===id);if(item){setSelectedId(id);setDraft(item.json);setDirty(false);setErrors([]);}
@@ -117,13 +156,18 @@ export default function ReportTemplatesPage() {
   return <main onClick={guardLeave} className="min-h-screen bg-slate-50 px-4 py-6 text-slate-900 sm:px-6"><div className="mx-auto max-w-5xl">
     <header className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><Link to="/settings" className="text-sm text-blue-700">← Settings</Link><h1 className="mt-2 text-2xl font-bold">Report Templates</h1><p className="mt-1 text-sm text-slate-500">Arrange report-card sections and control what appears on printed reports.</p></div><button type="button" onClick={()=>{if(dirty&&!window.confirm('Discard unsaved changes?'))return;setSelectedId('');setDraft(initialTemplate());setDirty(true);}} className="min-h-11 rounded-lg border bg-white px-4 text-sm font-semibold">New template</button></header>
     {message&&<p role="status" className="mb-4 rounded-xl bg-blue-50 p-3 text-sm text-blue-800">{message}</p>}
+    <ReportDesignGallery selectedId={draft.designId||'classic-green'} onUse={useDesign} onCustomize={customizeDesign} onSetDefault={setDesignDefault}/>
     <section className="mb-4 grid gap-3 sm:grid-cols-[1fr_auto_auto]"><select className={control} value={selectedId} onChange={e=>selectTemplate(e.target.value)}><option value="">New template</option>{templates.map(item=><option key={item.id} value={item.id}>{item.name}{item.isDefault?' · Default':''}</option>)}</select><button type="button" disabled={!selectedId||busy} onClick={duplicate} className="min-h-11 rounded-lg border bg-white px-4 text-sm">Duplicate</button><button type="button" disabled={!selectedId||busy} onClick={remove} className="min-h-11 rounded-lg border border-red-200 bg-white px-4 text-sm text-red-700">Delete</button></section>
     <section className="rounded-xl border bg-white p-4"><h2 className="font-bold">Template details</h2><div className="mt-3 grid gap-3 sm:grid-cols-2"><label className="text-sm">Name<input className={control+' mt-1'} value={draft.name||''} maxLength={80} onChange={e=>{setDraft({...draft,name:e.target.value});setDirty(true);}}/></label><label className="text-sm">Class level (blank = all levels)<input className={control+' mt-1'} value={draft.level||''} maxLength={60} onChange={e=>{setDraft({...draft,level:e.target.value||null});setDirty(true);}}/></label></div>
       <div className="mt-4 grid gap-3 sm:grid-cols-3"><label className="text-sm">Accent colour<input type="color" className={control+' mt-1 p-1'} value={draft.theme?.accent||'#2f7a5f'} onChange={e=>{setDraft({...draft,theme:{...draft.theme,accent:e.target.value}});setDirty(true);}}/></label><label className="text-sm">Font size<select className={control+' mt-1'} value={draft.page?.baseFont||10} onChange={e=>{setDraft({...draft,page:{...draft.page,baseFont:Number(e.target.value)}});setDirty(true);}}>{[9,10,11].map(n=><option key={n}>{n}</option>)}</select></label><label className="text-sm">Page margin<input type="number" min="8" max="60" className={control+' mt-1'} value={draft.page?.margin||30} onChange={e=>{setDraft({...draft,page:{...draft.page,margin:Number(e.target.value)}});setDirty(true);}}/></label></div>
+      {!hasAccessibleContrast('#FFFFFF',draft.theme?.accent||'#2f7a5f')&&<p role="alert" className="mt-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-800">Warning: white text on this accent colour does not meet the 4.5:1 contrast target.</p>}
+      <div className="mt-4 rounded-lg border border-slate-200 p-3"><h3 className="text-sm font-semibold">Design features</h3><div className="mt-2 grid grid-cols-2 gap-3 text-xs">
+        { [['showPhoto','Student photo'],['showPhotoPlaceholder','Photo placeholder'],['showQR','Verification QR'],['showStamp','School stamp'],['showWatermark','Logo watermark'],['showPageBorder','Page border']].map(([key,label])=><label key={key} className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={draft.features?.[key]===true} onChange={e=>{setDraft(current=>({...current,features:{...current.features,[key]:e.target.checked}}));setDirty(true);}}/>{label}</label>)}
+      </div><button type="button" onClick={()=>{const design=getReportDesign(draft.designId);setDraft(current=>({...current,theme:{...design.theme},page:{...current.page,fontFamily:design.fontFamily,baseFont:10,margin:26}}));setDirty(true);}} className="mt-2 min-h-11 rounded-lg border px-3 text-xs font-semibold">Reset theme to design defaults</button></div>
       <div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled={!selectedId||busy} onClick={setDefault} className="min-h-11 rounded-lg border px-4 text-sm">Set as default for level</button><button type="button" onClick={()=>{if(!window.confirm('Restore the Classic template?'))return;setDraft(initialTemplate());setDirty(true);setErrors([]);}} className="min-h-11 rounded-lg border px-4 text-sm">Reset to Classic</button><button type="button" disabled={!classId||!year||!term} onClick={()=>setPreviewOpen(true)} className="min-h-11 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-40">Live preview</button></div>
       <div className="mt-3 grid gap-3 sm:grid-cols-3"><label className="text-sm">Preview class<select className={control+' mt-1'} value={classId} onChange={e=>setClassId(e.target.value)}><option value="">Choose class</option>{classes.map(item=><option key={item.id} value={item.id}>{item.name} · {item.level}</option>)}</select></label><label className="text-sm">Academic year<input className={control+' mt-1'} value={year} onChange={e=>setYear(e.target.value)}/></label><label className="text-sm">Term<select className={control+' mt-1'} value={term} onChange={e=>setTerm(e.target.value)}>{['First Term','Second Term','Third Term'].map(item=><option key={item}>{item}</option>)}</select></label></div>
     </section>
-    <section className="mt-4 rounded-xl border bg-white p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-bold">Sections and elements</h2><p className="text-xs text-slate-500">Drag to reorder, or use Up and Down on a phone.</p></div><div className="flex flex-wrap gap-2"><button type="button" disabled={draft.sections.filter(section=>section.type!=='row').length<2} onClick={pairFirstTwo} className="min-h-11 rounded-lg border px-3 text-sm disabled:opacity-40">Pair first two as row</button><button type="button" onClick={()=>setShowAdd(true)} className="min-h-11 rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white">+ Add element</button></div></div>
+    <section id="sections-and-elements" className="mt-4 rounded-xl border bg-white p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-bold">Sections and elements</h2><p className="text-xs text-slate-500">Drag to reorder, or use Up and Down on a phone.</p></div><div className="flex flex-wrap gap-2"><button type="button" disabled={draft.sections.filter(section=>section.type!=='row').length<2} onClick={pairFirstTwo} className="min-h-11 rounded-lg border px-3 text-sm disabled:opacity-40">Pair first two as row</button><button type="button" onClick={()=>setShowAdd(true)} className="min-h-11 rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white">+ Add element</button></div></div>
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={({active,over})=>{if(!over||active.id===over.id)return;const oldIndex=draft.sections.findIndex(item=>item.id===active.id);const newIndex=draft.sections.findIndex(item=>item.id===over.id);setDraft(current=>({...current,sections:arrayMove(current.sections,oldIndex,newIndex)}));setDirty(true);}}>
         <SortableContext items={draft.sections.map(item=>item.id)} strategy={verticalListSortingStrategy}><div className="mt-3 space-y-3">{draft.sections.map((section,index)=><SortableSection key={section.id} section={section} index={index} total={draft.sections.length} onChange={next=>updateSection(section.id,next)} onMove={moveSection} onRemove={()=>removeSection(section.id)} onUngroup={()=>ungroupSection(section.id)}/>)}</div></SortableContext>
       </DndContext>
