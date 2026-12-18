@@ -29,7 +29,7 @@ for(const design of REPORT_DESIGNS){
        ['nursery-long-name',{...fixtures.nursery,student:{...fixtures.nursery.student,name:fixtures.longName.student.name}}],
        ['nursery-missing-images',{...fixtures.nursery,school:{...fixtures.nursery.school,logo:null},student:{...fixtures.nursery.student,photoUrl:null}}]]
     : design.id==='classic-green'
-      ? [...standardCases,['enabled-domains-not-assessed',{
+      ? [...standardCases,['attendance-off',fixtures.tenSubjects],['enabled-domains-not-assessed',{
           ...fixtures.tenSubjects,
           development:{
             ...fixtures.fifteenWithDomains.development,
@@ -41,6 +41,7 @@ for(const design of REPORT_DESIGNS){
     const level=design.id==='nursery-ratings'?'Nursery':'Primary';
     const settings=defaultReportCardSettings(['Nursery','Primary','JSS','SSS']);
     settings.designByLevel[level.toLowerCase()]=design.id;
+    if(caseName==='attendance-off')settings.show.attendance=false;
     const template=buildReportTemplate(settings,level);
     template.name=design.name+' · '+caseName;
     template.page={...template.page,margin:26};
@@ -64,6 +65,10 @@ for(const design of REPORT_DESIGNS){
     if(expectedStudentName&&!String(expectedStudentName).split(/\s+/).every(part=>containsText(part)))throw new Error('Student name missing from PDF text: '+filename);
     if(expectedComment&&!containsText(expectedComment))throw new Error('Comment text missing from PDF text: '+filename);
     if(firstExpectedSubject&&!containsText(firstExpectedSubject))throw new Error('First subject or learning area missing from PDF text: '+filename);
+    if(design.id==='classic-green'&&caseName==='attendance-off'){
+      if(containsText('ATTENDANCE SUMMARY'))throw new Error('Disabled attendance section remains in PDF: '+filename);
+      if(!containsText('SUBJECT PERFORMANCE SUMMARY'))throw new Error('Other summary content did not reflow after attendance was disabled: '+filename);
+    }
     if(design.id==='classic-green'&&caseName==='enabled-domains-not-assessed'){
       if(!containsText('AFFECTIVE DOMAIN')||!containsText('PSYCHOMOTOR DOMAIN'))throw new Error('Enabled development sections are missing without ratings: '+filename);
       if(!containsText('Not assessed'))throw new Error('Unrated development traits are not labelled Not assessed: '+filename);
