@@ -43,7 +43,8 @@ export async function generatePdfBlob(template, students, { onProgress = () => {
     school: data.school || data.meta?.school,
     term: data.term || data.meta?.term,
     session: data.session || data.meta?.session,
-    dateIssued: data.dateIssued || data.meta?.dateIssued,\n    reportTitle: data.reportTitle || data.meta?.reportTitle,
+    dateIssued: data.dateIssued || data.meta?.dateIssued,
+    reportTitle: data.reportTitle || data.meta?.reportTitle,
     gradeKey: data.gradeKey || data.meta?.gradeKey,
     nextTermBegins: data.nextTermBegins ?? data.meta?.nextTermBegins,
   }));
