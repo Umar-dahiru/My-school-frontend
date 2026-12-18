@@ -48,10 +48,6 @@ async function renderThumbnail(design) {
   template.designId=design.id;
   template.theme={...design.theme};
   template.page={...template.page,fontFamily:design.fontFamily,margin:26};
-  template.sections.push(
-    {id:'affective-assessment',type:'keyValue',visible:true,fields:[]},
-    {id:'psychomotor-assessment',type:'keyValue',visible:true,fields:[]},
-  );
   const blob=await generatePdfBlob(template,[sampleFor(design)]);
   const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;
   const page=await pdf.getPage(1);
