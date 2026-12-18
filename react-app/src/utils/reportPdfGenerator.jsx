@@ -11,6 +11,12 @@ const money = value => {
   return Number.isFinite(numeric) ? 'NGN ' + numeric.toLocaleString('en-NG',{minimumFractionDigits:2,maximumFractionDigits:2}) : String(value);
 };
 const imageCache = new Map();
+const qrCache = new Map();
+async function qrDataUrl(value) {
+  if(!value)return null;
+  if(qrCache.has(value))return qrCache.get(value);
+  try { const module=await import('qrcode'); const QRCode=module.default || module; const image=await QRCode.toDataURL(value,{width:128,margin:0,errorCorrectionLevel:'M'}); qrCache.set(value,image); return image; } catch { return null; }
+}
 
 async function logoDataUrl(source) {
   if (!source) return null;
@@ -66,6 +72,7 @@ export async function generatePdfBlob(template, students, {onProgress=()=>{},sig
       teacherSignature: data.signatures?.teacherImage ? await logoDataUrl(data.signatures.teacherImage) : null,
       principalSignature: data.signatures?.principalImage ? await logoDataUrl(data.signatures.principalImage) : null,
       stamp: data.school?.stampUrl ? await logoDataUrl(data.school.stampUrl) : null,
+      qr: template.features?.showQR ? await qrDataUrl(data.verifyUrl || data.report?.verifyUrl) : null,
     };
     return {...data,__pdfAssets:assets};
   }));
