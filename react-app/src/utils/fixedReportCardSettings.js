@@ -54,18 +54,18 @@ export function buildReportTemplate(settings, level, sampleData=null) {
   const sections=(design.defaultSections||[]).filter(id=>!sectionToggle[id] || show[sectionToggle[id]]!==false).map(id=>({...definitions[id]})).filter(Boolean);
   const info=sections.find(section=>section.id==='student-info');
   if(info) info.fields=info.fields.filter(field=>{
-    if(field==='photo')return show.photo!==false;
-    if(field==='position')return show.position!==false;
-    if(field==='promotion')return show.promotion!==false;
-    if(field==='classSize')return show.classSize!==false;
+    if(field==='photo')return show.photo!==false&&design.supports.includes('photo');
+    if(field==='position')return show.position!==false&&design.supports.includes('position');
+    if(field==='promotion')return show.promotion!==false&&design.supports.includes('promotion');
+    if(field==='classSize')return show.classSize!==false&&design.supports.includes('classSize');
     return true;
   });
   const table=sections.find(section=>section.type==='table');
   if(table)table.columns=table.columns.filter(column=>{
-    if(column.id==='ca3')return show.ca3Column!==false;
-    if(column.id==='remark')return show.remarkColumn!==false;
-    if(column.id==='classAverage')return show.classAverage!==false;
-    if(column.id==='subjectPosition')return show.subjectPosition!==false;
+    if(column.id==='ca3')return show.ca3Column!==false&&design.supports.includes('ca3Column');
+    if(column.id==='remark')return show.remarkColumn!==false&&design.supports.includes('remarkColumn');
+    if(column.id==='classAverage')return show.classAverage!==false&&design.supports.includes('classAverage');
+    if(column.id==='subjectPosition')return show.subjectPosition!==false&&design.supports.includes('subjectPosition');
     return true;
   });
   const theme={...design.theme,accent:settings.look?.accent||design.theme.accent};
@@ -74,8 +74,8 @@ export function buildReportTemplate(settings, level, sampleData=null) {
     name:design.name,version:settings.version||1,designId:design.id,
     page:{size:'A4',margin:28,baseFont:settings.look?.textSize==='small'?9:settings.look?.textSize==='large'?11:10,fontFamily:design.fontFamily},
     theme,features:{
-      showPhoto:show.photo!==false,showQR:show.verificationQr===true,showStamp:show.stamp===true,
-      showWatermark:show.watermark===true,showPageBorder:show.pageBorder===true,
+      showPhoto:show.photo!==false&&design.supports.includes('photo'),showQR:show.verificationQr===true&&design.supports.includes('verificationQr'),showStamp:show.stamp===true&&design.supports.includes('stamp'),
+      showWatermark:show.watermark===true&&design.supports.includes('watermark'),showPageBorder:show.pageBorder===true&&design.supports.includes('pageBorder'),
     },
     sections,
     reportCardSettings:settings,
