@@ -43,7 +43,7 @@ export const reportTemplateZodSchema = z.object({
   const results=flat.some(section=>section.type==='table'&&section.visible&&section.locked&&['subject','total','grade'].every(field=>(section.columns||[]).some(column=>column.id===field)));
   if(!results)ctx.addIssue({code:'custom',path:['sections'],message:'The results table must remain locked and include Subject, Total and Grade.'});
   const authoredText=[template.name,...flat.flatMap(section=>[section.title||'',...Object.values(section.options||{}).filter(value=>typeof value==='string')])];
-  if(authoredText.some(value=><\/?[a-z][^>]*>|javascript:|<script/i.test(value)))ctx.addIssue({code:'custom',path:['sections'],message:'Template names, titles and custom text cannot contain HTML or scripts.'});
+  if(authoredText.some(value => /<\/?[a-z][^>]*>|javascript:|<script/i.test(value)))ctx.addIssue({code:'custom',path:['sections'],message:'Template names, titles and custom text cannot contain HTML or scripts.'});
 });
 
 export function validateReportTemplate(template) {
