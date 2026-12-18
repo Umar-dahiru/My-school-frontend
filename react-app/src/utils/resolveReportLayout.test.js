@@ -82,7 +82,7 @@ test('subject rows tighten from ten to fifteen subjects',()=>{
   assert.equal(rows(15).rowHeight,18);
 });
 
-test('domain tables reserve widths from the school summary row only when configured and assessed',()=>{
+test('enabled domain tables remain visible when ratings have not yet been entered',()=>{
   const template=createClassicTemplate();
   template.sections.push(
     {id:'affective-assessment',type:'keyValue',visible:true,fields:[]},
@@ -112,8 +112,10 @@ test('domain tables reserve widths from the school summary row only when configu
   assert.equal(one.schoolSummaryWidth,50);
   assert.equal(one.affectiveWidth,50);
   const none=resolveLayout(template,{...data,development:{...data.development,ratings:{affective:{},psychomotor:{}}}});
-  assert.equal(none.domains,0);
-  assert.equal(none.schoolSummaryWidth,100);
+  assert.equal(none.domains,2);
+  assert.equal(none.schoolSummaryWidth,34);
+  const hidden=resolveLayout({...template,sections:template.sections.map(section=>section.id==='affective-assessment'||section.id==='psychomotor-assessment'?{...section,visible:false}:section)},data);
+  assert.equal(hidden.domains,0);
 });
 
 import { REPORT_DESIGNS, validateReportDesignRegistry } from '../report-designs/registry.js';
