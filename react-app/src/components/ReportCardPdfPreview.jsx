@@ -31,7 +31,6 @@ export default function ReportCardPdfPreview({
   className,
   year,
   term,
-  template = 'classic',
   density = 'comfortable',
   students = [],
   studentCount = 0,
@@ -151,7 +150,7 @@ export default function ReportCardPdfPreview({
       onProgress: (done, total) => onProgress?.(done, total),
     });
     return blob;
-  }, [classId, year, term, selectedTemplate, draftTemplate, sampleData]);
+  }, [classId, year, term, draftTemplate, sampleData]);
 
   const loadPdf = useCallback(async (scope = studentId ? 'student' : 'class') => {
     if ((!classId && !sampleData) || !year || !term || (scope === 'student' && !studentId && !sampleData)) return;
