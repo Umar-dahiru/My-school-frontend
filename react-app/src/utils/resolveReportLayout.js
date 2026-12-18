@@ -17,7 +17,8 @@ export function resolveLayout(template, data, options = {}) {
   const availableHeight = options.availableHeight || 720;
   const source = template.sections || [];
   const resolved = source.map(section => {
-    if (section.type === 'row') {\n      if (section.visible === false) return null;
+    if (section.type === 'row') {
+      if (section.visible === false) return null;
       const children = (section.children || []).map(child => resolveSection(child, data, narrow, availableWidth)).filter(Boolean);
       return children.length ? {...section, children, childWidth:100/children.length} : null;
     }
@@ -41,7 +42,8 @@ function resolveSection(section, data, narrow, width) {
   const keepEmpty = Boolean(section.options?.keepEmpty) || Boolean(section.locked);
   const copy = {...section};
   if (Array.isArray(section.fields)) {
-    const requiredFields = section.locked && section.type === 'infoGrid' ? ['name','admissionNo'] : [];\n    copy.fields = section.fields.filter(field => requiredFields.includes(field) || !EMPTY(FIELD_VALUES(field,data)));
+    const requiredFields = section.locked && section.type === 'infoGrid' ? ['name','admissionNo'] : [];
+    copy.fields = section.fields.filter(field => requiredFields.includes(field) || !EMPTY(FIELD_VALUES(field,data)));
     if (!copy.fields.length && !keepEmpty) return null;
     if (section.type === 'infoGrid') copy.columnCount = Math.min(copy.fields.length || 1, narrow ? 2 : 4);
   }
