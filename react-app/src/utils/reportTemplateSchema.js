@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { REPORT_DESIGNS, DEFAULT_REPORT_DESIGN_ID } from '../report-designs/registry.js';
 export const REPORT_FIELD_IDS = [
   'name','admissionNo','gender','class','level','position','promotion','classSize','photo','nextTermBegins','dateIssued','headTeacherComment','teacherSignature','principalSignature',
-  'no','subject','ca1','ca2','ca3','exam','total','grade','remark',
+  'no','subject','ca1','ca2','ca3','exam','total','grade','remark','classAverage','subjectPosition','teacherInitials','highest','lowest',
   'opened','present','late','absent','percent','status',
   'passed','failed','subjectsOffered','subjectsWithResults','average','teacherComment','principalComment',
 ];
