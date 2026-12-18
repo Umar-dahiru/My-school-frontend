@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { get, put, savedUser, token } from '../../../js/api.js';
 import ReportCardPdfPreview from '../components/ReportCardPdfPreview.jsx';
 import { downloadA4Pdf } from '../utils/a4PdfExport.js';
+import { mergeDevelopmentAssessment } from '../utils/mergeDevelopmentAssessment.js';
 
 const TERMS = ['First Term', 'Second Term', 'Third Term'];
 const field = 'mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100';
@@ -116,7 +117,7 @@ export default function ReportsPage() {
       const targets = all ? classes.filter(item => item.status === 'active' || !item.status) : classes.filter(item => item.id === classId);
       if (!targets.length) throw new Error('No classes are available for this export.');
       const [settingsResult, renderer, zipModule] = await Promise.all([
-        get('/report-settings'),
+        get('/report-settings',{year,term}),
         import('../utils/reportCardPdfPipeline.js'),
         import('jszip'),
       ]);
@@ -128,6 +129,11 @@ export default function ReportsPage() {
       }
       let completed = 0;
       for (const target of targets) {
+        const [developmentResult, reportDetails] = await Promise.all([
+          get('/reports/class/' + encodeURIComponent(target.id) + '/development', { year, term }),
+          get('/report-settings', { year, term }),
+        ]);
+        const developmentRows = new Map((developmentResult.records || []).map(row => [String(row.studentId), row]));
         let result = await get('/reports/class/' + encodeURIComponent(target.id) + '/data', { year, term, offset: 0, limit: 50 });
         const reportStudents = [...(result.students || [])];
         let offset = reportStudents.length;
@@ -138,7 +144,10 @@ export default function ReportsPage() {
         }
         if (!issueSettings) throw new Error('Report-card settings are not available. Open School / Grading Settings and save them first.');
         for (const student of reportStudents) {
-          const blob = await renderer.generateReportCardsPdfBlob(issueSettings, [{ ...student, meta: result.meta }], result.meta);
+          const studentKey=String(student.student?.id || student.studentId || '');
+          const enriched={...student,meta:result.meta,reportSettings:reportDetails,period:reportDetails.period,fees:reportDetails.fees,
+            ...mergeDevelopmentAssessment(student,developmentRows.get(studentKey),developmentResult.settings)};
+          const blob = await renderer.generateReportCardsPdfBlob(issueSettings, [enriched], result.meta);
           const safeName = String(student.student?.name || 'Student').replace(/[\\/:*?"<>|]+/g, '-');
           const safeAdmission = String(student.student?.admissionNo || '').replace(/[\\/:*?"<>|]+/g, '-');
           zip.file((all ? target.name + '/' : '') + safeName + (safeAdmission ? ' - ' + safeAdmission : '') + '.pdf', blob);
