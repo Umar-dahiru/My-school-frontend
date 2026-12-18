@@ -28,18 +28,23 @@ async function logoDataUrl(source) {
 
 function hydrate(data) {
   const meta = data.meta || {};
+  const reportSettings = data.reportSettings || meta.reportSettings || {};
+  const level = data.student?.level || meta.class?.level || '';
+  const header = reportSettings.header || {};
+  const layout = reportSettings.layouts?.[level] || {};
+  const school = data.school || meta.school || {};
   return {
     ...data,
-    school:data.school || meta.school || {},
+    school:{...school,motto:header.motto || school.motto,phone:header.phone || school.phone,email:header.email || school.email},
     term:data.term || meta.term || 'First Term',
     session:data.session || meta.session || meta.year || '',
     reportTitle:data.reportTitle || meta.reportTitle || 'STUDENT ACADEMIC REPORT CARD',
-    gradeKey:data.gradeKey || meta.gradeKey || [],
+    gradeKey:data.gradeKey || meta.gradeKey || reportSettings.gradeKeys?.[level] || [],
     nextTermBegins:data.nextTermBegins ?? meta.nextTermBegins,
-    period:data.period || meta.period || {},
-    fees:data.fees || meta.fees || {},
-    reportSettings:data.reportSettings || meta.reportSettings || {},
-    customFields:data.customFields || meta.customFields || [],
+    period:data.period || meta.period || reportSettings.period || {},
+    fees:data.fees || meta.fees || reportSettings.fees || {},
+    reportSettings,
+    customFields:data.customFields || meta.customFields || layout.customFields || [],
   };
 }
 
@@ -48,7 +53,7 @@ export async function generatePdfBlob(template, students, {onProgress=()=>{},sig
   const {pdf,Document,Page,Text,View,Image,StyleSheet,Font} = await import('@react-pdf/renderer');
   Font.registerHyphenationCallback(word => [word]);
   const records = students.map(hydrate);
-  const logo = await logoDataUrl(records[0]?.school?.logoUrl || records[0]?.school?.logo || null);
+  const logo = records[0]?.reportSettings?.header?.showLogo === false ? null : await logoDataUrl(records[0]?.school?.logoUrl || records[0]?.school?.logo || null);
   const chunks = chunkArray(records,10);
   const parts = [];
   let completed = 0;
@@ -100,7 +105,7 @@ function ReportCard({template,data,logo,components}) {
   const scaleNote=ratingScale.map(item=>String(item.score)+' = '+item.label).join(' · ');
   const summary=data.summary || {};
   const attendance=data.attendance || {};
-  const gradeKey=data.gradeKey || [];
+  const gradeKey=data.gradeKey || []; const showLogo=data.reportSettings?.header?.showLogo !== false;
   const subjects=data.subjects || [];
   const commentFields=[
     ['CLASS TEACHER\'S COMMENT',data.teacherComment || development.teacherComment],
@@ -191,7 +196,7 @@ function ReportCard({template,data,logo,components}) {
   const otherComments=secondary ? commentFields.filter(item=>item[0]!=='CLASS TEACHER\'S COMMENT') : [];
   return <Page size="A4" style={styles.page} wrap>
     <View style={styles.header}>
-      <View style={styles.logoSlot}>{logo ? <Image src={logo} style={styles.logo}/> : null}</View>
+      <View style={styles.logoSlot}>{logo && showLogo ? <Image src={logo} style={styles.logo}/> : null}</View>
       <View style={styles.headerText}>
         <Text style={styles.schoolName}>{String(school.name || '').toUpperCase()}</Text>
         {school.motto ? <Text style={styles.motto}>{school.motto}</Text> : null}
