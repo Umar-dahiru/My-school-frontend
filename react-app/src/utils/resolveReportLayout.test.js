@@ -108,9 +108,10 @@ test('enabled domain tables remain visible when ratings have not yet been entere
   assert.equal(both.affectiveWidth,31);
   assert.equal(both.psychomotorWidth,31);
   const one=resolveLayout(template,{...data,development:{...data.development,ratings:{affective:{punctuality:5},psychomotor:{}}}});
-  assert.equal(one.domains,1);
-  assert.equal(one.schoolSummaryWidth,50);
-  assert.equal(one.affectiveWidth,50);
+  assert.equal(one.domains,2);
+  assert.equal(one.schoolSummaryWidth,34);
+  assert.equal(one.affectiveWidth,31);
+  assert.equal(one.psychomotorWidth,31);
   const none=resolveLayout(template,{...data,development:{...data.development,ratings:{affective:{},psychomotor:{}}}});
   assert.equal(none.domains,2);
   assert.equal(none.schoolSummaryWidth,34);
