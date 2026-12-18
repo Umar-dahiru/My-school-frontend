@@ -69,7 +69,7 @@ export function createClassicTemplate() {
   return {
     name:'Classic Green', version:1, level:null, designId:DEFAULT_REPORT_DESIGN_ID,
     page:{size:'A4',margin:28,baseFont:10,fontFamily:'Helvetica'},
-    theme:{accent:'#2f7a5f',headerFill:'#e8eef5',border:'#cbd5e1',ink:'#172033',muted:'#647082'},
+    theme:{...REPORT_DESIGNS[0].theme},
     sections:[
       {id:'header',type:'header',visible:true,locked:true},
       {id:'student-info',type:'infoGrid',visible:true,locked:true,fields:['name','admissionNo','gender','class','level','position','promotion','classSize']},
