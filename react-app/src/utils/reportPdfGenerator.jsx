@@ -63,7 +63,7 @@ async function logoDataUrl(source) {
 
 function hydrate(data) {
   const meta = data.meta || {};
-  const reportSettings = data.reportSettings || meta.reportSettings || {};
+  const reportSettings = data.reportSettings || meta.reportSettings || meta.extras || {};
   const level = data.student?.level || meta.class?.level || '';
   const header = reportSettings.header || {};
   const layout = reportSettings.layouts?.[level] || {};
@@ -80,6 +80,7 @@ function hydrate(data) {
     period:data.period || meta.period || reportSettings.period || {},
     fees:data.fees || meta.fees || reportSettings.fees || {},
     reportSettings,
+    developmentSettings:data.developmentSettings || reportSettings.developmentSettings?.settings || {},
     customFields:data.customFields || meta.customFields || layout.customFields || [],
   };
 }
