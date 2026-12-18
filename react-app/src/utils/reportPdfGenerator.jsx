@@ -118,7 +118,7 @@ function ReportCard({template,data,logo,components}) {
   ].filter(item=>item[1]);
   const styles=StyleSheet.create({
     page:{paddingTop:28,paddingHorizontal:28,paddingBottom:34,fontFamily:'Helvetica',fontSize:9,color:theme.ink,backgroundColor:'#ffffff'},
-    header:{height:82,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
+    header:{height:74,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
     logoSlot:{width:66,height:62,justifyContent:'center',alignItems:'flex-start'},
     logo:{width:56,height:56,objectFit:'contain'},
     headerText:{flexGrow:1,flexBasis:0,alignItems:'center',justifyContent:'center',paddingHorizontal:2},
@@ -126,19 +126,19 @@ function ReportCard({template,data,logo,components}) {
     schoolName:{fontSize:12,fontWeight:'bold',color:theme.accent,textAlign:'center',lineHeight:13.5},
     motto:{fontSize:8.5,fontStyle:'italic',color:theme.muted,textAlign:'center',marginTop:3},
     headerLine:{fontSize:8,color:theme.muted,textAlign:'center',marginTop:2},
-    reportBar:{marginTop:3,backgroundColor:theme.accent,borderRadius:6,paddingVertical:6,alignItems:'center',justifyContent:'center'},
+    reportBar:{marginTop:3,backgroundColor:theme.accent,borderRadius:6,paddingVertical:5,alignItems:'center',justifyContent:'center'},
     reportTitle:{fontSize:12.5,fontWeight:'bold',color:'#ffffff',textAlign:'center'},
     reportSub:{fontSize:9.5,color:'#ffffff',marginTop:2},
-    section:{marginTop:7},
+    section:{marginTop:5},
     sectionBar:{backgroundColor:theme.accent,borderRadius:5,paddingVertical:4,paddingHorizontal:7,marginBottom:0},
     sectionTitle:{fontSize:9,fontWeight:'bold',color:'#ffffff'},
     grid:{flexDirection:'row',flexWrap:'wrap',borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
-    infoCell:{width:'25%',minHeight:27,paddingHorizontal:5,paddingVertical:3,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,justifyContent:'center'},
+    infoCell:{width:'25%',minHeight:25,paddingHorizontal:5,paddingVertical:3,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,justifyContent:'center'},
     smallLabel:{fontSize:7.5,color:theme.muted,marginBottom:2},
     infoValue:{fontSize:9.5,fontWeight:'bold',lineHeight:11,flexWrap:'wrap'},
     table:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
     tableHead:{flexDirection:'row',backgroundColor:theme.accent,borderBottomWidth:0.5,borderColor:theme.border},
-    th:{height:22,justifyContent:'center',alignItems:'center',paddingHorizontal:2,borderRightWidth:0.5,borderColor:theme.border},
+    th:{height:20,justifyContent:'center',alignItems:'center',paddingHorizontal:2,borderRightWidth:0.5,borderColor:theme.border},
     thText:{fontSize:9,fontWeight:'bold',color:'#ffffff',textAlign:'center'},
     tr:{flexDirection:'row',borderBottomWidth:0.5,borderColor:theme.border},
     td:{justifyContent:'center',alignItems:'center',paddingHorizontal:2,borderRightWidth:0.5,borderColor:theme.border},
@@ -147,7 +147,7 @@ function ReportCard({template,data,logo,components}) {
     leftText:{textAlign:'left'},
     summaryRow:{flexDirection:'row',gap:8,alignItems:'stretch'},
     summaryTable:{flexGrow:1,flexBasis:0},
-    keyRow:{flexDirection:'row',minHeight:15,borderBottomWidth:0.5,borderColor:theme.border},
+    keyRow:{flexDirection:'row',minHeight:14,borderBottomWidth:0.5,borderColor:theme.border},
     keyCell:{width:'50%',justifyContent:'center',paddingHorizontal:4,borderRightWidth:0.5,borderColor:theme.border},
     kvLabel:{fontSize:7.5,color:theme.muted},
     kvValue:{fontSize:8,fontWeight:'bold'},
@@ -155,8 +155,8 @@ function ReportCard({template,data,logo,components}) {
     schoolTable:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
     domainTable:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border,flexGrow:1},
     commentRow:{flexDirection:'row',gap:8},
-    commentBox:{borderWidth:0.5,borderColor:theme.border,minHeight:34,padding:5,justifyContent:'center'},
-    signatureRow:{flexDirection:'row',marginTop:3,borderWidth:0.5,borderColor:theme.border,minHeight:23},
+    commentBox:{borderWidth:0.5,borderColor:theme.border,minHeight:40,padding:5,justifyContent:'center'},
+    signatureRow:{flexDirection:'row',marginTop:3,borderWidth:0.5,borderColor:theme.border,minHeight:20},
     signatureCell:{flexGrow:1,borderRightWidth:0.5,borderColor:theme.border,justifyContent:'center',paddingHorizontal:5},
     signatureLabel:{fontSize:7.5,color:theme.muted},
     signatureValue:{fontSize:8,fontWeight:'bold'},
@@ -180,7 +180,7 @@ function ReportCard({template,data,logo,components}) {
   ];
   const cell=(label,value,width='50%')=><View style={[styles.keyRow,{width}]}><View style={styles.keyCell}><Text style={styles.kvLabel}>{label}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{textValue(value)}</Text></View></View>;
   const titleBar=title=><View style={styles.sectionBar}><Text style={styles.sectionTitle}>{title}</Text></View>;
-  const pairTable=(title,rows,width)=> <View style={[styles.summaryTable,{width}]}>{titleBar(title)}<View style={styles.table}>{rows.map((row,index)=><View key={title+index} style={[styles.keyRow,{minHeight:15}]}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{textValue(row[1])}</Text></View></View>)}</View></View>;
+  const pairTable=(title,rows,width)=> <View style={[styles.summaryTable,{width}]}>{titleBar(title)}<View style={styles.table}>{rows.map((row,index)=><View key={title+index} style={[styles.keyRow,{minHeight:14}]}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{textValue(row[1])}</Text></View></View>)}</View></View>;
   const performanceRows=[
     ['Total subjects',summary.subjectsOffered ?? subjects.length],
     ['Subjects passed',summary.passed],
@@ -197,9 +197,9 @@ function ReportCard({template,data,logo,components}) {
   const gradeRows=(gradeKey.length ? gradeKey : []).map(item=>[item.range,(item.grade || '')+' — '+(item.label || item.remark || '')]);
   while(attendanceRows.length<7) attendanceRows.push(['','']);
   while(gradeRows.length<7) gradeRows.push(['','']);
-  const domain=(name,traits,values,width)=> <View style={[styles.domainTable,{width}]}>{titleBar(name+' DOMAIN')}<View>{traits.map((trait,index)=><View key={trait.id || trait.label || index} style={[styles.keyRow,{minHeight:15}]}><View style={[styles.keyCell,{width:'68%'}]}><Text style={styles.kvLabel}>{trait.label || trait.name || trait.id}</Text></View><View style={[styles.keyCell,{width:'32%',borderRightWidth:0,alignItems:'center'}]}><Text style={styles.kvValue}>{textValue(values[trait.id])}</Text></View></View>)}</View><Text style={{fontSize:7.5,color:theme.muted,marginTop:2}}>{scaleNote ? 'Scale: '+scaleNote : 'Rating scale'}</Text></View>;
-  const domainWidth=layout.domains===2?'31%':'50%';
-  const schoolWidth=layout.domains===2?'34%':layout.domains===1?'50%':'100%';
+  const domain=(name,traits,values,width)=> <View style={[styles.domainTable,{width}]}>{titleBar(name+' DOMAIN')}<View>{traits.map((trait,index)=><View key={trait.id || trait.label || index} style={[styles.keyRow,{minHeight:14}]}><View style={[styles.keyCell,{width:'68%'}]}><Text style={styles.kvLabel}>{trait.label || trait.name || trait.id}</Text></View><View style={[styles.keyCell,{width:'32%',borderRightWidth:0,alignItems:'center'}]}><Text style={styles.kvValue}>{textValue(values[trait.id])}</Text></View></View>)}</View><Text style={{fontSize:7.5,color:theme.muted,marginTop:2}}>{scaleNote ? 'Scale: '+scaleNote : 'Rating scale'}</Text></View>;
+  const domainWidth=layout.domains===2?'31%':'49%';
+  const schoolWidth=layout.domains===2?'34%':layout.domains===1?'49%':'100%';
   const hasPrimary=level.includes('primary') || level.includes('nursery');
   const commentHeading=hasPrimary ? 'HEAD TEACHER\'S COMMENT' : 'CLASS TEACHER\'S COMMENT';
   const mainComment=hasPrimary ? (data.headTeacherComment || data.teacherComment) : data.teacherComment;
@@ -247,7 +247,7 @@ function ReportCard({template,data,logo,components}) {
       <View style={styles.summaryTable}>{titleBar('KEY TO GRADES')}<View style={styles.table}>{gradeRows.map((row,index)=><View key={'grade'+index} style={styles.keyRow}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{row[1]}</Text></View></View>)}</View></View>
     </View>
     <View style={[styles.section,styles.schoolDomainRow]}>
-      <View style={[styles.schoolTable,{width:schoolWidth}]}>{titleBar('SCHOOL SUMMARY')}{schoolRows.map((row,index)=><View key={'school'+index} style={[styles.keyRow,{minHeight:20}]}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{row[0].toLowerCase().includes('fees')?money(row[1]):textValue(row[1])}</Text></View></View>)}</View>
+      <View style={[styles.schoolTable,{width:schoolWidth}]}>{titleBar('SCHOOL SUMMARY')}{schoolRows.map((row,index)=><View key={'school'+index} style={[styles.keyRow,{minHeight:15}]}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{row[0].toLowerCase().includes('fees')?money(row[1]):textValue(row[1])}</Text></View></View>)}</View>
       {layout.affective ? domain('AFFECTIVE',affectiveTraits,affectiveValues,domainWidth) : null}
       {layout.psychomotor ? domain('PSYCHOMOTOR',psychomotorTraits,psychomotorValues,domainWidth) : null}
     </View>
