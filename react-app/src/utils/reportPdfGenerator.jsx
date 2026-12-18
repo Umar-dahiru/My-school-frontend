@@ -314,9 +314,13 @@ function ReportCard({template,data,logo,assets={},components}) {
     </View>
     {template.features?.showStamp ? <View style={[styles.signatureCell,{width:60,borderRightWidth:0,alignItems:'center'}]}>{assets.stamp?<Image src={assets.stamp} style={{width:44,height:44,objectFit:'contain'}}/>:<View style={{width:42,height:42,borderWidth:1,borderStyle:'dashed',borderColor:theme.muted,borderRadius:21,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:6,color:theme.muted}}>STAMP</Text></View>}</View>:null}
   </View> : null;
-  return <><Page size="A4" style={styles.page} wrap>
-    {template.features?.showWatermark && design.pageDecor?.watermark && logo ? <Image fixed src={logo} style={{position:'absolute',top:245,left:205,width:150,height:150,opacity:0.06,objectFit:'contain'}}/> : null}
-    {sectionEnabled('header') ? <><View style={styles.header}>
+  const sectionOrder=layout.sectionOrder || [];
+  const sectionRank=(ids,fallback)=> {
+    const ranks=ids.map(id=>sectionOrder.indexOf(id)).filter(index=>index>=0);
+    return ranks.length ? Math.min(...ranks) : 100+fallback;
+  };
+  const orderedPrimaryBlocks=[
+    {rank:sectionRank(['header'],0),key:'header',node:<>{sectionEnabled('header') ? <><View style={styles.header}>
       <View style={styles.logoSlot}>{logo && showLogo ? <Image src={logo} style={styles.logo}/> : null}</View>
       <View style={styles.headerText}>
         <Text style={styles.schoolName}>{String(school.name || '').toUpperCase()}</Text>
@@ -329,14 +333,14 @@ function ReportCard({template,data,logo,assets={},components}) {
     <View style={styles.reportBar}>
       <Text style={styles.reportTitle}>{design.id==='nigerian-dense'?'PRIMARY / SECONDARY SCHOOL REPORT SHEET':'STUDENT ACADEMIC REPORT CARD'}</Text>
       <Text style={styles.reportSub}>{data.term} | {data.session} Session</Text>
-    </View></> : null}
-    {design.id==='modern-banner' ? <View style={{flexDirection:'row',justifyContent:'space-between',backgroundColor:'#EEF5F2',borderRadius:6,padding:6,marginTop:5}}>
+    </View></> : null}</>},
+    {rank:sectionRank(['student-info'],1)+0.1,key:'modern-stats',node:<>{design.id==='modern-banner' ? <View style={{flexDirection:'row',justifyContent:'space-between',backgroundColor:'#EEF5F2',borderRadius:6,padding:6,marginTop:5}}>
       {[['TOTAL',summary.overallTotal],['AVERAGE',summary.average],...(summary.aggregate!=null?[['AGGREGATE',summary.aggregate]]:[]),...(summary.division!=null?[['DIVISION',summary.division]]:[]),...(summary.classAverage!=null?[['CLASS AVG.',summary.classAverage]]:[]),...(summary.cumulativeAverage!=null?[['CUM. AVG.',summary.cumulativeAverage]]:[]),...(attendance.percent!=null?[['ATTENDANCE',String(attendance.percent)+'%']]:[]),...(data.classSize!=null?[['PUPILS',data.classSize]]:[]),['POSITION',positionText]].filter(([,value])=>value!==null&&value!==undefined&&value!=='').map(([label,value])=><View key={label} style={{flexGrow:1,alignItems:'center'}}><Text style={{fontSize:7,color:theme.muted}}>{label}</Text><Text style={{fontSize:10,fontWeight:'bold',color:theme.accent}}>{textValue(value)}</Text></View>)}
-    </View> : null}
-    {sectionEnabled('student-info') ? <View style={styles.section}>
+    </View> : null}</>},
+    {rank:sectionRank(['student-info'],1),key:'student-info',node:<>{sectionEnabled('student-info') ? <View style={styles.section}>
       <View style={styles.grid}>{fieldRows.map((row,index)=><View key={row[0]} style={styles.infoCell}><Text style={styles.smallLabel}>{row[0]}:</Text><Text style={styles.infoValue}>{textValue(row[1])}</Text></View>)}</View>
-    </View> : null}
-    <View style={styles.section}>
+    </View> : null}</>},
+    {rank:sectionRank(['results'],2),key:'results',node:<><View style={styles.section}>
       {titleBar(design.id==='nursery-ratings'?'LEARNING AREAS':'SUBJECT RESULTS')}
       <View style={styles.table}>
         <View fixed style={styles.tableHead}>
@@ -351,8 +355,8 @@ function ReportCard({template,data,logo,assets={},components}) {
         </View>)}
       </View>
       {summary.subjectsWithResults < summary.subjectsOffered ? <Text style={{fontSize:7.5,color:theme.muted,marginTop:2}}>Some results are incomplete. Overall results are pending.</Text> : null}
-    </View>
-    {design.id==='nursery-ratings' ? (sectionEnabled('grade-key')&&gradeRows.length ? <View style={{flexDirection:'row',flexWrap:'wrap',marginTop:5,padding:5,backgroundColor:theme.stripe,borderRadius:5}}>{gradeRows.map((row,index)=><Text key={'nursery-grade-'+index} style={{fontSize:7,color:theme.ink,marginRight:8}}>{row[0]} · {row[1]}</Text>)}</View>:null) : (sectionEnabled('summary') || (sectionEnabled('attendance')&&attendanceRows.length) || (sectionEnabled('grade-key')&&gradeRows.length)) ? <View style={[styles.section,styles.summaryRow]} wrap={false}>
+    </View></>},
+    {rank:sectionRank(['summary','attendance','grade-key'],3),key:'summary-group',node:<>{design.id==='nursery-ratings' ? (sectionEnabled('grade-key')&&gradeRows.length ? <View style={{flexDirection:'row',flexWrap:'wrap',marginTop:5,padding:5,backgroundColor:theme.stripe,borderRadius:5}}>{gradeRows.map((row,index)=><Text key={'nursery-grade-'+index} style={{fontSize:7,color:theme.ink,marginRight:8}}>{row[0]} · {row[1]}</Text>)}</View>:null) : (sectionEnabled('summary') || (sectionEnabled('attendance')&&attendanceRows.length) || (sectionEnabled('grade-key')&&gradeRows.length)) ? <View style={[styles.section,styles.summaryRow]} wrap={false}>
       {sectionEnabled('summary')?pairTable('SUBJECT PERFORMANCE SUMMARY',performanceRows):null}
       {sectionEnabled('attendance')&&attendanceRows.length?pairTable('ATTENDANCE SUMMARY',attendanceRows):null}
       {sectionEnabled('grade-key')&&gradeRows.length?<View style={styles.summaryTable}>{titleBar('KEY TO GRADES')}{design.id==='modern-banner'
@@ -360,9 +364,14 @@ function ReportCard({template,data,logo,assets={},components}) {
         : design.id==='nigerian-dense'
           ? <View style={{flexDirection:'row',flexWrap:'wrap',borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border}}>{gradeRows.map((row,index)=><View key={'grade'+index} style={{width:'33.333%',padding:3,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,alignItems:'center'}}><Text style={{fontSize:6.5,color:theme.muted}}>{row[0]}</Text><Text style={{fontSize:8,fontWeight:'bold',color:theme.accent}}>{row[1]}</Text></View>)}</View>
           : <View style={styles.table}>{gradeRows.map((row,index)=><View key={'grade'+index} style={[styles.keyRow,{height:Math.max(10,78/gradeRows.length),minHeight:Math.max(10,78/gradeRows.length)}]}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{row[1]}</Text></View></View>)}</View>}</View>:null}
-    </View> : null}
-    {!layout.continuationRequired ? <>{schoolDomainBlock}{commentsBlock}</> : null}
-    {sectionEnabled('footer') ? <View fixed style={styles.footer}><View style={styles.footerRule}/><Text style={styles.footerText}>Together for a Brighter Future</Text></View> : null}
+    </View> : null}</>},
+    {rank:sectionRank(['school-summary','affective','psychomotor'],4),key:'school-domains',node:!layout.continuationRequired ? <>{schoolDomainBlock}</> : null},
+    {rank:sectionRank(['comments'],5),key:'comments',node:!layout.continuationRequired ? <>{commentsBlock}</> : null},
+    {rank:sectionRank(['footer'],6),key:'footer',node:<>{sectionEnabled('footer') ? <View fixed style={styles.footer}><View style={styles.footerRule}/><Text style={styles.footerText}>Together for a Brighter Future</Text></View> : null}</>},
+  ].sort((a,b)=>a.rank-b.rank);
+  return <><Page size="A4" style={styles.page} wrap>
+    {template.features?.showWatermark && design.pageDecor?.watermark && logo ? <Image fixed src={logo} style={{position:'absolute',top:245,left:205,width:150,height:150,opacity:0.06,objectFit:'contain'}}/> : null}
+    {orderedPrimaryBlocks.map(block=><React.Fragment key={block.key}>{block.node}</React.Fragment>)}
   </Page>
   {layout.continuationRequired ? <Page size="A4" style={styles.page} wrap>
     <View style={{height:38,justifyContent:'center',borderBottomWidth:0.7,borderColor:theme.border,marginBottom:8}}>
