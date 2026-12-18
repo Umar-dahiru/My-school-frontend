@@ -16,6 +16,8 @@ await vite.listen();
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 try{
   const page=await browser.newPage({viewport:{width:360,height:800},deviceScaleFactor:1});
+  page.on('pageerror',error=>console.error('Browser page error:',error.message));
+  page.on('console',message=>{if(message.type()==='error')console.error('Browser console error:',message.text());});
   await page.route('**/*',async route=>{
     const url=new URL(route.request().url());
     const cors={'access-control-allow-origin':'*','access-control-allow-methods':'GET,PUT,OPTIONS','access-control-allow-headers':'content-type,authorization'};
@@ -41,8 +43,9 @@ try{
   const levelSelect=page.locator('label').filter({hasText:'Primary'}).locator('select');
   await levelSelect.selectOption('classic-green');
   await page.getByRole('switch',{name:'Attendance'}).click();
-  await page.getByRole('button',{name:'Preview',exact:true}).last().click();
-  await page.locator('canvas').first().waitFor({timeout:30000});
+  await page.getByTestId('report-card-preview').click();
+  await page.getByRole('button',{name:'Preview with a real student'}).waitFor({timeout:30000});
+  await page.locator('canvas').first().waitFor({timeout:10000}).catch(()=>{});
   await page.screenshot({path:output+'/preview-attendance-off-360.png'});
 }finally{
   await browser.close();
