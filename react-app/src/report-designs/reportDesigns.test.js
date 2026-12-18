@@ -22,6 +22,17 @@ test('all phase-one designs resolve the shared fixtures with valid column geomet
   }
 });
 
+test('nursery design disables score columns and class position it cannot render',()=>{
+  const nursery=REPORT_DESIGNS.find(item=>item.id==='nursery-ratings');
+  assert.equal(nursery.supports.includes('ca3Column'),false);
+  assert.equal(nursery.supports.includes('position'),false);
+  const settings=defaultReportCardSettings(['Nursery','Primary']);
+  const template=buildReportTemplate(settings,'Nursery');
+  assert.equal(template.sections.some(section=>section.id==='attendance'),false);
+  const table=template.sections.find(section=>section.type==='table');
+  assert.equal(table.columns.some(column=>column.id==='ca3'),false);
+});
+
 test('10, 14 and 15 subject fixtures never request text below 8pt',()=>{
   const fixtures=createReportDesignFixtures();
   const template=buildReportTemplate(defaultReportCardSettings(['Nursery','Primary','JSS','SSS']),'Primary');
