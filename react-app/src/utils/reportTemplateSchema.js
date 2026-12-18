@@ -28,6 +28,7 @@ export const reportTemplateZodSchema = z.object({
   level:z.string().trim().max(60).nullable().optional(),
   page:z.object({size:z.literal('A4'),margin:z.number().min(24).max(30),baseFont:z.union([z.literal(9),z.literal(10),z.literal(11)]),fontFamily:z.enum(['Helvetica','Times-Roman'])}).strict(),
   designId:z.enum(REPORT_DESIGNS.map(design=>design.id)).default(DEFAULT_REPORT_DESIGN_ID),
+  features:z.object({showPhoto:z.boolean().optional(),showPhotoPlaceholder:z.boolean().optional(),showQR:z.boolean().optional(),showStamp:z.boolean().optional(),showWatermark:z.boolean().optional(),showPageBorder:z.boolean().optional()}).strict().optional(),
   theme:z.object({
     accent:z.string().regex(/^#[0-9a-fA-F]{6}$/),
     accent2:z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
