@@ -22,7 +22,7 @@ const base={
 export function createReportDesignFixtures(){
   const tenSubjects={...base,subjects:Array.from({length:10},(_,index)=>makeSubject(index))};
   const fourteenWithThreeEmpty={...base,subjects:Array.from({length:14},(_,index)=>makeSubject(index,{incomplete:index>=11})),summary:{...base.summary,subjectsOffered:14,subjectsWithResults:11}};
-  const fifteenSubjects={...base,subjects:Array.from({length:15},(_,index)=>makeSubject(index)),summary:{...base.summary,subjectsOffered:15,subjectsWithResults:15}};
+  const fifteenSubjects={...base,development:null,subjects:Array.from({length:15},(_,index)=>makeSubject(index)),summary:{...base.summary,subjectsOffered:15,subjectsWithResults:15}};
   const fifteenWithDomains={...fifteenSubjects,development};
   const nursery={
     ...base,student:{...base.student,className:'Nursery 2',level:'Nursery'},subjects:[],
