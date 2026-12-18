@@ -49,5 +49,7 @@ jobs:
           node-version: 20
       - name: Install React dependencies
         run: npm install --no-audit --no-fund
+      - name: Run report layout and PDF chunk tests
+        run: npm test
       - name: Build React application
         run: npm run build

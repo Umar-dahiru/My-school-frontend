@@ -1,20 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-import { apiBlob } from '../../../js/api.js';
+import { get } from '../../../js/api.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
-
-const TEMPLATE_LABELS = {
-  classic: 'Classic',
-  modern: 'Modern',
-  minimal: 'Minimal',
-  compact: 'Compact',
-  ledger: 'Ruled Ledger',
-  heritage: 'Navy & Gold',
-  nursery: 'Early Years',
-};
-const TEMPLATE_OPTIONS = Object.entries(TEMPLATE_LABELS);
 
 const safePart = (value) => String(value || 'Report').normalize('NFKD')
   .replace(/[^a-zA-Z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'Report';
@@ -45,6 +34,7 @@ export default function ReportCardPdfPreview({
   density = 'comfortable',
   students = [],
   studentCount = 0,
+  draftTemplate = null,
   onClose,
 }) {
   const [blob, setBlob] = useState(null);
@@ -54,6 +44,8 @@ export default function ReportCardPdfPreview({
   const [downloading, setDownloading] = useState('');
   const [error, setError] = useState('');
   const [selectedTemplate, setSelectedTemplate] = useState(template);
+  const [templateOptions, setTemplateOptions] = useState([]);
+  const [generationProgress, setGenerationProgress] = useState({ done: 0, total: 0 });
   const [zoom, setZoom] = useState('fit');
   const [containerWidth, setContainerWidth] = useState(0);
 
@@ -65,6 +57,7 @@ export default function ReportCardPdfPreview({
   const objectUrlRef = useRef(null);
   const pdfRef = useRef(null);
   const lastTapRef = useRef(0);
+  const generationControllerRef = useRef(null);
   const loadedScopeRef = useRef(studentId ? 'student' : 'class');
   const loadedStudentIdRef = useRef(studentId || '');
 
@@ -105,27 +98,62 @@ export default function ReportCardPdfPreview({
     }
   }, [cancelRenderTasks]);
 
+  const fetchReportBlob = useCallback(async (scope, targetStudentId, signal, onProgress) => {
+    const params = { year, term, offset: 0, limit: 50 };
+    let result;
+    let records = [];
+    if (scope === 'student') {
+      result = await get('/reports/student/' + encodeURIComponent(targetStudentId) + '/data', { year, term, classId });
+      records = result.students || [];
+    } else {
+      result = await get('/reports/class/' + encodeURIComponent(classId) + '/data', params);
+      records = [...(result.students || [])];
+      let offset = records.length;
+      while (result.meta?.hasMore) {
+        if (signal?.aborted) throw new DOMException('PDF generation cancelled.', 'AbortError');
+        result = await get('/reports/class/' + encodeURIComponent(classId) + '/data', { year, term, offset, limit: 50 });
+        records.push(...(result.students || []));
+        offset = records.length;
+      }
+    }
+    if (signal?.aborted) throw new DOMException('PDF generation cancelled.', 'AbortError');
+    if (!records.length) throw new Error('No report data is available for this selection.');
+    const templates = await get('/report-templates');
+    const available = templates.data || [];
+    setTemplateOptions(available);
+    const level = result.meta?.class?.level;
+    const selected = draftTemplate
+      ? { id:draftTemplate.id || 'draft', name:draftTemplate.name || 'Unsaved draft', json:draftTemplate }
+      : available.find(item => item.id === selectedTemplate)
+        || available.find(item => item.isDefault && item.level === level)
+        || available.find(item => item.name?.toLowerCase() === 'classic')
+        || available[0];
+    if (!selected?.json) throw new Error('No report template is available. Ask an administrator to create a Classic template.');
+    if (selected.id !== selectedTemplate) setSelectedTemplate(selected.id);
+    const { generatePdfBlob } = await import('../utils/reportPdfGenerator.jsx');
+    const blob = await generatePdfBlob(selected.json, records.map(item => ({ ...item, meta: result.meta })), {
+      signal,
+      onProgress: (done, total) => onProgress?.(done, total),
+    });
+    return blob;
+  }, [classId, year, term, selectedTemplate, draftTemplate]);
+
   const loadPdf = useCallback(async (scope = studentId ? 'student' : 'class') => {
     if (!classId || !year || !term || (scope === 'student' && !studentId)) return;
     const requestId = ++requestRef.current;
+    generationControllerRef.current?.abort();
+    const controller = new AbortController();
+    generationControllerRef.current = controller;
     setLoading(true);
     setError('');
+    setGenerationProgress({ done: 0, total: scope === 'student' ? 1 : (studentCount || students.length || 0) });
     setPageNumber(1);
     setZoom('fit');
     setBlob(null);
     releasePdf();
 
     try {
-      const path = scope === 'student'
-        ? '/reports/student/' + encodeURIComponent(studentId) + '/pdf'
-        : '/reports/class/' + encodeURIComponent(classId) + '/pdf';
-      const params = {
-        year,
-        term,
-        template: selectedTemplate,
-        ...(scope === 'student' ? { classId } : {}),
-      };
-      const nextBlob = await apiBlob(path, params);
+      const nextBlob = await fetchReportBlob(scope, studentId, controller.signal, (done, total) => setGenerationProgress({ done, total }));
       if (requestId !== requestRef.current) return;
 
       const url = URL.createObjectURL(nextBlob);
@@ -150,12 +178,13 @@ export default function ReportCardPdfPreview({
     } finally {
       if (requestId === requestRef.current) setLoading(false);
     }
-  }, [classId, studentId, year, term, selectedTemplate, releasePdf]);
+  }, [classId, studentId, year, term, selectedTemplate, releasePdf, fetchReportBlob, studentCount, students.length]);
 
   useEffect(() => {
     loadPdf(studentId ? 'student' : 'class');
     return () => {
       requestRef.current += 1;
+      generationControllerRef.current?.abort();
       cancelRenderTasks();
       if (pdfRef.current) {
         try { pdfRef.current.destroy(); } catch { /* already released */ }
@@ -313,15 +342,9 @@ export default function ReportCardPdfPreview({
       } else if (!isStudent && loadedScopeRef.current === 'class') {
         file = blob;
       } else {
-        const path = isStudent
-          ? '/reports/student/' + encodeURIComponent(targetStudentId) + '/pdf'
-          : '/reports/class/' + encodeURIComponent(classId) + '/pdf';
-        file = await apiBlob(path, {
-          year,
-          term,
-          template: selectedTemplate,
-          ...(isStudent ? { classId } : {}),
-        });
+        const controller = new AbortController();
+        generationControllerRef.current = controller;
+        file = await fetchReportBlob(isStudent ? 'student' : 'class', targetStudentId, controller.signal, (done, total) => setGenerationProgress({ done, total }));
       }
       if (!file) throw new Error('The PDF is not ready yet.');
       saveBlob(file, isStudent ? studentFileName : classFileName);
@@ -337,9 +360,7 @@ export default function ReportCardPdfPreview({
     : (orderedStudents?.[pageNumber - 1]?.name || className || 'Class report');
   const totalPages = pdf?.numPages || 0;
   const pageCountLabel = pdf ? 'Page ' + pageNumber + ' / ' + pdf.numPages : 'Preparing pages…';
-  const progressLabel = studentId
-    ? 'Generating this student’s report card…'
-    : 'Generating ' + (studentCount || students?.length || 'class') + ' report cards…';
+  const progressLabel = 'Generating ' + generationProgress.done + ' / ' + (generationProgress.total || studentCount || students?.length || 0) + '…';
 
   return (
     <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950 text-white min-[769px]:bg-slate-950/80 min-[769px]:p-4" role="dialog" aria-modal="true" aria-label="Report card PDF preview">
@@ -356,9 +377,9 @@ export default function ReportCardPdfPreview({
           </div>
           <label className="flex min-w-[112px] flex-col text-[11px] font-medium text-slate-300">
             Template
-            <select value={selectedTemplate} onChange={(event) => { setSelectedTemplate(event.target.value); setPageNumber(1); }}
+            <select value={selectedTemplate} disabled={Boolean(draftTemplate)} onChange={(event) => { setSelectedTemplate(event.target.value); setPageNumber(1); }}
               className="mt-1 min-h-11 max-w-[145px] rounded-lg border border-slate-600 bg-slate-800 px-2 text-sm text-white">
-              {TEMPLATE_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              {draftTemplate && <option value="draft">Unsaved draft</option>}{templateOptions.map(item => <option key={item.id} value={item.id}>{item.name}{item.isDefault ? ' · Default' : ''}</option>)}
             </select>
           </label>
           <button type="button" onClick={() => download(studentId ? 'student' : 'class')}
