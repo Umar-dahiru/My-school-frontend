@@ -38,6 +38,8 @@ export const reportTemplateZodSchema = z.object({
     ink:z.string().regex(/^#[0-9a-fA-F]{6}$/),
     muted:z.string().regex(/^#[0-9a-fA-F]{6}$/),
     pageBg:z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+    radius:z.number().min(0).max(16).optional(),
+    density:z.enum(['normal','compact']).optional(),
   }).strict(),
   sections:z.array(z.union([
     sectionSchema,
