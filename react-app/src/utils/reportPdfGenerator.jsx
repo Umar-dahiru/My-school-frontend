@@ -371,7 +371,9 @@ function ReportCard({template,data,logo,assets={},components}) {
           {tableColumns.map(column=>{
             const value=column.id==='no'?index+1:column.id==='subject'?(subject.subject || subject.subjectName || subject.learningArea || subject.name):subject[column.id];
             const isLeft=column.id==='subject';
-            return <View key={column.id} style={[styles.td,{width:column.width,height:layout.rowHeight},isLeft?styles.leftCell:null]}><Text wrap={column.id==='grade'||column.id==='remark'?false:undefined} style={[styles.tdText,isLeft?styles.leftText:null,column.id==='remark'?{fontWeight:'bold'}:null]}>{textValue(value)}</Text></View>;
+            const cellStyle=[styles.td,{width:column.width,height:layout.rowHeight},...(isLeft?[styles.leftCell]:[])];
+            const textStyle=[styles.tdText,...(isLeft?[styles.leftText]:[]),...(column.id==='remark'?[{fontWeight:'bold'}]:[])];
+            return <View key={column.id} style={cellStyle}><Text wrap={column.id!=='grade'&&column.id!=='remark'} style={textStyle}>{textValue(value)}</Text></View>;
           })}
         </View>)}
       </View>
