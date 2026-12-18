@@ -1,5 +1,5 @@
 import React from 'react';
-import { resolveLayout } from './resolveReportLayout.js';
+import { resolveLayout } from './resolveReportLayout.js';\nimport { chunkArray, mergePdfParts } from './reportPdfChunks.js';
 
 const LABELS = {
   name:'Student', admissionNo:'Admission No.', gender:'Gender', class:'Class', level:'Level',
@@ -42,22 +42,15 @@ export async function generatePdfBlob(template, students, {onProgress=()=>{}, si
   const parts = [];
   for (let offset=0; offset<hydratedStudents.length; offset+=chunkSize) {
     if (signal?.aborted) throw new DOMException('PDF generation cancelled.','AbortError');
-    const chunk=hydratedStudents.slice(offset,offset+chunkSize);
+    const chunk=chunks[chunkIndex];
     const chunkDoc=React.createElement(Document,null,...chunk.map((data,index)=>React.createElement(ReportCard,{key:offset+index,template,data,logo,components:{Page,Text,View,Image,StyleSheet}})));
     const blob=await pdf(chunkDoc).toBlob();
     parts.push(new Uint8Array(await blob.arrayBuffer()));
     onProgress(Math.min(offset+chunk.length,hydratedStudents.length),hydratedStudents.length);
     if(offset+chunkSize<hydratedStudents.length) await new Promise(resolve=>setTimeout(resolve,0));
   }
-  if(parts.length===1) return new Blob([parts[0]],{type:'application/pdf'});
-  const merged=await PDFDocument.create();
-  for(const bytes of parts) {
-    if(signal?.aborted) throw new DOMException('PDF generation cancelled.','AbortError');
-    const source=await PDFDocument.load(bytes);
-    const pages=await merged.copyPages(source,source.getPageIndices());
-    pages.forEach(page=>merged.addPage(page));
-  }
-  return new Blob([await merged.save()],{type:'application/pdf'});
+  if(signal?.aborted) throw new DOMException('PDF generation cancelled.','AbortError');
+  return mergePdfParts(parts);
 }
 
 function ReportCard({template,data,logo,components}) {
