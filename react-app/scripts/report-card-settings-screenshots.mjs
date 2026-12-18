@@ -35,6 +35,7 @@ try{
   });
   await page.goto('http://127.0.0.1:4173/scripts/report-card-settings-screenshot.html');
   await page.getByText('Report cards',{exact:true}).waitFor();
+  await page.waitForFunction(()=>document.querySelectorAll('[data-testid="report-design-thumbnail"]').length===4,{timeout:60000});
   await page.screenshot({path:output+'/settings-top-360.png'});
   await page.getByText('Behaviour',{exact:true}).scrollIntoViewIfNeeded();
   await page.screenshot({path:output+'/settings-middle-360.png'});
