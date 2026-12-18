@@ -66,8 +66,6 @@ export function resolveLayout(template, data, options = {}) {
   const psychomotor = hasDomain(template,data,'psychomotor');
   const domains = Number(affective) + Number(psychomotor);
   const availableHeight = options.availableHeight || 786;
-  const bottomGroupEnabled = (template.sections || []).some(section =>
-    ['affective-assessment','psychomotor-assessment','comments','signatures'].includes(section.id) && section.visible !== false);
   const fixedHeight = 500 + (domains ? 54 : 0);
   const normalRowHeight = 20;
   const compactRowHeight = Math.max(16,Math.min(18,(availableHeight-fixedHeight)/Math.max(1,subjectCount)));
