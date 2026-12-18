@@ -1,4 +1,9 @@
 const EMPTY = value => value === null || value === undefined || value === '';
+
+export function getSectionOrderRank(sectionOrder, ids, fallback=0) {
+  const ranks=(ids || []).map(id=>(sectionOrder || []).indexOf(id)).filter(index=>index>=0);
+  return ranks.length ? Math.min(...ranks) : 100+fallback;
+}
 const FIELD_VALUES = (field, data) => ({
   name:data.student?.name, admissionNo:data.student?.admissionNo, gender:data.student?.gender,
   class:data.student?.className, level:data.student?.level, position:data.classPosition,
