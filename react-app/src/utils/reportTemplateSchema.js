@@ -32,15 +32,18 @@ export const reportTemplateZodSchema = z.object({
     z.object({id:z.string().min(1).max(60),type:z.literal('row'),visible:z.boolean().default(true),children:z.array(sectionSchema).min(1).max(3)}).strict(),
   ])).min(1).max(25),
 }).strict().superRefine((template,ctx)=>{
-  const flat=template.sections.flatMap(section=>section.type==='row'?(section.children||[]).map(child=>({...child,visible:section.visible===false?false:child.visible})):[section]);
-  const has=(type,field)=>flat.some(section=>section.type===type&&section.visible&&(section.fields||section.columns?.map(column=>column.id)||[]).includes(field));
-  if(!has('infoGrid','name'))ctx.addIssue({code:'custom',path:['sections'],message:'Student name is required and cannot be hidden.'});
-  if(!has('infoGrid','admissionNo'))ctx.addIssue({code:'custom',path:['sections'],message:'Admission number is required and cannot be hidden.'});
-  if(!flat.some(section=>section.type==='table'&&section.visible!==false&&['subject','total','grade'].every(field=>(section.columns||[]).some(column=>column.id===field))))ctx.addIssue({code:'custom',path:['sections'],message:'The results table must include Subject, Total and Grade.'});
-  for(const section of flat){
-    const strings=Object.values(section.options||{}).filter(value=>typeof value==='string');
-    if(strings.some(value=>value.length>500||/<\\/?[a-z][^>]*>|javascript:|<script/i.test(value)))ctx.addIssue({code:'custom',path:['sections'],message:'Custom text must be 500 characters or fewer and cannot contain HTML or scripts.'});
-  }
+  const flat=template.sections.flatMap(section=>section.type==='row'
+    ? (section.children||[]).map(child=>({...child,visible:section.visible===false?false:child.visible}))
+    : [section]);
+  if(flat.length>25)ctx.addIssue({code:'custom',path:['sections'],message:'A template cannot contain more than 25 sections, including row children.'});
+  const ids=template.sections.flatMap(section=>section.type==='row'?[section.id,...(section.children||[]).map(child=>child.id)]:[section.id]);
+  if(new Set(ids).size!==ids.length)ctx.addIssue({code:'custom',path:['sections'],message:'Every section must have a unique ID.'});
+  const identity=flat.find(section=>section.type==='infoGrid'&&(section.fields||[]).includes('name')&&(section.fields||[]).includes('admissionNo'));
+  if(!identity||!identity.visible||!identity.locked)ctx.addIssue({code:'custom',path:['sections'],message:'Student name and admission number must remain in a locked, visible section.'});
+  const results=flat.some(section=>section.type==='table'&&section.visible&&section.locked&&['subject','total','grade'].every(field=>(section.columns||[]).some(column=>column.id===field)));
+  if(!results)ctx.addIssue({code:'custom',path:['sections'],message:'The results table must remain locked and include Subject, Total and Grade.'});
+  const authoredText=[template.name,...flat.flatMap(section=>[section.title||'',...Object.values(section.options||{}).filter(value=>typeof value==='string')])];
+  if(authoredText.some(value=><\/?[a-z][^>]*>|javascript:|<script/i.test(value)))ctx.addIssue({code:'custom',path:['sections'],message:'Template names, titles and custom text cannot contain HTML or scripts.'});
 });
 
 export function validateReportTemplate(template) {
