@@ -63,5 +63,17 @@ jobs:
           name: report-card-pdf-fixtures
           path: react-app/artifacts/report-card-pdf-fixtures/
           retention-days: 14
+      - name: Install Chromium for mobile settings screenshots
+        run: |
+          npm install --no-save --no-audit --no-fund playwright
+          npx playwright install --with-deps chromium
+      - name: Capture 360px report-card settings and preview screenshots
+        run: node scripts/report-card-settings-screenshots.mjs
+      - name: Upload report-card settings screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-card-settings-mobile-screenshots
+          path: react-app/artifacts/report-card-settings/
+          retention-days: 14
       - name: Build React application
         run: npm run build
