@@ -3,7 +3,7 @@ const FIELD_VALUES = (field, data) => ({
   name:data.student?.name, admissionNo:data.student?.admissionNo, gender:data.student?.gender,
   class:data.student?.className, level:data.student?.level, position:data.classPosition,
   promotion:data.promotion, classSize:data.classSize, photo:data.student?.photoUrl,
-  nextTermBegins:data.nextTermBegins, opened:data.attendance?.opened, present:data.attendance?.present,
+  nextTermBegins:data.nextTermBegins, dateIssued:data.dateIssued, headTeacherComment:data.headTeacherComment,\n  teacherSignature:data.signatures?.teacherImage, principalSignature:data.signatures?.principalImage,\n  opened:data.attendance?.opened, present:data.attendance?.present,
   late:data.attendance?.late, absent:data.attendance?.absent, percent:data.attendance?.percent,
   status:data.attendance?.status, passed:data.summary?.passed, failed:data.summary?.failed,
   subjectsOffered:data.summary?.subjectsOffered, subjectsWithResults:data.summary?.subjectsWithResults,
