@@ -102,7 +102,7 @@ export default function ReportCardPdfPreview({
     let result;
     let records = [];
     if (scope === 'student') {
-      result = await get('/reports/student/' + encodeURIComponent(targetStudentId) + '/data', { year, term });
+      result = await get('/reports/student/' + encodeURIComponent(targetStudentId) + '/data', { year, term, classId });
       records = result.students || [];
     } else {
       result = await get('/reports/class/' + encodeURIComponent(classId) + '/data', params);
