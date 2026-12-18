@@ -78,7 +78,6 @@ export default function ReportCardSettings({ year, term }) {
         const devMap = Object.fromEntries(devRows.map(row => [row.level, row]));
         setDevelopment(devMap);
         setLevelForms(Object.fromEntries(names.map(level => {
-          const layout = base.layouts?.[level] || {};
           const fee = base.fees?.[level] || {};
           const signature = base.levels?.[level] || {};
           const dev = devMap[level]?.settings || {};
@@ -161,7 +160,6 @@ export default function ReportCardSettings({ year, term }) {
   }
 
   function cancelLevel(level) {
-    const layout = data?.layouts?.[level] || {};
     const fee = data?.fees?.[level] || {};
     const signature = data?.levels?.[level] || {};
     const dev = development?.[level]?.settings || {};
