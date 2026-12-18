@@ -209,8 +209,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     grid:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
     infoRow:{height:36,flexDirection:'row',alignItems:'stretch'},
     infoCell:{width:'25%',height:36,paddingHorizontal:5,paddingVertical:3,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,justifyContent:'center'},
-    smallLabel:{fontSize:7.5,color:theme.muted,marginBottom:2},
-    infoValue:{fontSize:9.5,fontWeight:'bold',lineHeight:11},
+    infoLine:{fontSize:8.5,lineHeight:10.5,color:theme.ink},
     table:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
     tableHead:{flexDirection:'row',backgroundColor:design.id==='modern-banner'?'#123F36':theme.accent,borderBottomWidth:0.5,borderColor:theme.border},
     th:{height:20,justifyContent:'center',alignItems:'center',paddingHorizontal:2,borderRightWidth:0.5,borderColor:theme.border},
@@ -230,7 +229,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     schoolTable:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
     domainTable:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border,flexGrow:1},
     commentRow:{flexDirection:'row',gap:8,alignItems:'flex-start'},
-    commentBox:{height:60,borderWidth:0.5,borderColor:theme.border,backgroundColor:['modern-banner','nursery-ratings'].includes(design.id)?theme.stripe:'#FFFFFF',padding:5,justifyContent:'center'},
+    commentBox:{minHeight:40,borderWidth:0.5,borderColor:theme.border,backgroundColor:['modern-banner','nursery-ratings'].includes(design.id)?theme.stripe:'#FFFFFF',padding:5,justifyContent:'center'},
     commentText:{fontSize:8,lineHeight:10,color:theme.ink},
     signatureRow:{height:24,flexDirection:'row',marginTop:3,borderWidth:0.5,borderColor:theme.border},
     signatureCell:{flexGrow:1,borderRightWidth:0.5,borderColor:theme.border,justifyContent:'center',paddingHorizontal:5},
@@ -361,7 +360,7 @@ function ReportCard({template,data,logo,assets={},components}) {
       {modernStatItems.map(([label,value])=><View key={label} style={{flexGrow:1,alignItems:'center'}}><Text style={{fontSize:7,color:theme.muted}}>{label}</Text><Text style={{fontSize:10,fontWeight:'bold',color:theme.accent}}>{textValue(value)}</Text></View>)}
     </View> : null}</>},
     {rank:sectionRank(['student-info'],1),key:'student-info',node:<>{sectionEnabled('student-info') ? <View style={styles.section}>
-      <View style={styles.grid}>{Array.from({length:Math.ceil(fieldRows.length/4)},(_,rowIndex)=><View key={'info-row-'+rowIndex} style={styles.infoRow}>{fieldRows.slice(rowIndex*4,rowIndex*4+4).map(row=>{const longName=/name/i.test(row[0])&&String(row[1]??'').length>22;const valueStyle=longName?[styles.infoValue,{fontSize:8.5}]:styles.infoValue;return <View key={row[0]} style={[styles.infoCell,{width:longName?'50%':'25%'}]}><Text style={styles.smallLabel}>{row[0]}: <Text style={valueStyle}>{textValue(row[1])}</Text></Text></View>;})}</View>)}</View></View> : null}</>},
+      <View style={styles.grid}>{Array.from({length:Math.ceil(fieldRows.length/4)},(_,rowIndex)=><View key={'info-row-'+rowIndex} style={styles.infoRow}>{fieldRows.slice(rowIndex*4,rowIndex*4+4).map(row=><View key={row[0]} style={styles.infoCell}><Text style={styles.infoLine}>{row[0]}: {textValue(row[1])}</Text></View>)}</View>)}</View></View> : null}</>},
     {rank:sectionRank(['results'],2),key:'results',node:<><View style={styles.section}>
       {titleBar(design.id==='nursery-ratings'?'LEARNING AREAS':'SUBJECT RESULTS')}
       <View style={styles.table}>
