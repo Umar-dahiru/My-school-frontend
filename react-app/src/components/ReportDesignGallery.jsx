@@ -9,14 +9,14 @@ pdfjsLib.GlobalWorkerOptions.workerSrc=workerUrl;
 function levelKey(level){const value=String(level||'').toLowerCase();return value.includes('nursery')?'nursery':value.includes('primary')?'primary':/secondary|jss|sss|junior|senior/.test(value)?'secondary':null;}
 const CACHE_PREFIX='nextech-report-design-thumb-v1:';
 
-export function createDesignSampleData(design) {
+export function createDesignSampleData(design,schoolLogo=null) {
   const nursery=design.id==='nursery-ratings';
   const subjects=Array.from({length:10},(_,index)=>({
     id:'sample-'+index,subject:['English Language','Mathematics','Basic Science','Social Studies','Computer Studies','Civic Education','Agricultural Science','Creative Arts','Physical Education','Home Economics'][index],
     ca1:8,ca2:9,ca3:8,exam:60,total:85,grade:'A',remark:'Excellent',subjectPosition:index+1,classAverage:78,
   }));
   return {
-    school:{name:'SAMPLE SCHOOL',motto:'Learning with purpose',address:'School address · Nigeria',phone:'0800 000 0000'},
+    school:{name:'SAMPLE SCHOOL',motto:'Learning with purpose',address:'School address · Nigeria',phone:'0800 000 0000',logoUrl:schoolLogo},
     student:{name:'Amina Bello',admissionNo:'SAMPLE-001',gender:'Female',className:nursery?'Nursery 2':'Primary 4',level:nursery?'Nursery':'Primary'},
     term:'First Term',session:'2026-2027',dateIssued:'2026-12-18',
     subjects:nursery?[]:subjects,
@@ -43,7 +43,7 @@ export function createDesignSampleData(design) {
   };
 }
 
-async function renderThumbnail(design) {
+async function renderThumbnail(design,schoolLogo) {
   const template=createClassicTemplate();
   template.designId=design.id;
   template.theme={...design.theme};
@@ -53,7 +53,7 @@ async function renderThumbnail(design) {
   const table=template.sections.find(section=>section.type==='table');
   if(table && design.id==='nigerian-dense')table.columns=['no','subject','ca1','ca2','exam','total','grade','subjectPosition','remark'].map(id=>({id,required:['subject','total','grade'].includes(id)}));
   if(table && design.id==='nursery-ratings')table.columns=['subject','total','grade','remark'].map(id=>({id,required:['subject','total','grade'].includes(id)}));
-  const blob=await generatePdfBlob(template,[createDesignSampleData(design)]);
+  const blob=await generatePdfBlob(template,[createDesignSampleData(design,schoolLogo)]);
   const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;
   const page=await pdf.getPage(1);
   const viewport=page.getViewport({scale:0.62});
@@ -68,7 +68,7 @@ async function renderThumbnail(design) {
   return image;
 }
 
-export default function ReportDesignGallery({selectedId,availableLevels=[],onPreview,onUse,onCustomize,onSetDefault}) {
+export default function ReportDesignGallery({selectedId,availableLevels=[],schoolLogo=null,onPreview,onUse,onCustomize,onSetDefault}) {
   const [thumbnails,setThumbnails]=useState({});
   const [errors,setErrors]=useState({});
   const [generating,setGenerating]=useState(true);
@@ -77,12 +77,13 @@ export default function ReportDesignGallery({selectedId,availableLevels=[],onPre
     let active=true;
     async function load() {
       for(const design of REPORT_DESIGNS) {
-        const cacheKey=CACHE_PREFIX+design.id+':'+JSON.stringify([design.theme,design.blockVariants,design.defaultSections]);
+        const logoKey=schoolLogo?String(schoolLogo.length)+':'+String(schoolLogo).slice(0,24)+':'+String(schoolLogo).slice(-24):'no-logo';
+        const cacheKey=CACHE_PREFIX+design.id+':'+logoKey+':'+JSON.stringify([design.theme,design.blockVariants,design.defaultSections]);
         let cached=null;
         try{cached=sessionStorage.getItem(cacheKey);}catch{}
         if(cached){if(active)setThumbnails(old=>({...old,[design.id]:cached}));continue;}
         try{
-          const image=await renderThumbnail(design);
+          const image=await renderThumbnail(design,schoolLogo);
           try{sessionStorage.setItem(cacheKey,image);}catch{}
           if(active)setThumbnails(old=>({...old,[design.id]:image}));
         }catch(error){
@@ -93,7 +94,7 @@ export default function ReportDesignGallery({selectedId,availableLevels=[],onPre
     }
     load();
     return()=>{active=false;};
-  },[]);
+  },[schoolLogo]);
 
   return <section className="mb-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" id="report-design-gallery">
     <div className="mb-4"><h2 className="text-lg font-bold">Report Card Designs</h2><p className="mt-1 text-sm text-slate-500">Choose a visual preset. Your report data and editable sections remain separate from the design.</p></div>
