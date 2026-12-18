@@ -56,7 +56,7 @@ for(const design of REPORT_DESIGNS){
     const extractedText=execFileSync('pdftotext',[pdfPath,'-'],{encoding:'utf8'});
     const expectedSchoolName=String(data.school?.name||'').toUpperCase();
     const expectedStudentName=data.student?.name;
-    const expectedComment=data.headTeacherComment||data.teacherComment||data.principalComment;
+    const expectedComment=['modern-banner','nursery-ratings','nigerian-dense'].includes(design.id)?(data.teacherComment||data.principalComment||data.headTeacherComment):(data.headTeacherComment||data.teacherComment||data.principalComment);
     const firstExpectedSubject=design.id==='nursery-ratings'?data.learningAreas?.[0]?.learningArea:data.subjects?.[0]?.subject;
     if(expectedSchoolName&&!extractedText.includes(expectedSchoolName))throw new Error('School name missing from PDF text: '+filename);
     if(expectedStudentName&&!extractedText.includes(expectedStudentName))throw new Error('Student name missing from PDF text: '+filename);
