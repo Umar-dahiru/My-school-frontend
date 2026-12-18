@@ -151,6 +151,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     ['School resumes on',resumeDate],
     ['Next Term School Fees ('+feeLevel+')',feeConfig.amount ?? data.nextTermFees ?? data.schoolFees],
     ...(feeConfig.note ? [['School Fees Note',feeConfig.note]] : []),
+    ['Fees Balance',feeConfig.balance ?? data.feesBalance],
     ...customFields.map(item=>[item.label,item.value]),
   ].filter(row=>row[1] !== null && row[1] !== undefined && row[1] !== '');
   const development=data.development || data.developmentAssessment || {};
@@ -323,7 +324,7 @@ function ReportCard({template,data,logo,assets={},components}) {
       <Text style={styles.reportSub}>{data.term} | {data.session} Session</Text>
     </View></> : null}
     {design.id==='modern-banner' ? <View style={{flexDirection:'row',justifyContent:'space-between',backgroundColor:'#EEF5F2',borderRadius:6,padding:6,marginTop:5}}>
-      {[['TOTAL',summary.overallTotal],['AVERAGE',summary.average],...(summary.aggregate!=null?[['AGGREGATE',summary.aggregate]]:[]),...(summary.division!=null?[['DIVISION',summary.division]]:[]),['POSITION',positionText]].filter(([,value])=>value!==null&&value!==undefined&&value!=='').map(([label,value])=><View key={label} style={{flexGrow:1,alignItems:'center'}}><Text style={{fontSize:7,color:theme.muted}}>{label}</Text><Text style={{fontSize:10,fontWeight:'bold',color:theme.accent}}>{textValue(value)}</Text></View>)}
+      {[['TOTAL',summary.overallTotal],['AVERAGE',summary.average],...(summary.aggregate!=null?[['AGGREGATE',summary.aggregate]]:[]),...(summary.division!=null?[['DIVISION',summary.division]]:[]),...(summary.classAverage!=null?[['CLASS AVG.',summary.classAverage]]:[]),...(summary.cumulativeAverage!=null?[['CUM. AVG.',summary.cumulativeAverage]]:[]),...(attendance.percent!=null?[['ATTENDANCE',String(attendance.percent)+'%']]:[]),...(data.classSize!=null?[['PUPILS',data.classSize]]:[]),['POSITION',positionText]].filter(([,value])=>value!==null&&value!==undefined&&value!=='').map(([label,value])=><View key={label} style={{flexGrow:1,alignItems:'center'}}><Text style={{fontSize:7,color:theme.muted}}>{label}</Text><Text style={{fontSize:10,fontWeight:'bold',color:theme.accent}}>{textValue(value)}</Text></View>)}
     </View> : null}
     {sectionEnabled('student-info') ? <View style={styles.section}>
       <View style={styles.grid}>{fieldRows.map((row,index)=><View key={row[0]} style={styles.infoCell}><Text style={styles.smallLabel}>{row[0]}:</Text><Text style={styles.infoValue}>{textValue(row[1])}</Text></View>)}</View>
@@ -347,7 +348,11 @@ function ReportCard({template,data,logo,assets={},components}) {
     {design.id==='nursery-ratings' ? (sectionEnabled('grade-key')&&gradeRows.length ? <View style={{flexDirection:'row',flexWrap:'wrap',marginTop:5,padding:5,backgroundColor:theme.stripe,borderRadius:5}}>{gradeRows.map((row,index)=><Text key={'nursery-grade-'+index} style={{fontSize:7,color:theme.ink,marginRight:8}}>{row[0]} · {row[1]}</Text>)}</View>:null) : (sectionEnabled('summary') || (sectionEnabled('attendance')&&attendanceRows.length) || (sectionEnabled('grade-key')&&gradeRows.length)) ? <View style={[styles.section,styles.summaryRow]} wrap={false}>
       {sectionEnabled('summary')?pairTable('SUBJECT PERFORMANCE SUMMARY',performanceRows):null}
       {sectionEnabled('attendance')&&attendanceRows.length?pairTable('ATTENDANCE SUMMARY',attendanceRows):null}
-      {sectionEnabled('grade-key')&&gradeRows.length?<View style={styles.summaryTable}>{titleBar('KEY TO GRADES')}<View style={styles.table}>{gradeRows.map((row,index)=><View key={'grade'+index} style={styles.keyRow}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{row[1]}</Text></View></View>)}</View></View>:null}
+      {sectionEnabled('grade-key')&&gradeRows.length?<View style={styles.summaryTable}>{titleBar('KEY TO GRADES')}{design.id==='modern-banner'
+        ? <View style={{flexDirection:'row',flexWrap:'wrap',padding:3,backgroundColor:theme.stripe}}>{gradeRows.map((row,index)=><Text key={'grade'+index} style={{fontSize:6.5,color:theme.ink,marginRight:5}}>{row[0]} · {row[1]}</Text>)}</View>
+        : design.id==='nigerian-dense'
+          ? <View style={{flexDirection:'row',flexWrap:'wrap',borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border}}>{gradeRows.map((row,index)=><View key={'grade'+index} style={{width:'33.333%',padding:3,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,alignItems:'center'}}><Text style={{fontSize:6.5,color:theme.muted}}>{row[0]}</Text><Text style={{fontSize:8,fontWeight:'bold',color:theme.accent}}>{row[1]}</Text></View>)}</View>
+          : <View style={styles.table}>{gradeRows.map((row,index)=><View key={'grade'+index} style={styles.keyRow}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{row[1]}</Text></View></View>)}</View>}</View>:null}
     </View> : null}
     {!layout.continuationRequired ? <>{schoolDomainBlock}{commentsBlock}</> : null}
     {sectionEnabled('footer') ? <View fixed style={styles.footer}><View style={styles.footerRule}/><Text style={styles.footerText}>Together for a Brighter Future</Text></View> : null}
