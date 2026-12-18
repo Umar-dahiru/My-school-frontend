@@ -54,9 +54,9 @@ for(const design of REPORT_DESIGNS){
     const info=execFileSync('pdfinfo',[pdfPath],{encoding:'utf8'});
     const pages=Number(info.match(/^Pages:\s+(\d+)/m)?.[1]||0);
     const extractedText=execFileSync('pdftotext',[pdfPath,'-'],{encoding:'utf8'});
-    const normalizedText=extractedText.replace(/\\s+/g,' ').trim().toLowerCase();
+    const normalizedText=extractedText.replace(/\s+/g,' ').trim().toLowerCase();
     console.log('PDF text check '+filename+': '+JSON.stringify(extractedText.slice(0,1200)));
-    const containsText=value=>normalizedText.includes(String(value||'').replace(/\\s+/g,' ').trim().toLowerCase());
+    const containsText=value=>normalizedText.includes(String(value||'').replace(/\s+/g,' ').trim().toLowerCase());
     const expectedSchoolName=data.school?.name;
     const expectedStudentName=data.student?.name;
     const expectedComment=['modern-banner','nursery-ratings','nigerian-dense'].includes(design.id)?(data.teacherComment||data.principalComment||data.headTeacherComment):(data.headTeacherComment||data.teacherComment||data.principalComment);
