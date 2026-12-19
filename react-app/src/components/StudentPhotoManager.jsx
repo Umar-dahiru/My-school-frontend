@@ -136,9 +136,10 @@ export default function StudentPhotoManager({ student, enabled = false, storageR
   async function removePhoto() {
     setBusy(true); setError(''); setNotice('');
     try {
-      await del('/students/' + student.id + '/photo');
+      const result = await del('/students/' + student.id + '/photo');
       setPhoto('');
-      setNotice('Passport photo removed.');
+      if (result.warning) setError(result.warning);
+      else setNotice('Passport photo removed.');
       onChanged?.();
     } catch (err) {
       setError(err.message || 'Could not remove this photo.');
