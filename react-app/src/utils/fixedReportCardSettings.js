@@ -9,7 +9,7 @@ export const REPORT_SHOW_GROUPS = [
 ];
 
 export const REPORT_ACCENTS = ['#2f7a5f','#1d4ed8','#7c3aed','#be123c','#c2410c','#0f766e','#334155','#a16207'];
-export const levelKey = level => { const value=String(level||'').toLowerCase(); if(/nursery|early\s*years|pre.?school/.test(value))return 'nursery'; if(/primary|elementary/.test(value))return 'primary'; if(/junior|jss/.test(value))return 'jss'; if(/senior|sss/.test(value))return 'sss'; return value.replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,''); };
+export const levelKey = level => { const value=String(level||'').toLowerCase(); if(/nursery|early[_\s-]*years|pre.?school|pre.?nursery/.test(value))return 'nursery'; if(/primary|elementary/.test(value))return 'primary'; if(/junior|jss/.test(value))return 'jss'; if(/senior|sss/.test(value))return 'sss'; return value.replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,''); };
 export const defaultReportCardSettings = levels => ({
   version:1,
   designByLevel:Object.fromEntries(levels.map(level=>[levelKey(level),levelKey(level)==='nursery'?'nursery-ratings':'classic-green'])),
