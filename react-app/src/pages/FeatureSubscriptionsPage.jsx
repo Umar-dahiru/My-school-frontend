@@ -108,12 +108,14 @@ export default function FeatureSubscriptionsPage() {
                 {isReadOnly && <p className="mt-2 font-semibold text-amber-700">Your subscription is in its grace period. School data is read-only until renewal.</p>}
               </div>
             </div>
-            {!subscription && <p className="mt-3 text-sm text-slate-500">No subscription record was found for this school. Select Tier 1 or Tier 2 to request a quote.</p>}
+            {!subscription && <p className="mt-3 text-sm text-slate-500">No subscription record was found for this school. Select an available subscription tier to request a quote.</p>}
           </section>
 
           <section className="grid gap-4 lg:grid-cols-3">
             {tiers.map((tier) => {
-              const available = tier.isAvailable && tier.code !== 'tier_3';
+              const availabilityStatus = tier.availabilityStatus || (tier.isAvailable ? 'live' : 'coming_soon');
+              const available = availabilityStatus !== 'coming_soon';
+              const statusLabel = availabilityStatus.replaceAll('_', ' ');
               const isSelected = selectedTier === tier.id;
               const tierPrice = money(tier.pricePerStudentKobo);
               const minimum = money(tier.minimumInvoiceKobo);
@@ -129,7 +131,7 @@ export default function FeatureSubscriptionsPage() {
                       <p className="text-xs font-bold uppercase tracking-wider text-blue-700">{tier.code.replaceAll('_', ' ')}</p>
                       <h3 className="mt-1 text-lg font-bold">{tier.name}</h3>
                     </div>
-                    {!available && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">Coming soon</span>}
+                    <span className={'rounded-full px-2.5 py-1 text-xs font-semibold ' + (availabilityStatus === 'live' ? 'bg-emerald-50 text-emerald-800' : availabilityStatus === 'in_development' ? 'bg-blue-50 text-blue-800' : 'bg-slate-100 text-slate-600')}>{statusLabel}</span>
                   </div>
                   <p className="mt-4 text-3xl font-bold">{tierPrice}<span className="ml-1 text-xs font-medium text-slate-500">/ student / term</span></p>
                   <p className="mt-1 text-xs text-slate-500">Minimum invoice: {minimum} per term</p>
@@ -137,7 +139,7 @@ export default function FeatureSubscriptionsPage() {
                     {benefits.map(item => <li key={item} className="flex gap-2"><span className="text-emerald-600">✓</span><span>{item}</span></li>)}
                   </ul>
                   <button type="button" className={available ? primary + ' mt-6' : secondary + ' mt-6'} disabled={!available || saving} onClick={() => requestQuote(tier)}>
-                    {saving && isSelected ? 'Calculating…' : available ? 'Calculate term quote' : 'Coming soon'}
+                    {saving && isSelected ? 'Calculating…' : available ? 'Calculate term quote' : 'Not available yet'}
                   </button>
                 </article>
               );
