@@ -30,6 +30,7 @@ export default function PlatformTiersPage() {
         pricePerStudent: fromKobo(tier.pricePerStudentKobo),
         minimumInvoice: fromKobo(tier.minimumInvoiceKobo),
         isAvailable: Boolean(tier.isAvailable),
+        availabilityStatus: tier.availabilityStatus || (tier.code === 'tier_3' ? 'in_development' : 'live'),
       }])));
     } catch (err) {
       setError(err.message || 'Unable to load subscription tiers.');
@@ -64,7 +65,7 @@ export default function PlatformTiersPage() {
         body: {
           pricePerStudentKobo: Math.round(price * 100),
           minimumInvoiceKobo: Math.round(minimum * 100),
-          isAvailable: tier.code === 'tier_3' ? false : Boolean(draft.isAvailable),
+          availabilityStatus: tier.code === 'tier_3' ? draft.availabilityStatus : (draft.isAvailable ? 'live' : 'coming_soon'),
         },
       });
       setTiers(rows => rows.map(row => row.id === tier.id ? result : row));
@@ -72,6 +73,7 @@ export default function PlatformTiersPage() {
         pricePerStudent: fromKobo(result.pricePerStudentKobo),
         minimumInvoice: fromKobo(result.minimumInvoiceKobo),
         isAvailable: Boolean(result.isAvailable),
+        availabilityStatus: result.availabilityStatus,
       } }));
       setNotice(tier.name + ' pricing saved.');
     } catch (err) {
@@ -103,13 +105,13 @@ export default function PlatformTiersPage() {
         {loading ? <p className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Loading tier catalogue…</p> : <div className="grid gap-4 lg:grid-cols-3">
           {tiers.map(tier => {
             const draft = drafts[tier.id] || {};
-            const comingSoon = tier.code === 'tier_3';
+            const status = draft.availabilityStatus || tier.availabilityStatus || 'live';
+            const statusLabel = status.replaceAll('_', ' ');
             return <article key={tier.id} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="flex items-start justify-between gap-2"><div><p className="text-xs font-bold uppercase tracking-wider text-blue-700">{tier.code.replaceAll('_', ' ')}</p><h3 className="mt-1 text-lg font-bold">{tier.name}</h3></div><span className={'rounded-full px-3 py-1 text-xs font-semibold ' + (comingSoon ? 'bg-slate-100 text-slate-600' : tier.isAvailable ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800')}>{comingSoon ? 'Coming soon' : tier.isAvailable ? 'Available' : 'Unavailable'}</span></div>
+              <div className="flex items-start justify-between gap-2"><div><p className="text-xs font-bold uppercase tracking-wider text-blue-700">{tier.code.replaceAll('_', ' ')}</p><h3 className="mt-1 text-lg font-bold">{tier.name}</h3></div><span className={'rounded-full px-3 py-1 text-xs font-semibold ' + (comingSoon ? 'bg-slate-100 text-slate-600' : tier.isAvailable ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800')}>{statusLabel}</span></div>
               <label className="block text-sm font-medium">Price per student / term (₦)<input className={inputClass} type="number" min="0" step="0.01" value={draft.pricePerStudent ?? ''} onChange={e => update(tier.id, 'pricePerStudent', e.target.value)} /></label>
               <label className="block text-sm font-medium">Minimum invoice / term (₦)<input className={inputClass} type="number" min="0" step="0.01" value={draft.minimumInvoice ?? ''} onChange={e => update(tier.id, 'minimumInvoice', e.target.value)} /></label>
-              {!comingSoon && <ToggleSwitch checked={Boolean(draft.isAvailable)} onChange={value => update(tier.id, 'isAvailable', value)} label="Available for new subscriptions" />}
-              {comingSoon && <p className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">Tier 3 remains unavailable to schools. The backend rejects any attempt to activate it.</p>}
+              {tier.code === 'tier_3' ? <label className="block text-sm font-medium">Tier 3 status<select className={inputClass} value={status} onChange={e => update(tier.id, 'availabilityStatus', e.target.value)}><option value="coming_soon">Coming soon</option><option value="in_development">In development</option><option value="live">Live</option></select></label> : <ToggleSwitch checked={Boolean(draft.isAvailable)} onChange={value => { update(tier.id, 'isAvailable', value); update(tier.id, 'availabilityStatus', value ? 'live' : 'coming_soon'); }} label="Available for new subscriptions" />}
               <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-500"><p>Current per-student price: <strong>{naira(tier.pricePerStudentKobo)}</strong></p><p className="mt-1">Current minimum invoice: <strong>{naira(tier.minimumInvoiceKobo)}</strong></p></div>
               <button className={primary + ' w-full'} disabled={saving === tier.id} onClick={() => save(tier)}>{saving === tier.id ? 'Saving…' : 'Save pricing'}</button>
             </article>;
