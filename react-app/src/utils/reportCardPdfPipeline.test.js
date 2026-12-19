@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { groupReportCardsByLevel } from './reportCardPdfPipeline.js';
+import { groupReportCardsByLevel } from './reportCardLevelGroups.js';
 import { defaultReportCardSettings } from './fixedReportCardSettings.js';
 
 test('mixed-level class generation selects one fixed design for each student level',()=>{
