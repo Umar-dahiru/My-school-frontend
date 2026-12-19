@@ -46,7 +46,7 @@ async function makePassportJpeg(file) {
   });
 }
 
-export function StudentAvatar({ student, size = 'md', className = '' }) {
+export function StudentAvatar({ student, size = 'md', className = '', storageReady = true }) {
   const [photo, setPhoto] = useState('');
   const [failed, setFailed] = useState(false);
   const dimensions = size === 'sm' ? 'h-10 w-8' : 'h-24 w-[4.5rem]';
@@ -54,13 +54,13 @@ export function StudentAvatar({ student, size = 'md', className = '' }) {
     let active = true;
     setPhoto('');
     setFailed(false);
-    if (student?.hasPhoto) {
+    if (storageReady && student?.hasPhoto) {
       get('/students/' + student.id + '/photo')
         .then(result => { if (active) setPhoto(result.dataUrl || ''); })
         .catch(() => { if (active) setFailed(true); });
     }
     return () => { active = false; };
-  }, [student?.id, student?.hasPhoto, student?.photoVersion]);
+  }, [student?.id, student?.hasPhoto, student?.photoVersion, storageReady]);
   return <div className={`relative ${dimensions} shrink-0 overflow-hidden rounded-lg bg-slate-100 ${className}`}>
     {photo
       ? <img src={photo} alt={student?.name ? student.name + ' passport photo' : 'Student passport photo'} className="h-full w-full object-cover" />
@@ -70,7 +70,7 @@ export function StudentAvatar({ student, size = 'md', className = '' }) {
   </div>;
 }
 
-export default function StudentPhotoManager({ student, isAdmin, enabled = false, upgradeMessage, onChanged }) {
+export default function StudentPhotoManager({ student, isAdmin, enabled = false, storageReady = true, upgradeMessage, onChanged }) {
   const [photo, setPhoto] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -83,13 +83,24 @@ export default function StudentPhotoManager({ student, isAdmin, enabled = false,
     setPhoto('');
     setError('');
     setNotice('');
-    if (enabled && student?.hasPhoto) {
+    if (enabled && storageReady && student?.hasPhoto) {
       get('/students/' + student.id + '/photo')
         .then(result => { if (active) setPhoto(result.dataUrl || ''); })
         .catch(err => { if (active) setError(err.message || 'Could not load this photo.'); });
     }
     return () => { active = false; };
-  }, [student?.id, student?.hasPhoto, student?.photoVersion, enabled]);
+  }, [student?.id, student?.hasPhoto, student?.photoVersion, enabled, storageReady]);
+
+  if (enabled && !storageReady) {
+    return <section className="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:col-span-2">
+      <div className="flex items-start gap-3">
+        <span className="rounded-lg bg-white p-2 text-slate-600"><LockKeyhole size={18}/></span>
+        <div><h3 className="font-semibold text-slate-900">Photo storage setup pending</h3>
+          <p className="mt-1 text-sm leading-5 text-slate-600">Your school has access to this Tier 3 feature. Photo uploads will be enabled after the platform administrator connects private Cloudflare storage. No student enrolment is affected.</p>
+        </div>
+      </div>
+    </section>;
+  }
 
   if (!enabled) {
     return <section className="rounded-xl border border-amber-200 bg-amber-50 p-4 sm:col-span-2">
