@@ -55,6 +55,7 @@ export default function ReportCardPdfPreview({
   const renderTasksRef = useRef(new Map());
   const requestRef = useRef(0);
   const objectUrlRef = useRef(null);
+  const reportSettingsRef = useRef(null);
   const pdfRef = useRef(null);
   const lastTapRef = useRef(0);
   const generationControllerRef = useRef(null);
@@ -100,6 +101,7 @@ export default function ReportCardPdfPreview({
       return generatePdfBlob(draftTemplate,[sampleData],{signal,onProgress:(done,total)=>onProgress?.(done,total)});
     }
     const initialSettings=await get('/report-settings',{year,term});
+    reportSettingsRef.current=initialSettings;
     const reportCardSettings=initialSettings.period?.settingsSnapshot || initialSettings.reportCardSettings;
     const shouldVerify=Boolean(reportCardSettings?.show?.verificationQr);
     const verifyParams=shouldVerify?{verify:'1'}:{};
@@ -360,8 +362,8 @@ export default function ReportCardPdfPreview({
       }
       if (!file) throw new Error('The PDF is not ready yet.');
       if (!sampleData) {
-        const issueSettings=await get('/report-settings',{year,term});
-        if (!issueSettings.period?.settingsSnapshot && issueSettings.reportCardSettings) {
+        const issueSettings=reportSettingsRef.current;
+        if (!issueSettings?.period?.settingsSnapshot && issueSettings?.reportCardSettings) {
           await put('/report-settings/snapshot',{
             year,term,
             settingsVersion:issueSettings.reportCardSettings.version || 1,
