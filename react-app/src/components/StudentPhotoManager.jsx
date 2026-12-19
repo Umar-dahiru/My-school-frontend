@@ -54,13 +54,13 @@ export function StudentAvatar({ student, size = 'md', className = '' }) {
     let active = true;
     setPhoto('');
     setFailed(false);
-    if (enabled && student?.hasPhoto) {
+    if (student?.hasPhoto) {
       get('/students/' + student.id + '/photo')
         .then(result => { if (active) setPhoto(result.dataUrl || ''); })
         .catch(() => { if (active) setFailed(true); });
     }
     return () => { active = false; };
-  }, [student?.id, student?.hasPhoto, student?.photoVersion, enabled]);
+  }, [student?.id, student?.hasPhoto, student?.photoVersion]);
   return <div className={`relative ${dimensions} shrink-0 overflow-hidden rounded-lg bg-slate-100 ${className}`}>
     {photo
       ? <img src={photo} alt={student?.name ? student.name + ' passport photo' : 'Student passport photo'} className="h-full w-full object-cover" />
@@ -83,13 +83,13 @@ export default function StudentPhotoManager({ student, isAdmin, enabled = false,
     setPhoto('');
     setError('');
     setNotice('');
-    if (student?.hasPhoto) {
+    if (enabled && student?.hasPhoto) {
       get('/students/' + student.id + '/photo')
         .then(result => { if (active) setPhoto(result.dataUrl || ''); })
         .catch(err => { if (active) setError(err.message || 'Could not load this photo.'); });
     }
     return () => { active = false; };
-  }, [student?.id, student?.hasPhoto, student?.photoVersion]);
+  }, [student?.id, student?.hasPhoto, student?.photoVersion, enabled]);
 
   if (!enabled) {
     return <section className="rounded-xl border border-amber-200 bg-amber-50 p-4 sm:col-span-2">
