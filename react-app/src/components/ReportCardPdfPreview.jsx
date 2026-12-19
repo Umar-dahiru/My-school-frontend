@@ -135,13 +135,11 @@ export default function ReportCardPdfPreview({
       const saved = developmentRows.get(studentKey);
       const levelKey = String(record.student?.level || result.meta?.class?.level || '');
       const levelSettings = reportSettings?.development?.[levelKey]?.settings || developmentSettings;
-      const levelLayout = reportSettings?.layouts?.[levelKey] || {};
       return {
         ...record,
         reportSettings,
         period: reportSettings?.period || record.period,
         fees: reportSettings?.fees || record.fees,
-        customFields: levelLayout.customFields || record.customFields || [],
         ...mergeDevelopmentAssessment(record, saved, levelSettings),
       };
     });
