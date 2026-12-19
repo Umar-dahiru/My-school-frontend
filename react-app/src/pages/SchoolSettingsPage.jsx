@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { savedUser, token, get, put } from '../../../js/api.js';
 import ToggleSwitch from '../components/ToggleSwitch.jsx';
+import FixedReportCardSettings from '../components/FixedReportCardSettings.jsx';
 import ReportCardSettings from '../components/ReportCardSettings.jsx';
 import GradingSettingsPanel from '../components/GradingSettingsPanel.jsx';
 
@@ -157,8 +158,8 @@ export default function SchoolSettingsPage() {
           </fieldset>
           <div className="mt-4 flex justify-end gap-2">{editingCategory === 'policies' ? <><button type="button" onClick={cancelCategory} className={secondary}>Cancel</button><button type="button" disabled={saving} onClick={() => save('policies')} className={primary}>{saving ? 'Saving…' : 'Save policies'}</button></> : <button type="button" onClick={() => setEditingCategory('policies')} className={secondary}>Edit policies</button>}</div>
         </section>
+        <FixedReportCardSettings />
         <ReportCardSettings year={originalSettings.academicYear} term={originalSettings.currentTerm}/>
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><h3 className="font-bold">Report card templates</h3><p className="mt-1 text-sm text-slate-600">Create and arrange report-card sections, columns, colours and layout.</p><Link to="/report-templates" className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white">Manage report templates</Link></section>
         <GradingSettingsPanel/>
         <section className="rounded-2xl border border-blue-200 bg-blue-50 p-5">
           <h3 className="font-bold text-blue-900">Manage education sections</h3>

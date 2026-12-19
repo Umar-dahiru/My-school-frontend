@@ -1,7 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveLayout, getSectionOrderRank } from './resolveReportLayout.js';
-import { createClassicTemplate, validateReportTemplate, reportTemplateZodSchema } from './reportTemplateSchema.js';
+import { buildReportTemplate, defaultReportCardSettings } from './fixedReportCardSettings.js';
+
+function createTestTemplate(){return {name:'Classic Green',version:1,designId:'classic-green',page:{size:'A4',margin:28,baseFont:10,fontFamily:'Helvetica'},theme:{accent:'#1B7A66',headerFill:'#1B7A66',border:'#B7D0C6',ink:'#1F2D28',muted:'#5A6F66'},sections:[
+{id:'header',type:'header',visible:true,locked:true},
+{id:'student-info',type:'infoGrid',visible:true,locked:true,fields:['name','admissionNo','gender','class','level','position','promotion','classSize']},
+{id:'results',type:'table',visible:true,locked:true,columns:['no','subject','ca1','ca2','ca3','exam','total','grade','remark'].map(id=>({id,required:['subject','total','grade'].includes(id)}))},
+{id:'attendance',type:'keyValue',visible:true,fields:['opened','present']},
+{id:'summary',type:'keyValue',visible:true,fields:['passed','failed','average']},
+{id:'grade-key',type:'gradeKey',visible:true},
+{id:'school-summary',type:'keyValue',visible:true,fields:['nextTermBegins']},
+{id:'affective-assessment',type:'keyValue',visible:true,fields:[]},
+{id:'psychomotor-assessment',type:'keyValue',visible:true,fields:[]},
+{id:'comments',type:'comments',visible:true,fields:['teacherComment','principalComment']},
+{id:'footer',type:'footer',visible:true,fields:['nextTermBegins']},
+]};}
+
 
 const base = {
   student:{name:'Ada',admissionNo:'A1',className:'JSS 1',level:'Junior'},
@@ -12,7 +27,7 @@ const base = {
   gradeKey:[{range:'80-100',grade:'A',label:'Excellent'}],
 };
 test('empty attendance is removed and its row partner expands',()=>{
-  const template=createClassicTemplate();
+  const template=createTestTemplate();
   template.sections=template.sections.filter(item=>item.id!=='attendance');
   template.sections.splice(3,0,{id:'row',type:'row',visible:true,children:[
     {id:'attendance',type:'keyValue',visible:true,fields:['opened','present']},
@@ -24,7 +39,7 @@ test('empty attendance is removed and its row partner expands',()=>{
   assert.equal(row.childWidth,100);
 });
 test('visible row children reflow table columns to their share of the row width',()=>{
-  const template=createClassicTemplate();
+  const template=createTestTemplate();
   const results=template.sections.find(section=>section.id==='results');
   template.sections=template.sections.filter(section=>section.id!=='results');
   template.sections.push({id:'side-by-side',type:'row',visible:true,children:[
@@ -38,21 +53,21 @@ test('visible row children reflow table columns to their share of the row width'
   assert.ok(Math.abs(table.columns.reduce((sum,column)=>sum+column.width,0)-250)<0.001);
 });
 test('empty optional table columns are hidden and remaining widths sum to content width',()=>{
-  const template=createClassicTemplate();
+  const template=createTestTemplate();
   const result=resolveLayout(template,base,{availableWidth:500});
   const table=result.sections.find(item=>item.type==='table');
   assert.equal(table.columns.some(column=>column.id==='ca3'),false);
   assert.ok(Math.abs(table.columns.reduce((sum,column)=>sum+column.width,0)-500)<0.001);
 });
 test('locked identity and results sections survive empty values',()=>{
-  const template=createClassicTemplate();
+  const template=createTestTemplate();
   const data={...base,student:{},subjects:[]};
   const result=resolveLayout(template,data);
   assert.ok(result.sections.some(section=>section.id==='student-info'));
   assert.ok(result.sections.some(section=>section.id==='results'));
 });
 test('more than fifteen subjects reduce table font size and row height',()=>{
-  const template=createClassicTemplate();
+  const template=createTestTemplate();
   const data={...base,subjects:Array.from({length:20},(_,i)=>({subject:'Subject '+i,total:50,grade:'C'}))};
   const result=resolveLayout(template,data);
   assert.equal(result.tableFontSize,8);
@@ -60,22 +75,31 @@ test('more than fifteen subjects reduce table font size and row height',()=>{
   assert.equal(result.fitMode,'continuation');
 });
 test('info grid uses at most four columns and two on narrow layouts',()=>{
-  const template=createClassicTemplate();
+  const template=createTestTemplate();
   const wide=resolveLayout(template,base).sections.find(section=>section.id==='student-info');
   const narrow=resolveLayout(template,base,{narrow:true}).sections.find(section=>section.id==='student-info');
   assert.equal(wide.columnCount,4);
   assert.equal(narrow.columnCount,2);
 });
-test('client schema rejects hidden locked fields and malformed theme colours',()=>{
-  const template=createClassicTemplate();
-  assert.deepEqual(validateReportTemplate(template),[]);
-  template.sections[1].fields=template.sections[1].fields.filter(field=>field!=='admissionNo');
-  assert.ok(validateReportTemplate(template).length>0);
+test('fixed settings adapter always preserves locked report identity and result fields',()=>{
+  const settings=defaultReportCardSettings(['Nursery','Primary','JSS','SSS']);
+  settings.show.attendance=false;
+  settings.show.ca3Column=false;
+  const template=buildReportTemplate(settings,'Primary');
+  assert.ok(template.sections.some(section=>section.id==='header'));
+  assert.ok(template.sections.some(section=>section.id==='student-info'&&section.locked&&section.fields.includes('name')&&section.fields.includes('admissionNo')));
+  const table=template.sections.find(section=>section.type==='table');
+  assert.ok(table.locked);
+  assert.ok(table.columns.some(column=>column.id==='subject'));
+  assert.ok(table.columns.some(column=>column.id==='total'));
+  assert.ok(table.columns.some(column=>column.id==='grade'));
+  assert.equal(table.columns.some(column=>column.id==='ca3'),false);
+  assert.equal(template.sections.some(section=>section.id==='attendance'),false);
 });
 
 
 test('subject rows tighten from ten to fifteen subjects',()=>{
-  const template=createClassicTemplate();
+  const template=createTestTemplate();
   const rows=count=>resolveLayout(template,{...base,subjects:Array.from({length:count},(_,i)=>({subject:'Subject '+i,total:50,grade:'C'}))});
   assert.equal(rows(10).rowHeight,20);
   assert.equal(rows(14).rowHeight,20);
@@ -83,7 +107,7 @@ test('subject rows tighten from ten to fifteen subjects',()=>{
 });
 
 test('enabled domain tables remain visible when ratings have not yet been entered',()=>{
-  const template=createClassicTemplate();
+  const template=createTestTemplate();
   template.sections.push(
     {id:'affective-assessment',type:'keyValue',visible:true,fields:[]},
     {id:'psychomotor-assessment',type:'keyValue',visible:true,fields:[]},
@@ -121,7 +145,7 @@ test('enabled domain tables remain visible when ratings have not yet been entere
 
 
 test('legacy per-level settings can enable configured domains on a report template',()=>{
-  const template=createClassicTemplate();
+  const template=createTestTemplate();
   template.sections.push(
     {id:'affective-assessment',type:'keyValue',visible:false,fields:[]},
     {id:'psychomotor-assessment',type:'keyValue',visible:false,fields:[]},
@@ -142,7 +166,7 @@ test('all phase-one designs are registered and have valid unique IDs',()=>{
   assert.deepEqual(REPORT_DESIGNS.map(item=>item.id),['classic-green','modern-banner','nursery-ratings','nigerian-dense']);
 });
 test('fit resolver keeps 15-subject reports at readable sizes and signals continuation beyond fit',()=>{
-  const template=createClassicTemplate();
+  const template=createTestTemplate();
   const result=resolveLayout(template,{...base,subjects:Array.from({length:15},(_,i)=>({subject:'Subject '+i,total:50,grade:'C'}))});
   assert.ok(result.tableFontSize>=8);
   assert.ok(result.rowHeight>=16);
@@ -157,7 +181,7 @@ test('white text contrast warning is calculated against design accent',()=>{
 });
 
 test('15 subjects with both configured development domains move the bottom group to page two',()=>{
-  const template=createClassicTemplate();
+  const template=createTestTemplate();
   template.sections.push(
     {id:'affective-assessment',type:'keyValue',visible:true,fields:[]},
     {id:'psychomotor-assessment',type:'keyValue',visible:true,fields:[]},
@@ -171,16 +195,13 @@ test('15 subjects with both configured development domains move the bottom group
   assert.ok(result.tableFontSize>=8);
 });
 
-test('template schema accepts registered designs and rejects unknown design IDs or non-hex theme tokens',()=>{
-  const template=createClassicTemplate();
-  assert.equal(reportTemplateZodSchema.safeParse(template).success,true);
-  assert.equal(reportTemplateZodSchema.safeParse({...template,designId:'not-a-real-design'}).success,false);
-  assert.equal(reportTemplateZodSchema.safeParse({...template,theme:{...template.theme,accent:'green'}}).success,false);
-  assert.equal(reportTemplateZodSchema.safeParse({...template,theme:{...template.theme,accent:'#123456'}}).success,true);
+test('design registry defines fixed designs with support lists',()=>{
+  assert.equal(validateReportDesignRegistry(),true);
+  assert.ok(REPORT_DESIGNS.every(design=>Array.isArray(design.supports)&&Array.isArray(design.defaultSections)));
 });
 
 test('resolved section order follows template order and preserves row child order',()=>{
-  const template=createClassicTemplate();
+  const template=createTestTemplate();
   const header=template.sections.find(section=>section.id==='header');
   const info=template.sections.find(section=>section.id==='student-info');
   const results=template.sections.find(section=>section.id==='results');
@@ -235,7 +256,7 @@ test('unlisted nested sections retain deterministic fallback ordering',()=>{
 
 
 test('dense Nigerian design reserves domains, comments, and signatures for one continuation page',()=>{
-  const template=createClassicTemplate();
+  const template=createTestTemplate();
   template.designId='nigerian-dense';
   const data={...base,subjects:Array.from({length:10},(_,index)=>({...base.subjects[0],subject:'Subject '+(index+1)}))};
   const result=resolveLayout(template,data);

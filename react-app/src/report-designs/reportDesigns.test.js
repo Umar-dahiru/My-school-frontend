@@ -2,17 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { REPORT_DESIGNS, validateReportDesignRegistry } from './registry.js';
 import { createReportDesignFixtures } from './fixtures.js';
-import { createClassicTemplate } from '../utils/reportTemplateSchema.js';
+import { buildReportTemplate, defaultReportCardSettings } from '../utils/fixedReportCardSettings.js';
 import { resolveLayout } from '../utils/resolveReportLayout.js';
 
 test('all phase-one designs resolve the shared fixtures with valid column geometry',()=>{
   const fixtures=createReportDesignFixtures();
   assert.equal(validateReportDesignRegistry(),true);
   for(const design of REPORT_DESIGNS){
-    const template=createClassicTemplate();
-    template.designId=design.id;
-    template.theme={...design.theme};
-    template.page.fontFamily=design.fontFamily;
+    const level=design.id==='nursery-ratings'?'Nursery':'Primary';
+    const settings=defaultReportCardSettings(['Nursery','Primary','JSS','SSS']);
+    settings.designByLevel[level.toLowerCase()]=design.id;
+    const template=buildReportTemplate(settings,level);
     const data=design.id==='nursery-ratings'?fixtures.nursery:fixtures.tenSubjects;
     const layout=resolveLayout(template,data,{design,availableWidth:539,availableHeight:786});
     assert.equal(layout.designId,design.id);
@@ -22,9 +22,20 @@ test('all phase-one designs resolve the shared fixtures with valid column geomet
   }
 });
 
+test('nursery design disables score columns and class position it cannot render',()=>{
+  const nursery=REPORT_DESIGNS.find(item=>item.id==='nursery-ratings');
+  assert.equal(nursery.supports.includes('ca3Column'),false);
+  assert.equal(nursery.supports.includes('position'),false);
+  const settings=defaultReportCardSettings(['Nursery','Primary']);
+  const template=buildReportTemplate(settings,'Nursery');
+  assert.equal(template.sections.some(section=>section.id==='attendance'),false);
+  const table=template.sections.find(section=>section.type==='table');
+  assert.equal(table.columns.some(column=>column.id==='ca3'),false);
+});
+
 test('10, 14 and 15 subject fixtures never request text below 8pt',()=>{
   const fixtures=createReportDesignFixtures();
-  const template=createClassicTemplate();
+  const template=buildReportTemplate(defaultReportCardSettings(['Nursery','Primary','JSS','SSS']),'Primary');
   for(const data of [fixtures.tenSubjects,fixtures.fourteenWithThreeEmpty,fixtures.fifteenSubjects]){
     const layout=resolveLayout(template,data);
     assert.ok(layout.tableFontSize>=8);
@@ -37,7 +48,7 @@ test('10, 14 and 15 subject fixtures never request text below 8pt',()=>{
 
 test('15 subjects plus both domain tables use the planned continuation page',()=>{
   const fixtures=createReportDesignFixtures();
-  const template=createClassicTemplate();
+  const template=buildReportTemplate(defaultReportCardSettings(['Nursery','Primary','JSS','SSS']),'Primary');
   const layout=resolveLayout(template,fixtures.fifteenWithDomains);
   assert.equal(layout.domains,2);
   assert.equal(layout.continuationRequired,true);

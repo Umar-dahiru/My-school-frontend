@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-import { get } from '../../../js/api.js';
+import { get, put } from '../../../js/api.js';
 import { mergeDevelopmentAssessment } from '../utils/mergeDevelopmentAssessment.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
@@ -31,13 +31,13 @@ export default function ReportCardPdfPreview({
   className,
   year,
   term,
-  template = 'classic',
   density = 'comfortable',
   students = [],
   studentCount = 0,
   draftTemplate = null,
   sampleData = null,
   onClose,
+  onPreviewRealStudent,
 }) {
   const [blob, setBlob] = useState(null);
   const [pdf, setPdf] = useState(null);
@@ -45,8 +45,6 @@ export default function ReportCardPdfPreview({
   const [loading, setLoading] = useState(false);
   const [downloading, setDownloading] = useState('');
   const [error, setError] = useState('');
-  const [selectedTemplate, setSelectedTemplate] = useState(template);
-  const [templateOptions, setTemplateOptions] = useState([]);
   const [generationProgress, setGenerationProgress] = useState({ done: 0, total: 0 });
   const [zoom, setZoom] = useState('fit');
   const [containerWidth, setContainerWidth] = useState(0);
@@ -57,6 +55,7 @@ export default function ReportCardPdfPreview({
   const renderTasksRef = useRef(new Map());
   const requestRef = useRef(0);
   const objectUrlRef = useRef(null);
+  const reportSettingsRef = useRef(null);
   const pdfRef = useRef(null);
   const lastTapRef = useRef(0);
   const generationControllerRef = useRef(null);
@@ -75,10 +74,6 @@ export default function ReportCardPdfPreview({
     return [pageNumber - 1, pageNumber, pageNumber + 1]
       .filter((number) => number >= 1 && number <= pdf.numPages);
   }, [pdf, pageNumber]);
-
-  useEffect(() => {
-    setSelectedTemplate(template || 'classic');
-  }, [template]);
 
   const cancelRenderTasks = useCallback(() => {
     for (const task of renderTasksRef.current.values()) {
@@ -105,9 +100,10 @@ export default function ReportCardPdfPreview({
       const { generatePdfBlob } = await import('../utils/reportPdfGenerator.jsx');
       return generatePdfBlob(draftTemplate,[sampleData],{signal,onProgress:(done,total)=>onProgress?.(done,total)});
     }
-    const templates=await get('/report-templates');
-    const available=templates.data || [];
-    const shouldVerify=Boolean(draftTemplate?.features?.showQR || available.some(item=>item.json?.features?.showQR && (item.id===selectedTemplate || item.isDefault)));
+    const initialSettings=await get('/report-settings',{year,term});
+    reportSettingsRef.current=initialSettings;
+    const reportCardSettings=initialSettings.period?.settingsSnapshot || initialSettings.reportCardSettings;
+    const shouldVerify=Boolean(reportCardSettings?.show?.verificationQr);
     const verifyParams=shouldVerify?{verify:'1'}:{};
     const params = { year, term, offset: 0, limit: 50, ...verifyParams };
     let result;
@@ -132,7 +128,7 @@ export default function ReportCardPdfPreview({
       get('/report-settings', { year, term }),
       get('/reports/class/' + encodeURIComponent(classId) + '/development', { year, term }),
     ]);
-    const reportSettings = settingsResponse.status === 'fulfilled' ? settingsResponse.value : {};
+    const reportSettings = settingsResponse.status === 'fulfilled' ? settingsResponse.value : initialSettings;
     const developmentResult = developmentResponse.status === 'fulfilled' ? developmentResponse.value : null;
     const developmentSettings = developmentResult?.settings || {};
     const developmentRows = new Map((developmentResult?.records || []).map(row => [String(row.studentId), row]));
@@ -141,33 +137,20 @@ export default function ReportCardPdfPreview({
       const saved = developmentRows.get(studentKey);
       const levelKey = String(record.student?.level || result.meta?.class?.level || '');
       const levelSettings = reportSettings?.development?.[levelKey]?.settings || developmentSettings;
-      const levelLayout = reportSettings?.layouts?.[levelKey] || {};
       return {
         ...record,
         reportSettings,
         period: reportSettings?.period || record.period,
         fees: reportSettings?.fees || record.fees,
-        customFields: levelLayout.customFields || record.customFields || [],
         ...mergeDevelopmentAssessment(record, saved, levelSettings),
       };
     });
-    setTemplateOptions(available);
-    const level = result.meta?.class?.level;
-    const selected = draftTemplate
-      ? { id:draftTemplate.id || 'draft', name:draftTemplate.name || 'Unsaved draft', json:draftTemplate }
-      : available.find(item => item.id === selectedTemplate)
-        || available.find(item => item.isDefault && item.level === level)
-        || available.find(item => item.name?.toLowerCase() === 'classic')
-        || available[0];
-    if (!selected?.json) throw new Error('No report template is available. Ask an administrator to create a Classic template.');
-    if (selected.id !== selectedTemplate) setSelectedTemplate(selected.id);
-    const { generatePdfBlob } = await import('../utils/reportPdfGenerator.jsx');
-    const blob = await generatePdfBlob(selected.json, records.map(item => ({ ...item, meta: result.meta })), {
+    const blob = await generateReportCardsPdfBlob(reportCardSettings, records, result.meta, {
       signal,
       onProgress: (done, total) => onProgress?.(done, total),
     });
     return blob;
-  }, [classId, year, term, selectedTemplate, draftTemplate, sampleData]);
+  }, [classId, year, term, draftTemplate, sampleData]);
 
   const loadPdf = useCallback(async (scope = studentId ? 'student' : 'class') => {
     if ((!classId && !sampleData) || !year || !term || (scope === 'student' && !studentId && !sampleData)) return;
@@ -209,7 +192,7 @@ export default function ReportCardPdfPreview({
     } finally {
       if (requestId === requestRef.current) setLoading(false);
     }
-  }, [classId, studentId, year, term, selectedTemplate, releasePdf, fetchReportBlob, studentCount, students.length, sampleData]);
+  }, [classId, studentId, year, term, releasePdf, fetchReportBlob, studentCount, students.length, sampleData]);
 
   useEffect(() => {
     loadPdf(studentId ? 'student' : 'class');
@@ -378,6 +361,17 @@ export default function ReportCardPdfPreview({
         file = await fetchReportBlob(isStudent ? 'student' : 'class', targetStudentId, controller.signal, (done, total) => setGenerationProgress({ done, total }));
       }
       if (!file) throw new Error('The PDF is not ready yet.');
+      if (!sampleData) {
+        const issueSettings=reportSettingsRef.current;
+        if (!issueSettings?.period?.settingsSnapshot && issueSettings?.reportCardSettings) {
+          await put('/report-settings/snapshot',{
+            year,term,
+            settingsVersion:issueSettings.reportCardSettings.version || 1,
+            designId:'per-level',
+            settingsSnapshot:issueSettings.reportCardSettings,
+          });
+        }
+      }
       saveBlob(file, isStudent ? studentFileName : classFileName);
     } catch (cause) {
       setError(cause?.message || 'Unable to download the PDF.');
@@ -406,13 +400,8 @@ export default function ReportCardPdfPreview({
             <p className="truncate text-sm font-semibold">{currentStudentName}</p>
             <p className="text-xs text-slate-400 tabular-nums">{pageCountLabel}</p>
           </div>
-          <label className="flex min-w-[112px] flex-col text-[11px] font-medium text-slate-300">
-            Template
-            <select value={selectedTemplate} disabled={Boolean(draftTemplate)} onChange={(event) => { setSelectedTemplate(event.target.value); setPageNumber(1); }}
-              className="mt-1 min-h-11 max-w-[145px] rounded-lg border border-slate-600 bg-slate-800 px-2 text-sm text-white">
-              {draftTemplate && <option value="draft">Unsaved draft</option>}{templateOptions.map(item => <option key={item.id} value={item.id}>{item.name}{item.isDefault ? ' · Default' : ''}</option>)}
-            </select>
-          </label>
+          <span className="text-xs text-slate-300">{draftTemplate ? 'Design preview' : 'School report design'}</span>
+          {onPreviewRealStudent && <button type="button" onClick={onPreviewRealStudent} className="min-h-11 rounded-lg border border-slate-600 px-3 text-xs font-semibold text-slate-100">Preview with a real student</button>}
           <button type="button" onClick={() => download(studentId ? 'student' : 'class')}
             disabled={loading || !!downloading || !blob}
             className="min-h-11 rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white disabled:opacity-40">

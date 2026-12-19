@@ -135,7 +135,10 @@ function ReportCard({template,data,logo,assets={},components}) {
   };
   const layout=resolveLayout(template,data,{availableWidth:539,availableHeight:786,design});
   const flatSections=(template.sections||[]).flatMap(section=>section.type==='row'?(section.children||[]):[section]);
-  const sectionEnabled=id=>{const section=flatSections.find(item=>item.id===id);return section?section.visible!==false:true;};
+  const resolvedFlatSections=(layout.sections||[]).flatMap(section=>section.type==='row'?(section.children||[]):[section]);
+  const sectionEnabled=id=>resolvedFlatSections.some(section=>section.id===id);
+  const reportShow=template.reportCardSettings?.show || {};
+  const infoFields=new Set(flatSections.find(item=>item.id==='student-info')?.fields || ['name','admissionNo','gender','class','level','position','promotion','classSize']);
   const showPhoto=Boolean(template.features?.showPhoto && assets.photo);
   const showPhotoPlaceholder=Boolean(template.features?.showPhotoPlaceholder && !assets.photo);
   const subjectCount=data.subjects?.length || 0;
@@ -151,11 +154,13 @@ function ReportCard({template,data,logo,assets={},components}) {
   const customFields=Array.isArray(data.customFields) ? data.customFields : [];
   const schoolRows=[
     ['School closes on',closeDate],
-    ['School resumes on',resumeDate],
-    ['Next Term School Fees ('+feeLevel+')',feeConfig.amount ?? data.nextTermFees ?? data.schoolFees],
     ...(feeConfig.note ? [['School Fees Note',feeConfig.note]] : []),
     ['Fees Balance',feeConfig.balance ?? data.feesBalance],
     ...customFields.map(item=>[item.label,item.value]),
+  ].filter(row=>row[1] !== null && row[1] !== undefined && row[1] !== '');
+  const nextTermRows=[
+    ['Next term begins',resumeDate],
+    ['Next term fees ('+feeLevel+')',feeConfig.amount ?? data.nextTermFees ?? data.schoolFees],
   ].filter(row=>row[1] !== null && row[1] !== undefined && row[1] !== '');
   const development=data.development || data.developmentAssessment || {};
   const ratings=development.ratings || data.ratings || {};
@@ -249,25 +254,25 @@ function ReportCard({template,data,logo,assets={},components}) {
     (typeof data.classPosition==='string'&&/out of|of \d/i.test(data.classPosition)
       ? data.classPosition : ordinal(data.classPosition)+' out of '+(data.classSize || DASH)+' students');
   const modernStatItems=[
-    ['TOTAL',summary.overallTotal],['AVERAGE',summary.average],
-    ...(summary.aggregate!=null?[['AGGREGATE',summary.aggregate]]:[]),
-    ...(summary.division!=null?[['DIVISION',summary.division]]:[]),
-    ...(summary.classAverage!=null?[['CLASS AVG.',summary.classAverage]]:[]),
+    ...(reportShow.resultSummary!==false?[['TOTAL',summary.overallTotal],['AVERAGE',summary.average],
+      ...(summary.aggregate!=null?[['AGGREGATE',summary.aggregate]]:[]),
+      ...(summary.division!=null?[['DIVISION',summary.division]]:[]),
+      ...(reportShow.classAverage!==false&&summary.classAverage!=null?[['CLASS AVG.',summary.classAverage]]:[])] : []),
     ...(summary.cumulativeAverage!=null?[['CUM. AVG.',summary.cumulativeAverage]]:[]),
-    ...(attendance.percent!=null?[['ATTENDANCE',String(attendance.percent)+'%']]:[]),
-    ...(data.classSize!=null?[['PUPILS',data.classSize]]:[]),
-    ['POSITION',positionText],
+    ...(reportShow.attendance!==false&&attendance.percent!=null?[['ATTENDANCE',String(attendance.percent)+'%']]:[]),
+    ...(reportShow.classSize!==false&&data.classSize!=null?[['PUPILS',data.classSize]]:[]),
+    ...(reportShow.position!==false?[['POSITION',positionText]]:[]),
   ].filter(([,value])=>value!==null&&value!==undefined&&value!=='');
   const baseFieldRows=[
-    ['Student Name',student.name],['Admission No.',student.admissionNo],['Gender',student.gender],['Class / Section',student.className || student.class],
-    ['Education Level',student.level || student.educationLevel],['Class Position',positionText],
-    ['Promotion',data.promotion],['Total Students in Class',data.classSize],
+    ['name','Student Name',student.name],['admissionNo','Admission No.',student.admissionNo],['gender','Gender',student.gender],['class','Class / Section',student.className || student.class],
+    ['level','Education Level',student.level || student.educationLevel],['position','Class Position',positionText],
+    ['promotion','Promotion',data.promotion],['classSize','Total Students in Class',data.classSize],
   ];
-  const fieldRows=design.id==='nursery-ratings'
-    ? baseFieldRows.filter(([label])=>!['Class Position','Promotion Recommendation','Total Students in Class'].includes(label))
-    : design.id==='nigerian-dense'
-      ? [['Name',student.name],['Class',student.className || student.class],['No. in class',data.classSize],['Sex',student.gender],['Term',data.term],['Session',data.session],['Days opened',attendance.opened],['Days present',attendance.present],['Days absent',attendance.absent],['Next term begins',resumeDate]].filter(([,value])=>value!==null&&value!==undefined&&value!=='')
-      : baseFieldRows;
+  const visibleBaseFields=baseFieldRows.filter(([id])=>infoFields.has(id));
+  const fieldRows=design.id==='nigerian-dense'
+    ? [['name','Name',student.name],['class','Class',student.className || student.class],['classSize','No. in class',data.classSize],['gender','Sex',student.gender],['position','Position',positionText],['promotion','Promotion',data.promotion],['term','Term',data.term],['session','Session',data.session],['attendance','Days opened',attendance.opened],['attendance','Days present',attendance.present],['attendance','Days absent',attendance.absent],['nextTermAndFees','Next term begins',resumeDate]]
+      .filter(([id,,value])=>id==='term'||id==='session'||(id==='attendance'?reportShow.attendance!==false:id==='nextTermAndFees'?reportShow.nextTermAndFees!==false:infoFields.has(id))&&value!==null&&value!==undefined&&value!=='')
+    : visibleBaseFields.map(([,label,value])=>[label,value]);
   const longStudentName=fieldRows.some(([label,value])=>/name/i.test(label)&&String(value??'').length>22);
   const infoRowGroups=longStudentName
     ? [fieldRows.slice(0,3),fieldRows.slice(3,6),fieldRows.slice(6)]
@@ -299,8 +304,9 @@ function ReportCard({template,data,logo,assets={},components}) {
         : <View style={[styles.keyCell,{width:'38%',borderRightWidth:0,alignItems:'center'}]}><Text style={styles.kvValue}>{design.blockVariants.ratings==='numeric'?textValue(values[trait.id]):rating}</Text></View>}
     </View>;
   })}</View>{design.blockVariants.ratings==='dots'&&scaleNote?<Text style={{fontSize:6.5,color:theme.muted,marginTop:2}}>Scale: {scaleNote}</Text>:null}</View>;
-  const domainWidth=layout.domains===2?'31%':'49%';
-  const schoolWidth=layout.schoolSummaryWidth+'%';
+  const hasSchoolSummaryData=sectionEnabled('school-summary')&&schoolRows.length>0;
+  const domainWidth=layout.domains===2?(hasSchoolSummaryData?'31%':'49%'):(hasSchoolSummaryData?'49%':'100%');
+  const schoolWidth=hasSchoolSummaryData?layout.schoolSummaryWidth+'%':'0%';
   const hasPrimary=level.includes('primary') || level.includes('nursery');
   const commentHeading=hasPrimary ? 'HEAD TEACHER\'S COMMENT' : 'CLASS TEACHER\'S COMMENT';
   const mainComment=hasPrimary ? (data.headTeacherComment || data.teacherComment) : data.teacherComment;
@@ -388,7 +394,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     </View> : null}</>},
     {rank:sectionRank(['school-summary','affective-assessment','psychomotor-assessment'],4),key:'school-domains',node:!layout.continuationRequired ? <>{schoolDomainBlock}</> : null},
     {rank:sectionRank(['comments'],5),key:'comments',node:!layout.continuationRequired ? <>{commentsBlock}</> : null},
-    {rank:sectionRank(['footer'],6),key:'footer',node:<>{sectionEnabled('footer') ? <View fixed style={styles.footer}><View style={styles.footerRule}/><Text style={styles.footerText}>Together for a Brighter Future</Text></View> : null}</>},
+    {rank:sectionRank(['footer'],6),key:'footer',node:<>{sectionEnabled('footer') && (nextTermRows.length>0 || Boolean(template.footerText)) ? <View fixed style={styles.footer}><View style={styles.footerRule}/>{reportShow.nextTermAndFees!==false && nextTermRows.length ? <Text style={styles.footerText}>{nextTermRows.map(row=>row[0]+': '+(row[0].toLowerCase().includes('fees')?money(row[1]):textValue(row[1]))).join(' · ')}</Text> : null}{template.footerText ? <Text style={styles.footerText}>{template.footerText}</Text> : null}</View> : null}</>},
   ].sort((a,b)=>a.rank-b.rank);
   return <><Page size="A4" style={styles.page} wrap>
     {template.features?.showWatermark && design.pageDecor?.watermark && logo ? <Image fixed src={logo} style={{position:'absolute',top:245,left:205,width:150,height:150,opacity:0.06,objectFit:'contain'}}/> : null}
@@ -400,7 +406,7 @@ function ReportCard({template,data,logo,assets={},components}) {
       <Text style={{fontSize:7,color:theme.muted}}>{student.name || ''} · {data.term || ''} {data.session || ''}</Text>
     </View>
     {schoolDomainBlock}{commentsBlock}
-    <View fixed style={styles.footer}><View style={styles.footerRule}/><Text style={styles.footerText}>Together for a Brighter Future</Text></View>
+    {sectionEnabled('footer') && (nextTermRows.length>0 || Boolean(template.footerText)) ? <View fixed style={styles.footer}><View style={styles.footerRule}/>{reportShow.nextTermAndFees!==false && nextTermRows.length ? <Text style={styles.footerText}>{nextTermRows.map(row=>row[0]+': '+(row[0].toLowerCase().includes('fees')?money(row[1]):textValue(row[1]))).join(' · ')}</Text> : null}{template.footerText ? <Text style={styles.footerText}>{template.footerText}</Text> : null}</View> : null}
   </Page> : null}
   </>;
 }

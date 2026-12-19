@@ -12,7 +12,7 @@ export function validateReportDesignRegistry() {
   const ids = REPORT_DESIGNS.map(design => design.id);
   if (new Set(ids).size !== ids.length) throw new Error('Report design IDs must be unique.');
   for (const design of REPORT_DESIGNS) {
-    if (!design.id || !design.name || !Array.isArray(design.levels) || !design.theme || !design.blockVariants) {
+    if (!design.id || !design.name || !Array.isArray(design.levels) || !Array.isArray(design.supports) || !Array.isArray(design.defaultSections) || !design.theme || !design.blockVariants) {
       throw new Error('Every report design must define its identity, levels, theme and block variants.');
     }
   }
