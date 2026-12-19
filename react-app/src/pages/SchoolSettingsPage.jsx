@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { savedUser, token, get, put } from '../../../js/api.js';
 import ToggleSwitch from '../components/ToggleSwitch.jsx';
 import FixedReportCardSettings from '../components/FixedReportCardSettings.jsx';
+import ReportCardSettings from '../components/ReportCardSettings.jsx';
 import GradingSettingsPanel from '../components/GradingSettingsPanel.jsx';
 
 const TERMS = ['First Term', 'Second Term', 'Third Term'];
@@ -158,6 +159,7 @@ export default function SchoolSettingsPage() {
           <div className="mt-4 flex justify-end gap-2">{editingCategory === 'policies' ? <><button type="button" onClick={cancelCategory} className={secondary}>Cancel</button><button type="button" disabled={saving} onClick={() => save('policies')} className={primary}>{saving ? 'Saving…' : 'Save policies'}</button></> : <button type="button" onClick={() => setEditingCategory('policies')} className={secondary}>Edit policies</button>}</div>
         </section>
         <FixedReportCardSettings />
+        <ReportCardSettings year={originalSettings.academicYear} term={originalSettings.currentTerm}/>
         <GradingSettingsPanel/>
         <section className="rounded-2xl border border-blue-200 bg-blue-50 p-5">
           <h3 className="font-bold text-blue-900">Manage education sections</h3>
