@@ -49,7 +49,7 @@ async function makePassportJpeg(file) {
 export function StudentAvatar({ student, size = 'md', className = '' }) {
   const [photo, setPhoto] = useState('');
   const [failed, setFailed] = useState(false);
-  const dimensions = size === 'sm' ? 'h-10 w-8' : 'h-24 w-18';
+  const dimensions = size === 'sm' ? 'h-10 w-8' : 'h-24 w-[4.5rem]';
   useEffect(() => {
     let active = true;
     setPhoto('');
