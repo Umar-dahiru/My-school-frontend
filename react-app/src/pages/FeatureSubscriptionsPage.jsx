@@ -123,7 +123,7 @@ export default function FeatureSubscriptionsPage() {
                 ? ['Student records and admissions', 'Teacher and staff management', 'Classes, subjects and attendance', 'Assessments and standard results']
                 : tier.code === 'tier_2'
                   ? ['Everything in Tier 1', 'Examination paper workflows', 'School email communications', 'Parent Portal and teacher tools']
-                  : ['Advanced automation', 'Customisation and analytics', 'Additional premium capabilities'];
+                  : ['Student passport photos', 'QR verification on result sheets', 'Advanced automation and analytics'];
               return (
                 <article key={tier.id} className={'flex flex-col rounded-2xl border bg-white p-5 shadow-sm ' + (isSelected ? 'border-blue-500 ring-2 ring-blue-100' : 'border-slate-200')}>
                   <div className="flex items-start justify-between gap-2">
