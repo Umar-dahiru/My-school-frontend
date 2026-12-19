@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, ImagePlus, Trash2, UserRound } from 'lucide-react';
+import { Camera, ImagePlus, LockKeyhole, Trash2, UserRound } from 'lucide-react';
 import { del, get, post } from '../../../js/api.js';
 
 function readImage(file) {
@@ -54,13 +54,13 @@ export function StudentAvatar({ student, size = 'md', className = '' }) {
     let active = true;
     setPhoto('');
     setFailed(false);
-    if (student?.hasPhoto) {
+    if (enabled && student?.hasPhoto) {
       get('/students/' + student.id + '/photo')
         .then(result => { if (active) setPhoto(result.dataUrl || ''); })
         .catch(() => { if (active) setFailed(true); });
     }
     return () => { active = false; };
-  }, [student?.id, student?.hasPhoto, student?.photoVersion]);
+  }, [student?.id, student?.hasPhoto, student?.photoVersion, enabled]);
   return <div className={`relative ${dimensions} shrink-0 overflow-hidden rounded-lg bg-slate-100 ${className}`}>
     {photo
       ? <img src={photo} alt={student?.name ? student.name + ' passport photo' : 'Student passport photo'} className="h-full w-full object-cover" />
@@ -70,7 +70,7 @@ export function StudentAvatar({ student, size = 'md', className = '' }) {
   </div>;
 }
 
-export default function StudentPhotoManager({ student, isAdmin, onChanged }) {
+export default function StudentPhotoManager({ student, isAdmin, enabled = false, upgradeMessage, onChanged }) {
   const [photo, setPhoto] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -90,6 +90,17 @@ export default function StudentPhotoManager({ student, isAdmin, onChanged }) {
     }
     return () => { active = false; };
   }, [student?.id, student?.hasPhoto, student?.photoVersion]);
+
+  if (!enabled) {
+    return <section className="rounded-xl border border-amber-200 bg-amber-50 p-4 sm:col-span-2">
+      <div className="flex items-start gap-3">
+        <span className="rounded-lg bg-white p-2 text-amber-700"><LockKeyhole size={18}/></span>
+        <div><h3 className="font-semibold text-amber-900">Student passport photos are locked</h3>
+          <p className="mt-1 text-sm leading-5 text-amber-800">{upgradeMessage || 'Student passport photos are available on Tier 3. Upgrade your school subscription to unlock this feature.'}</p>
+        </div>
+      </div>
+    </section>;
+  }
 
   async function upload(file) {
     if (!file) return;
