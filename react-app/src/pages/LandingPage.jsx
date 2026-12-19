@@ -14,7 +14,7 @@ const highlights = [
 const benefits = {
   tier_1: ['Student records and admissions', 'Teacher and staff management', 'Classes, subjects and attendance', 'Assessments and standard results'],
   tier_2: ['Everything included in Tier 1', 'Examination paper workflows', 'School email communications', 'Parent Portal and teacher tools'],
-  tier_3: ['Advanced automation', 'Analytics and customisation', 'Additional premium capabilities'],
+  tier_3: ['Student passport photos', 'QR verification on result sheets', 'Advanced automation and analytics'],
 };
 
 export default function LandingPage() {
@@ -82,18 +82,20 @@ export default function LandingPage() {
             : pricingError ? <p role="alert" className="mt-8 rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-800">{pricingError}</p>
               : <div className="mt-10 grid gap-4 lg:grid-cols-3">
                 {tiers.map(tier => {
-                  const comingSoon = tier.code === 'tier_3' || !tier.isAvailable;
+                  const availabilityStatus = tier.availabilityStatus || (tier.isAvailable ? 'live' : 'coming_soon');
+                  const comingSoon = availabilityStatus === 'coming_soon';
+                  const statusLabel = availabilityStatus.replaceAll('_', ' ');
                   const items = benefits[tier.code] || [];
                   return <article key={tier.code} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                    <div className="flex items-start justify-between gap-2"><div><p className="text-xs font-bold uppercase tracking-wider text-blue-700">{tier.code.replaceAll('_', ' ')}</p><h3 className="mt-1 text-xl font-bold">{tier.name}</h3></div>{comingSoon && <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">Coming soon</span>}</div>
+                    <div className="flex items-start justify-between gap-2"><div><p className="text-xs font-bold uppercase tracking-wider text-blue-700">{tier.code.replaceAll('_', ' ')}</p><h3 className="mt-1 text-xl font-bold">{tier.name}</h3></div><span className={'rounded-full px-3 py-1 text-xs font-semibold ' + (availabilityStatus === 'live' ? 'bg-emerald-50 text-emerald-800' : availabilityStatus === 'in_development' ? 'bg-blue-50 text-blue-800' : 'bg-slate-100 text-slate-600')}>{statusLabel}</span></div>
                     <p className="mt-5 text-3xl font-extrabold">{money(tier.pricePerStudentKobo)}<span className="ml-1 text-xs font-medium text-slate-500">/ student / term</span></p>
                     <p className="mt-1 text-xs text-slate-500">Minimum invoice: {money(tier.minimumInvoiceKobo)} per term</p>
                     <ul className="mt-6 flex-1 space-y-3 text-sm text-slate-600">{items.map(item => <li key={item} className="flex gap-2"><span className="text-emerald-600">✓</span><span>{item}</span></li>)}</ul>
-                    <Link to="/register-school" aria-disabled={comingSoon} className={'mt-7 inline-flex justify-center rounded-xl px-4 py-3 text-sm font-bold ' + (comingSoon ? 'pointer-events-none bg-slate-100 text-slate-400' : 'bg-blue-700 text-white hover:bg-blue-800')}>{comingSoon ? 'Coming soon' : 'Get started'}</Link>
+                    <Link to="/register-school" aria-disabled={comingSoon} className={'mt-7 inline-flex justify-center rounded-xl px-4 py-3 text-sm font-bold ' + (comingSoon ? 'pointer-events-none bg-slate-100 text-slate-400' : 'bg-blue-700 text-white hover:bg-blue-800')}>{comingSoon ? 'Not available yet' : 'Get started'}</Link>
                   </article>;
                 })}
               </div>}
-          <p className="mt-5 text-xs leading-5 text-slate-500">Tier 1 and Tier 2 are available for new subscriptions. Tier 3 is not yet available. A 14-day Tier 2 trial is provided during onboarding.</p>
+          <p className="mt-5 text-xs leading-5 text-slate-500">Tier availability is managed by Nextech. A 14-day Tier 2 trial is provided during onboarding.</p>
         </div>
       </section>
 

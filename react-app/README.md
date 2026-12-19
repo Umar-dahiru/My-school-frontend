@@ -51,7 +51,7 @@ SMS delivery is retired for the MVP; do not represent the legacy SMS centre or S
 All paths below are relative to the configured `/api` base URL.
 
 School-admin subscription workspace:
-- `GET /billing/tiers` — tier catalogue, including Tier 3 as unavailable.
+- `GET /billing/tiers` — tier catalogue, including its centralized availability status (`coming_soon`, `in_development`, or `live`).
 - `GET /billing/subscription` — current/latest subscription snapshot.
 - `GET /billing/history` — recent subscription history.
 - `POST /billing/quote` — request a term quote with `{ "tierId": "<uuid>" }`.
