@@ -25,7 +25,7 @@ export const defaultReportCardSettings = levels => ({
 
 export function designAllowedForLevel(design, level) {
   const key=levelKey(level);
-  return (design.levels||[]).some(item=>levelKey(item)===key);
+  return (design.levels||[]).some(item=>levelKey(item)===key) || (key!=='nursery' && design.id!=='nursery-ratings');
 }
 export function toggleSupportHint(design,key) {
   return (design.supports||[]).includes(key) ? '' : 'This design does not include this item.';
