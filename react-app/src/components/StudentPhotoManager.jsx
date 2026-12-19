@@ -35,9 +35,13 @@ async function makePassportJpeg(file) {
   if (!context) throw new Error('Your browser cannot process this image.');
   context.drawImage(image, sx, sy, sw, sh, 0, 0, 300, 400);
 
-  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.82));
+  let blob = null;
+  for (const quality of [0.82, 0.72, 0.62, 0.52, 0.42]) {
+    blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+    if (blob && blob.size <= 200 * 1024) break;
+  }
   if (!blob) throw new Error('The image could not be compressed.');
-  if (blob.size > 350 * 1024) throw new Error('The compressed image is still too large. Choose another photo.');
+  if (blob.size > 200 * 1024) throw new Error('The compressed image is still too large. Choose another photo.');
   return await new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);
@@ -70,7 +74,7 @@ export function StudentAvatar({ student, size = 'md', className = '', storageRea
   </div>;
 }
 
-export default function StudentPhotoManager({ student, isAdmin, enabled = false, storageReady = true, upgradeMessage, onChanged }) {
+export default function StudentPhotoManager({ student, enabled = false, storageReady = true, upgradeMessage, onChanged }) {
   const [photo, setPhoto] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -153,13 +157,13 @@ export default function StudentPhotoManager({ student, isAdmin, enabled = false,
       <div className="min-w-0 flex-1">
         <h3 className="font-semibold text-slate-900">Student passport photo</h3>
         <p className="mt-1 text-xs leading-5 text-slate-500">Optional · Cropped to 3:4 and compressed to 300 × 400 pixels before upload. JPEG only in storage.</p>
-        {isAdmin && <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" disabled={busy} onClick={() => fileRef.current?.click()} className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"><ImagePlus size={15}/>{busy ? 'Saving…' : photo ? 'Change photo' : 'Upload photo'}</button>
           <button type="button" disabled={busy} onClick={() => cameraRef.current?.click()} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50"><Camera size={15}/>Take photo</button>
           {photo && <button type="button" disabled={busy} onClick={removePhoto} className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-700 disabled:opacity-50"><Trash2 size={15}/>Remove</button>}
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={event => { upload(event.target.files?.[0]); event.target.value = ''; }} />
           <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={event => { upload(event.target.files?.[0]); event.target.value = ''; }} />
-        </div>}
+        </div>
       </div>
     </div>
     {error && <p role="alert" className="mt-3 text-xs text-red-700">{error}</p>}
