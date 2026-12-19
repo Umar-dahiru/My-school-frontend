@@ -43,7 +43,7 @@ try{
   await page.screenshot({path:output+'/settings-middle-360.png'});
   await page.getByText('Look',{exact:true}).scrollIntoViewIfNeeded();
   await page.screenshot({path:output+'/settings-bottom-360.png'});
-  await page.getByRole('switch',{name:'Attendance'}).click();
+  await page.getByRole('switch',{name:'Attendance summary'}).click();
   await page.getByTestId('report-card-preview').click();
   await page.getByRole('button',{name:'Preview with a real student'}).waitFor({timeout:30000});
   await page.locator('canvas').first().waitFor({timeout:10000}).catch(()=>{});
