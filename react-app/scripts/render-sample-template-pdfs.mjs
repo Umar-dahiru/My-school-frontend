@@ -23,12 +23,14 @@ const base={
   student:{id:'FAKE-001',name:'Aisha Ibrahim',admissionNo:'FS/JSS1/2026/001',gender:'Female',className:'JSS 1',level:'JSS'},
   term:'First Term',session:'2026/2027',dateIssued:'20 December 2026',reportTitle:'STUDENT PERFORMANCE REPORT',
   attendance:{opened:60, present:57,late:1,absent:2,percent:95,status:'Good'},
-  summary:{subjectsOffered:10,subjectsWithResults:10,overallTotal:subjects.reduce((sum,item)=>sum+item.total,0),maximumTotal:1000,average:85.4,grade:'A',passed:10,failed:0},
+  summary:{subjectsOffered:10,subjectsWithResults:10,overallTotal:subjects.reduce((sum,item)=>sum+item.total,0),maximumTotal:1000,average:92.7,grade:'A',passed:10,failed:0},
   classPosition:4,classSize:32,promotion:'Promoted',nextTermBegins:'12 January 2027',
   gradeKey:[{range:'80-100',grade:'A',label:'Excellent'},{range:'70-79',grade:'B',label:'Very Good'},{range:'60-69',grade:'C',label:'Good'},{range:'50-59',grade:'D',label:'Pass'},{range:'0-49',grade:'F',label:'Fail'}],
   teacherComment:'Aisha is a diligent learner who participates actively and completes her assignments on time.',
   headTeacherComment:'A very good performance. Keep working hard.',
   principalComment:'Excellent effort. Continue to aim higher.',
+  signatures:{teacherName:'Mr. Musa Bello',principalName:'Mrs. Amina Yusuf'},
+  verifyUrl:'https://nextech.example/verify/FAKE-001',
 };
 const ratingScale=[{score:5,label:'Excellent'},{score:4,label:'Very Good'},{score:3,label:'Good'},{score:2,label:'Fair'},{score:1,label:'Poor'}];
 const traitLabels={punctuality:'Punctuality',neatness:'Neatness',honesty:'Honesty',cooperation:'Cooperation',self_control:'Self-control',reliability:'Reliability',politeness:'Politeness',responsibility:'Responsibility',handwriting:'Handwriting',drawing:'Drawing and painting',crafts:'Crafts',sports:'Games/Sports',communication:'Communication',creativity:'Creativity'};
@@ -39,17 +41,27 @@ function developmentFor(key,missing=false){
   const ratings=ids=>Object.fromEntries(ids.map((id,index)=>[id,missing?null:([5,4,5,4,3,5,4,5][index%8])]));
   return {settings:{affectiveTraits,psychomotorTraits,ratingScale},ratings:{affective:ratings(map.affective),psychomotor:ratings(map.psychomotor)}};
 }
+const summaryFor=rows=>{
+  const total=rows.reduce((sum,item)=>sum+Number(item.total||0),0);
+  const maximumTotal=rows.length*100;
+  const average=rows.length?Math.round(total/rows.length*100)/100:null;
+  return {subjectsOffered:rows.length,subjectsWithResults:rows.length,overallTotal:total,maximumTotal,average,grade:average>=80?'A':average>=70?'B':average>=60?'C':'D',passed:rows.filter(item=>item.total>=40).length,failed:rows.filter(item=>item.total<40).length};
+};
+const twoCaSubjects=subjects.map(({ca3,...item})=>({...item,total:item.ca1+item.ca2+item.exam}));
 const cases=[
-  {designId:'coming-kings-sample',file:'fake-school-coming-kings-photo-2cas.pdf',data:{...base,student:{...base.student,photoUrl},subjects:subjects.map(({ca3,...item})=>({...item,total:item.ca1+item.ca2+item.exam})),development:developmentFor('comingKings')},ca3:false},
-  {designId:'citadel-sample',file:'fake-school-citadel-no-photo-3cas.pdf',data:{...base,student:{...base.student,photoUrl:null},subjects,development:developmentFor('citadelDemo')},ca3:true},
-  {designId:'citadel-sample',file:'fake-school-edge-cases.pdf',data:{...base,student:{...base.student,name:'A Very Long Student Name That Tests Report Card Width And Wrapping',photoUrl:null},subjects:Array.from({length:18},(_,i)=>({...subjects[i%subjects.length],id:'edge-'+i,subject:['Advanced Mathematics and Quantitative Reasoning','English Language and Literature','Basic Science and Technology','Civic and Social Responsibility'][i%4]+' '+(i+1)})),development:developmentFor('citadelDemo',true),summary:{...base.summary,subjectsOffered:18,subjectsWithResults:18,overallTotal:'—',average:'—',grade:'—'}},ca3:true},
+  {designId:'classic-green-sample',file:'fake-school-classic-green-photo-2cas.pdf',data:{...base,summary:summaryFor(twoCaSubjects),student:{...base.student,photoUrl},subjects:twoCaSubjects,development:developmentFor('comingKings')},ca3:false,photo:true},
+  {designId:'classic-green-sample',file:'fake-school-classic-green-no-photo-2cas.pdf',data:{...base,summary:summaryFor(twoCaSubjects),student:{...base.student,photoUrl:null},subjects:twoCaSubjects,development:developmentFor('comingKings')},ca3:false,photo:false},
+  {designId:'classic-blue-sample',file:'fake-school-classic-blue-photo-3cas.pdf',data:{...base,summary:summaryFor(subjects),student:{...base.student,photoUrl},subjects,development:developmentFor('citadelDemo')},ca3:true,photo:true},
+  {designId:'classic-blue-sample',file:'fake-school-classic-blue-no-photo-3cas.pdf',data:{...base,summary:summaryFor(subjects),student:{...base.student,photoUrl:null},subjects,development:developmentFor('citadelDemo')},ca3:true,photo:false},
+  {designId:'classic-green-sample',file:'fake-school-classic-green-edge-cases.pdf',data:{...base,summary:summaryFor(Array.from({length:18},(_,i)=>({...subjects[i%subjects.length],id:'edge-'+i}))),student:{...base.student,name:'A Very Long Student Name That Tests Report Card Width And Wrapping',photoUrl:null},subjects:Array.from({length:18},(_,i)=>({...subjects[i%subjects.length],id:'edge-'+i,subject:['Advanced Mathematics and Quantitative Reasoning','English Language and Literature','Basic Science and Technology','Civic and Social Responsibility'][i%4]+' '+(i+1)})),development:developmentFor('comingKings',true)},ca3:false,photo:false},
+  {designId:'classic-blue-sample',file:'fake-school-classic-blue-edge-cases.pdf',data:{...base,summary:summaryFor(Array.from({length:18},(_,i)=>({...subjects[i%subjects.length],id:'edge-'+i}))),student:{...base.student,name:'A Very Long Student Name That Tests Report Card Width And Wrapping',photoUrl:null},subjects:Array.from({length:18},(_,i)=>({...subjects[i%subjects.length],id:'edge-'+i,subject:['Advanced Mathematics and Quantitative Reasoning','English Language and Literature','Basic Science and Technology','Civic and Social Responsibility'][i%4]+' '+(i+1)})),development:developmentFor('citadelDemo',true)},ca3:true,photo:false},
 ];
 for(const item of cases){
   const settings=defaultReportCardSettings(['Nursery','Primary','JSS','SSS']);
   settings.designByLevel.jss=item.designId;
-  settings.show.photo=true;
+  settings.show.photo=item.photo;
   settings.show.ca3Column=item.ca3;
-  settings.show.verificationQr=false;
+  settings.show.verificationQr=true;
   const template=buildReportTemplate(settings,'JSS');
   template.page={...template.page,margin:26};
   const pdfPath=join(outputDir,item.file);
