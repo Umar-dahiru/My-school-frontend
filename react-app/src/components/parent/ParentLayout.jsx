@@ -19,7 +19,8 @@ export default function ParentLayout() {
       setParentName(session?.user?.name || '');
     } catch { setParentName(''); }
     parentApi.getSchoolLinks().then(async result => {
-      const school = (result.data || []).find(item => item.status === 'approved');
+      const schools = result.data || [];
+      const school = schools.find(item => item.status === 'approved' && item.hasProfilePhoto) || schools.find(item => item.status === 'approved');
       if (!school) return;
       try {
         const image = await parentApi.getProfilePhoto(school.schoolId);
