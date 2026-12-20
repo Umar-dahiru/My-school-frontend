@@ -96,7 +96,7 @@ export function buildReportTemplate(settings, level) {
       showPageBorder:show.pageBorder===true&&(design.supports||[]).includes('pageBorder'),
     },
     sections,
-    footerText:settings.footerText||'',
+    footerText:settings.footerText || design.footerText || '',
     reportCardSettings:settings,
   };
 }
