@@ -9,9 +9,9 @@ test('school section aliases resolve to canonical education levels',()=>{
   assert.equal(levelKey('Senior Secondary'),'sss');
 });
 
-test('defaults select nursery and classic designs by education level',()=>{
+test('defaults select nursery and Coming Kings sample designs by education level',()=>{
   const settings=defaultReportCardSettings(['Early Years','Primary','JSS','SSS']);
-  assert.deepEqual(settings.designByLevel,{nursery:'nursery-ratings',primary:'classic-green',jss:'classic-green',sss:'classic-green'});
+  assert.deepEqual(settings.designByLevel,{nursery:'nursery-ratings',primary:'coming-kings-sample',jss:'coming-kings-sample',sss:'coming-kings-sample'});
 });
 
 test('nursery template omits unsupported sections and subject columns',()=>{
@@ -20,7 +20,7 @@ test('nursery template omits unsupported sections and subject columns',()=>{
   const ids=template.sections.map(section=>section.id);
   assert.equal(ids.includes('attendance'),false);
   assert.equal(ids.includes('summary'),false);
-  assert.equal(template.sections.some(section=>section.id==='results'),true);
+  assert.equal(ids.includes('results'),true);
   const table=template.sections.find(section=>section.id==='results');
   assert.equal(table.columns.some(column=>column.id==='ca3'),false);
   assert.equal(template.features.showQR,false);
