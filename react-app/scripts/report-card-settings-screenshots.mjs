@@ -37,8 +37,9 @@ try{
   await page.locator('summary').filter({hasText:'School report details'}).click();
   await page.getByText('Report heading and term dates',{exact:false}).waitFor();
   await page.screenshot({path:output+'/report-settings-header-360.png'});
-  const jssSection=page.locator('details').filter({has:page.locator('summary').getByText('JSS',{exact:true})}).first();
-  await jssSection.locator('summary').click();
+  const jssSummary=page.locator('summary').filter({hasText:/^JSS$/});
+  await jssSummary.click();
+  const jssSection=jssSummary.locator('..');
   await jssSection.getByText('Next term school fees',{exact:false}).waitFor({state:'visible'});
   await page.screenshot({path:output+'/report-settings-jss-360.png'});
 }finally{
