@@ -41,20 +41,20 @@ function developmentFor(key,missing=false){
   const ratings=ids=>Object.fromEntries(ids.map((id,index)=>[id,missing?null:([5,4,5,4,3,5,4,5][index%8])]));
   return {settings:{affectiveTraits,psychomotorTraits,ratingScale},ratings:{affective:ratings(map.affective),psychomotor:ratings(map.psychomotor)}};
 }
-const summaryFor=rows=>{
+const summaryFor=(rows,caCount)=>{
   const total=rows.reduce((sum,item)=>sum+Number(item.total||0),0);
-  const maximumTotal=rows.length*100;
+  const maximumTotal=rows.length*(Number(caCount)*20+50);
   const average=rows.length?Math.round(total/rows.length*100)/100:null;
   return {subjectsOffered:rows.length,subjectsWithResults:rows.length,overallTotal:total,maximumTotal,average,grade:average>=80?'A':average>=70?'B':average>=60?'C':'D',passed:rows.filter(item=>item.total>=40).length,failed:rows.filter(item=>item.total<40).length};
 };
 const twoCaSubjects=subjects.map(({ca3,...item})=>({...item,total:item.ca1+item.ca2+item.exam}));
 const cases=[
-  {designId:'classic-green-sample',file:'fake-school-classic-green-photo-2cas.pdf',data:{...base,summary:summaryFor(twoCaSubjects),student:{...base.student,photoUrl},subjects:twoCaSubjects,development:developmentFor('comingKings')},ca3:false,photo:true},
+  {designId:'classic-green-sample',file:'fake-school-classic-green-photo-2cas.pdf',data:{...base,summary:summaryFor(twoCaSubjects,2),student:{...base.student,photoUrl},subjects:twoCaSubjects,development:developmentFor('comingKings')},ca3:false,photo:true},
   {designId:'classic-green-sample',file:'fake-school-classic-green-no-photo-2cas.pdf',data:{...base,summary:summaryFor(twoCaSubjects),student:{...base.student,photoUrl:null},subjects:twoCaSubjects,development:developmentFor('comingKings')},ca3:false,photo:false},
-  {designId:'classic-blue-sample',file:'fake-school-classic-blue-photo-3cas.pdf',data:{...base,summary:summaryFor(subjects),student:{...base.student,photoUrl},subjects,development:developmentFor('citadelDemo')},ca3:true,photo:true},
+  {designId:'classic-blue-sample',file:'fake-school-classic-blue-photo-3cas.pdf',data:{...base,summary:summaryFor(subjects,3),student:{...base.student,photoUrl},subjects,development:developmentFor('citadelDemo')},ca3:true,photo:true},
   {designId:'classic-blue-sample',file:'fake-school-classic-blue-no-photo-3cas.pdf',data:{...base,summary:summaryFor(subjects),student:{...base.student,photoUrl:null},subjects,development:developmentFor('citadelDemo')},ca3:true,photo:false},
-  {designId:'classic-green-sample',file:'fake-school-classic-green-edge-cases.pdf',data:{...base,summary:summaryFor(Array.from({length:18},(_,i)=>({...subjects[i%subjects.length],id:'edge-'+i}))),student:{...base.student,name:'A Very Long Student Name That Tests Report Card Width And Wrapping',photoUrl:null},subjects:Array.from({length:18},(_,i)=>({...subjects[i%subjects.length],id:'edge-'+i,subject:['Advanced Mathematics and Quantitative Reasoning','English Language and Literature','Basic Science and Technology','Civic and Social Responsibility'][i%4]+' '+(i+1)})),development:developmentFor('comingKings',true)},ca3:false,photo:false},
-  {designId:'classic-blue-sample',file:'fake-school-classic-blue-edge-cases.pdf',data:{...base,summary:summaryFor(Array.from({length:18},(_,i)=>({...subjects[i%subjects.length],id:'edge-'+i}))),student:{...base.student,name:'A Very Long Student Name That Tests Report Card Width And Wrapping',photoUrl:null},subjects:Array.from({length:18},(_,i)=>({...subjects[i%subjects.length],id:'edge-'+i,subject:['Advanced Mathematics and Quantitative Reasoning','English Language and Literature','Basic Science and Technology','Civic and Social Responsibility'][i%4]+' '+(i+1)})),development:developmentFor('citadelDemo',true)},ca3:true,photo:false},
+  {designId:'classic-green-sample',file:'fake-school-classic-green-edge-cases.pdf',data:{...base,summary:summaryFor(Array.from({length:18},(_,i)=>({...subjects[i%subjects.length],id:'edge-'+i})),2),student:{...base.student,name:'A Very Long Student Name That Tests Report Card Width And Wrapping',photoUrl:null},subjects:Array.from({length:18},(_,i)=>({...subjects[i%subjects.length],id:'edge-'+i,subject:['Advanced Mathematics and Quantitative Reasoning','English Language and Literature','Basic Science and Technology','Civic and Social Responsibility'][i%4]+' '+(i+1)})),development:developmentFor('comingKings',true)},ca3:false,photo:false},
+  {designId:'classic-blue-sample',file:'fake-school-classic-blue-edge-cases.pdf',data:{...base,summary:summaryFor(Array.from({length:18},(_,i)=>({...subjects[i%subjects.length],id:'edge-'+i})),3),student:{...base.student,name:'A Very Long Student Name That Tests Report Card Width And Wrapping',photoUrl:null},subjects:Array.from({length:18},(_,i)=>({...subjects[i%subjects.length],id:'edge-'+i,subject:['Advanced Mathematics and Quantitative Reasoning','English Language and Literature','Basic Science and Technology','Civic and Social Responsibility'][i%4]+' '+(i+1)})),development:developmentFor('citadelDemo',true)},ca3:true,photo:false},
 ];
 for(const item of cases){
   const settings=defaultReportCardSettings(['Nursery','Primary','JSS','SSS']);
