@@ -16,6 +16,7 @@ const qrCache = new Map();
 
 async function photoDataUrl(source) {
   if(!source)return null;
+  if(typeof source==='string'&&source.startsWith('data:image/'))return source;
   const cacheKey='photo:'+source;
   if(imageCache.has(cacheKey))return imageCache.get(cacheKey);
   try {
@@ -134,7 +135,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     muted:tokens.muted || '#5A6F66', stripe:tokens.zebra || '#F4FAF8',
     pageBg:tokens.pageBg || '#FFFFFF',
   };
-  const layout=resolveLayout(template,data,{availableWidth:539,availableHeight:786,design});
+  const layout=resolveLayout(template,data,{availableWidth:533,availableHeight:786,design});
   const flatSections=(template.sections||[]).flatMap(section=>section.type==='row'?(section.children||[]):[section]);
   const resolvedFlatSections=(layout.sections||[]).flatMap(section=>section.type==='row'?(section.children||[]):[section]);
   const sectionEnabled=id=>resolvedFlatSections.some(section=>section.id===id);
@@ -221,7 +222,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     infoRow:{height:36,flexDirection:'row',alignItems:'stretch'},
     infoCell:{width:'25%',height:36,paddingHorizontal:5,paddingVertical:3,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,justifyContent:'center'},
     infoLine:{fontSize:8.5,lineHeight:10.5,color:theme.ink},
-    table:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
+    table:{width:'100%',borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
     tableHead:{flexDirection:'row',backgroundColor:design.id==='modern-banner'?'#123F36':theme.accent,borderBottomWidth:0.5,borderColor:theme.border},
     th:{height:20,justifyContent:'center',alignItems:'center',paddingHorizontal:2,borderRightWidth:0.5,borderColor:theme.border},
     thText:{fontSize:9,fontWeight:'bold',color:'#ffffff',textAlign:'center'},
@@ -302,15 +303,16 @@ function ReportCard({template,data,logo,assets={},components}) {
   const gradeRows=(gradeKey.length ? gradeKey : []).map(item=>[item.range,(item.grade || '')+' — '+(item.label || item.remark || '')]).filter(row=>row[0] || row[1]);
   const domainRowCount=Math.max(1,affectiveTraits.length,psychomotorTraits.length);
   const domain=(name,traits,values,width)=> <View style={[styles.domainTable,{width}]}>{titleBar(design.id==='nursery-ratings'?(name==='AFFECTIVE'?'HOW I AM GROWING':'HOW I CAN DO THINGS'):name+' DOMAIN')}<View>{Array.from({length:domainRowCount},(_,index)=>traits[index] || {id:'empty-'+name+'-'+index,label:''}).map((trait,index)=>{
+    const filler=!traits[index];
     const score=Number(values[trait.id]);
     const rating=ratingScale.find(item=>Number(item.score)===score)?.label || (values[trait.id]==null?'Not assessed':String(values[trait.id]));
     return <View key={trait.id || trait.label || index} style={[styles.keyRow,{height:14,minHeight:14}]}>
-      <View style={[styles.keyCell,{width:design.blockVariants.ratings==='dots'?'48%':'62%'}]}><Text style={styles.kvLabel}>{trait.label || trait.name || trait.id}</Text></View>
+      <View style={[styles.keyCell,{width:design.blockVariants.ratings==='dots'?'48%':'62%'}]}><Text style={styles.kvLabel}>{filler?'':(trait.label || trait.name || trait.id)}</Text></View>
       {design.blockVariants.ratings==='dots'
         ? <View style={{width:'52%',flexDirection:'row',alignItems:'center',justifyContent:'space-around',paddingHorizontal:3}}>{[1,2,3,4,5].map(dot=><View key={dot} style={{width:7,height:7,borderRadius:4,borderWidth:0.7,borderColor:theme.accent,backgroundColor:score>=dot?theme.accent:'#FFFFFF'}}/>)}</View>
-        : <View style={[styles.keyCell,{width:'38%',borderRightWidth:0,alignItems:'center'}]}><Text style={styles.kvValue}>{design.blockVariants.ratings==='numeric'?textValue(values[trait.id]):rating}</Text></View>}
+        : <View style={[styles.keyCell,{width:'38%',borderRightWidth:0,alignItems:'center'}]}><Text style={styles.kvValue}>{filler?'':(design.blockVariants.ratings==='numeric'?textValue(values[trait.id]):rating)}</Text></View>}
     </View>;
-  })}</View>{design.blockVariants.ratings==='dots'&&scaleNote?<Text style={{fontSize:6.5,color:theme.muted,marginTop:2}}>Scale: {scaleNote}</Text>:null}</View>;
+  })}</View>{scaleNote?<Text style={{fontSize:6.5,color:theme.muted,marginTop:2}}>Rating key: {scaleNote}</Text>:null}</View>;
   const hasSchoolSummaryData=sectionEnabled('school-summary')&&schoolRows.length>0;
   const domainWidth=layout.domains===2?(hasSchoolSummaryData?'31%':'49%'):(hasSchoolSummaryData?'49%':'100%');
   const schoolWidth=hasSchoolSummaryData?layout.schoolSummaryWidth+'%':'0%';
@@ -377,22 +379,29 @@ function ReportCard({template,data,logo,assets={},components}) {
       {modernStatItems.map(([label,value])=><View key={label} style={{flexGrow:1,alignItems:'center'}}><Text style={{fontSize:7,color:theme.muted}}>{label}</Text><Text style={{fontSize:10,fontWeight:'bold',color:theme.accent}}>{textValue(value)}</Text></View>)}
     </View> : null}</>},
     {rank:sectionRank(['student-info'],1),key:'student-info',node:<>{sectionEnabled('student-info') ? <View style={styles.section}>
-      <View style={styles.grid}>{infoRowGroups.map((rows,rowIndex)=><View key={'info-row-'+rowIndex} style={styles.infoRow}>{rows.map((row,cellIndex)=>{const width=longStudentName?(rowIndex===0?(cellIndex===0?'50%':'25%'):(rows.length===3?'33.333%':'50%')):'25%';return <View key={row[0]} style={[styles.infoCell,{width}]}><Text style={[styles.smallLabel,{color:theme.ink}]}>{row[0]}: {textValue(row[1])}</Text></View>;})}</View>)}</View></View> : null}</>},
+      <View style={styles.grid}>{infoRowGroups.map((rows,rowIndex)=><View key={'info-row-'+rowIndex} style={styles.infoRow}>{rows.map((row,cellIndex)=>{const width=longStudentName?(rowIndex===0?(cellIndex===0?'50%':'25%'):(rows.length===3?'33.333%':'50%')):rows.some(item=>item[0]==='Admission No.')?(row[0]==='Admission No.'?'32%':'22.666%'):'25%';return <View key={row[0]} style={[styles.infoCell,{width}]}><Text style={[styles.smallLabel,{color:theme.ink}]}>{String(row[0]).replace(/[–—-]$/,'')}: {row[1]==null||row[1]===''?DASH:String(row[1]).replace(/^\s*[-–—]\s*(?=\S)/,'')}</Text></View>;})}</View>)}</View></View> : null}</>},
     {rank:sectionRank(['results'],2),key:'results',node:<><View style={styles.section}>
       {titleBar(design.id==='nursery-ratings'?'LEARNING AREAS':'SUBJECT RESULTS')}
       <View style={styles.table}>
         <View fixed style={styles.tableHead}>
           {tableColumns.map(column=><View key={column.id} style={[styles.th,{width:column.width}]}><Text style={styles.thText}>{({no:'No.',subject:design.id==='nursery-ratings'?'Learning area':'Subject',ca1:'CA1',ca2:'CA2',ca3:'CA3',exam:'Exam',total:'Total',grade:'Grade',remark:'Remark',classAverage:'Class Avg.',subjectPosition:'Position',teacherInitials:'Teacher',highest:'Highest',lowest:'Lowest'})[column.id]}</Text></View>)}
         </View>
-        {subjects.map((subject,index)=><View key={subject.id || subject.subject || index} wrap={false} style={[styles.tr,{height:layout.rowHeight,backgroundColor:index%2===0?theme.stripe:'#ffffff'}]}>
-          {tableColumns.map(column=>{
-            const value=column.id==='no'?index+1:column.id==='subject'?(subject.subject || subject.subjectName || subject.learningArea || subject.name):subject[column.id];
-            const isLeft=column.id==='subject';
-            const cellStyle=[styles.td,{width:column.width,height:layout.rowHeight},...(isLeft?[styles.leftCell]:[])];
-            const textStyle=[styles.tdText,...(isLeft?[styles.leftText]:[]),...(column.id==='remark'?[{fontWeight:'bold'}]:[])];
-            return <View key={column.id} style={cellStyle}><Text wrap={column.id!=='grade'&&column.id!=='remark'} style={textStyle}>{textValue(value)}</Text></View>;
-          })}
-        </View>)}
+        {subjects.map((subject,index)=>{
+          const subjectName=subject.subject || subject.subjectName || subject.learningArea || subject.name || '';
+          const rowHeight=Math.max(layout.rowHeight,subjectName.length>28?28:layout.rowHeight);
+          const remarkColor=subject.gradeColor || subject.color || gradeKey.find(item=>item.grade===subject.grade)?.color || theme.accent;
+          return <View key={subject.id || subject.subject || index} wrap={false} style={[styles.tr,{height:rowHeight,backgroundColor:index%2===0?theme.stripe:'#ffffff'}]}>
+            {tableColumns.map(column=>{
+              const value=column.id==='no'?index+1:column.id==='subject'?subjectName:subject[column.id];
+              const isLeft=column.id==='subject';
+              const cellStyle=[styles.td,{width:column.width,height:rowHeight},...(isLeft?[styles.leftCell]:[])];
+              const textStyle=[styles.tdText,...(isLeft?[styles.leftText,{lineHeight:fontSize+1}]:[])];
+              return <View key={column.id} style={cellStyle}>{column.id==='remark'&&value!=null&&value!==''
+                ? <View style={{backgroundColor:remarkColor,borderRadius:5,paddingHorizontal:5,paddingVertical:2}}><Text style={{fontSize:fontSize-1,fontWeight:'bold',color:'#FFFFFF',textAlign:'center'}}>{String(value)}</Text></View>
+                : <Text wrap={column.id==='subject'} style={textStyle}>{textValue(value)}</Text>}</View>;
+            })}
+          </View>;
+        })}
       </View>
       {summary.subjectsWithResults < summary.subjectsOffered ? <Text style={{fontSize:7.5,color:theme.muted,marginTop:2}}>Some results are incomplete. Overall results are pending.</Text> : null}
     </View></>},
