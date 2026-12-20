@@ -1,0 +1,15 @@
+export default {
+  id:'citadel-sample',
+  name:'Citadel Demo Academy — Sample',
+  description:'Sample report sheet based on Citadel Demo Academy reference.',
+  sample:true,
+  levels:['nursery','primary','jss','sss'],
+  supports:['photo','verificationQr','attendance','resultSummary','gradeKey','affective','psychomotor','comments','nextTermAndFees','position','promotion','classAverage','remarkColumn','ca3Column'],
+  thumbnail:null,
+  fontFamily:'Helvetica',
+  theme:{accent:'#174D72',accent2:'#C18A35',headerFill:'#174D72',zebra:'#F0F5F8',border:'#B7CAD5',ink:'#203441',muted:'#5D7180',pageBg:'#FFFFFF',radius:6,density:'normal'},
+  blockVariants:{header:'classic',info:'grid',summary:'tables',table:'zebra',ratings:'numeric',comments:'boxed',signatures:'line',footer:'rule'},
+  pageDecor:{border:'none',watermark:false,bottomBand:false},
+  photo:{size:60},
+  defaultSections:['header','student-info','results','attendance','summary','grade-key','affective-assessment','psychomotor-assessment','comments','footer'],
+};
