@@ -1,0 +1,15 @@
+export default {
+  id:'coming-kings-sample',
+  name:"The Coming King's Academy — Sample",
+  description:'Sample report sheet based on The Coming King’s Academy reference.',
+  sample:true,
+  levels:['nursery','primary','jss','sss'],
+  supports:['photo','verificationQr','attendance','resultSummary','gradeKey','affective','psychomotor','comments','nextTermAndFees','position','promotion','classAverage','remarkColumn','ca3Column'],
+  thumbnail:null,
+  fontFamily:'Times-Roman',
+  theme:{accent:'#245B3D',accent2:'#D5A52A',headerFill:'#245B3D',zebra:'#F3F7F2',border:'#B7C8B5',ink:'#1F2D24',muted:'#596B5C',pageBg:'#FFFFFF',radius:2,density:'compact'},
+  blockVariants:{header:'serif-centred',info:'dense-fields',summary:'compact-key',table:'cognitive',ratings:'numeric',comments:'ruled',signatures:'line',footer:'date-line'},
+  pageDecor:{border:'thin',watermark:false,bottomBand:false},
+  photo:{size:58},
+  defaultSections:['header','student-info','results','attendance','summary','grade-key','affective-assessment','psychomotor-assessment','comments','footer'],
+};
