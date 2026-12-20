@@ -1,6 +1,6 @@
 export default {
   id:'classic-green',
-  name:'Classic Green',
+  name:'Classic Green (Legacy)',
   description:'Approved traditional report card with a centred school header, green title bar and balanced summary tables.',
   levels:['nursery','primary','jss','sss'],
   supports:['photo','verificationQr','stamp','watermark','pageBorder','attendance','resultSummary','gradeKey','schoolSummary','affective','psychomotor','comments','nextTermAndFees','position','promotion','classSize','classAverage','subjectPosition','remarkColumn','ca3Column'],
