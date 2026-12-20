@@ -1,7 +1,7 @@
 export default {
-  id:'coming-kings-sample',
-  name:"The Coming King's Academy — Sample",
-  description:'Sample report sheet based on The Coming King’s Academy reference.',
+  id:'classic-green-sample',
+  name:"Classic Green",
+  description:'Agent-designed green report template.',
   sample:true,
   footerText:'This report is an official school record. Please keep it safe.',
   levels:['nursery','primary','jss','sss'],
