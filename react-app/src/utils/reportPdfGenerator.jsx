@@ -205,7 +205,9 @@ function ReportCard({template,data,logo,assets={},components}) {
     headerText:{flexGrow:1,flexBasis:0,alignItems:'center',justifyContent:'center',paddingHorizontal:2},
     rightSlot:{width:66,height:62,justifyContent:'center',alignItems:'flex-end'},
     photo:{width:design.photo?.size || 58,height:design.photo?.size || 58,objectFit:'cover',borderRadius:design.id==='modern-banner'?7:3},
-    photoPlaceholder:{width:design.photo?.size || 58,height:design.photo?.size || 58,borderWidth:1,borderStyle:'dashed',borderColor:theme.border,alignItems:'center',justifyContent:'center'},
+    photoPlaceholder:{width:design.photo?.size || 58,height:design.photo?.size || 58,borderWidth:1,borderStyle:'solid',borderColor:theme.border,backgroundColor:'#F1F5F9',alignItems:'center',justifyContent:'center'},
+    qrImage:{width:38,height:38,objectFit:'contain',marginTop:3},
+    qrCaption:{fontSize:5.5,color:theme.muted,textAlign:'center',maxWidth:68},
     schoolName:{fontSize:design.id==='nigerian-dense'?13:12,fontWeight:'bold',color:design.id==='modern-banner'?'#FFFFFF':theme.accent,textAlign:design.id==='nursery-ratings'?'left':'center'},
     motto:{fontSize:8.5,fontStyle:'italic',color:design.id==='modern-banner'?theme.accent2:theme.muted,textAlign:'center',marginTop:3},
     headerLine:{fontSize:8,color:design.id==='modern-banner'?'#FFFFFF':theme.muted,textAlign:'center',marginTop:2},
@@ -365,7 +367,7 @@ function ReportCard({template,data,logo,assets={},components}) {
         {school.address ? <Text style={styles.headerLine}>{school.address}</Text> : null}
         {(school.phone || school.email) ? <Text style={styles.headerLine}>{[school.phone ? 'Tel: '+school.phone : '',school.email ? 'Email: '+school.email : ''].filter(Boolean).join(' | ')}</Text> : null}
       </View>
-      <View style={styles.rightSlot}>{showPhoto ? <Image src={assets.photo} style={styles.photo}/> : showPhotoPlaceholder ? <View style={styles.photoPlaceholder}><Text style={{fontSize:7,color:theme.muted}}>Photo</Text></View> : null}</View>
+      <View style={styles.rightSlot}>{showPhoto ? <Image src={assets.photo} style={styles.photo}/> : showPhotoPlaceholder ? <View style={styles.photoPlaceholder}><View style={{width:13,height:13,borderRadius:7,backgroundColor:'#94A3B8',marginBottom:3}}/><View style={{width:29,height:14,borderTopLeftRadius:14,borderTopRightRadius:14,backgroundColor:'#94A3B8'}}/></View> : null}{template.features?.showQR && assets.qr ? <><Image src={assets.qr} style={styles.qrImage}/><Text style={styles.qrCaption}>Scan to verify authenticity</Text></> : null}</View>
     </View>
     <View style={styles.reportBar}>
       <Text style={styles.reportTitle}>{design.id==='nigerian-dense'?'PRIMARY / SECONDARY SCHOOL REPORT SHEET':'STUDENT ACADEMIC REPORT CARD'}</Text>
