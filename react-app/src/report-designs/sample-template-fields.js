@@ -1,5 +1,16 @@
 // Explicit data contracts for the two approved sample layouts.
 // These IDs will be used by the sample template definitions in Step 6.
+export const SAMPLE_TEMPLATE_TRAITS = {
+  comingKings: {
+    affective: ['punctuality','neatness','cooperation','responsibility'],
+    psychomotor: ['handwriting','communication','sports','creativity'],
+  },
+  citadelDemo: {
+    affective: ['punctuality','neatness','honesty','self_control','reliability','politeness'],
+    psychomotor: ['handwriting','crafts','drawing','sports'],
+  },
+};
+
 export const SAMPLE_TEMPLATE_FIELDS = {
   comingKings: [
     'school.name','school.motto','school.address','school.phone','school.email','school.website','school.logoUrl',
