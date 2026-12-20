@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { clearSession, savedUser, token as schoolToken, get, post, patch, setSession } from '../../../js/api.js';
 import { setLanguage } from '../../../js/i18n.js';
 import PasswordField from '../components/PasswordField.jsx';
+import ProfilePhotoManager from '../components/ProfilePhotoManager.jsx';
 import {
   clearPlatformSession, platformRequest, platformToken, platformUser, setPlatformSession,
 } from '../services/platformApi.js';
@@ -171,6 +172,7 @@ export default function AccountPage() {
         {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
         {loading ? <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Loading account…</div> : <>
+          {!isPlatform && <ProfilePhotoManager person={initialUser} role="self" title="Your profile picture" />}
           <form onSubmit={saveProfile} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div>
               <div><h3 className="font-bold">Profile information</h3><p className="mt-1 text-sm text-slate-500">Your email address is your sign-in identity and is read-only here.</p></div>
