@@ -2,10 +2,10 @@ import classicGreen from './classic-green.js';
 import modernBanner from './modern-banner.js';
 import nurseryRatings from './nursery-ratings.js';
 import nigerianDense from './nigerian-dense.js';
-import comingKingsSample from './coming-kings-sample.js';
-import citadelSample from './citadel-sample.js';
+import classicGreenSample from './coming-kings-sample.js';
+import classicBlueSample from './citadel-sample.js';
 
-export const REPORT_DESIGNS = [classicGreen,modernBanner,nurseryRatings,nigerianDense,comingKingsSample,citadelSample];
+export const REPORT_DESIGNS = [classicGreen,modernBanner,nurseryRatings,nigerianDense,classicGreenSample,classicBlueSample];
 export const DEFAULT_REPORT_DESIGN_ID = 'classic-green';
 export function getReportDesign(id) {
   return REPORT_DESIGNS.find(design => design.id === id) || REPORT_DESIGNS[0];
