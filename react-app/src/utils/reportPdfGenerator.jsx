@@ -1,6 +1,7 @@
 import React from 'react';
 import { resolveLayout, getSectionOrderRank } from './resolveReportLayout.js';
 import { getReportDesign } from '../report-designs/registry.js';
+import { SAMPLE_TEMPLATE_TRAITS } from '../report-designs/sample-template-fields.js';
 import { chunkArray, mergePdfParts } from './reportPdfChunks.js';
 
 const DASH = '—';
@@ -165,8 +166,11 @@ function ReportCard({template,data,logo,assets={},components}) {
   const development=data.development || data.developmentAssessment || {};
   const ratings=development.ratings || data.ratings || {};
   const devSettings=development.settings || data.developmentSettings || {};
-  const affectiveTraits=devSettings.affectiveTraits || development.affectiveTraits || data.affectiveTraits || [];
-  const psychomotorTraits=devSettings.psychomotorTraits || development.psychomotorTraits || data.psychomotorTraits || [];
+  const sampleTraits=SAMPLE_TEMPLATE_TRAITS[design.id==='coming-kings-sample'?'comingKings':design.id==='citadel-sample'?'citadelDemo':''] || null;
+  const allAffective=devSettings.affectiveTraits || development.affectiveTraits || data.affectiveTraits || [];
+  const allPsychomotor=devSettings.psychomotorTraits || development.psychomotorTraits || data.psychomotorTraits || [];
+  const affectiveTraits=sampleTraits ? sampleTraits.affective.map(id=>allAffective.find(item=>item.id===id)||({id,label:({punctuality:'Punctuality',neatness:'Neatness',honesty:'Honesty',cooperation:'Cooperation',self_control:'Self-control',reliability:'Reliability',politeness:'Politeness',responsibility:'Responsibility'})[id]})) : allAffective;
+  const psychomotorTraits=sampleTraits ? sampleTraits.psychomotor.map(id=>allPsychomotor.find(item=>item.id===id)||({id,label:({handwriting:'Handwriting',drawing:'Drawing and painting',crafts:'Crafts',sports:design.id==='coming-kings-sample'?'Sports':'Games/Sports',communication:'Communication',creativity:'Creativity'})[id]})) : allPsychomotor;
   const affectiveValues=ratings.affective || data.affective || {};
   const psychomotorValues=ratings.psychomotor || data.psychomotor || {};
   const ratingScale=devSettings.ratingScale || development.ratingScale || data.ratingScale || [];
@@ -294,10 +298,11 @@ function ReportCard({template,data,logo,assets={},components}) {
     ['Status',attendance.opened==null?null:(attendance.status || (Number(attendance.percent)>=75?'Satisfactory':'Needs review'))],
   ].filter(([,value])=>value!==null&&value!==undefined&&value!=='');
   const gradeRows=(gradeKey.length ? gradeKey : []).map(item=>[item.range,(item.grade || '')+' — '+(item.label || item.remark || '')]).filter(row=>row[0] || row[1]);
-  const domain=(name,traits,values,width)=> <View style={[styles.domainTable,{width}]}>{titleBar(design.id==='nursery-ratings'?(name==='AFFECTIVE'?'HOW I AM GROWING':'HOW I CAN DO THINGS'):name+' DOMAIN')}<View>{traits.map((trait,index)=>{
+  const domainRowCount=Math.max(1,affectiveTraits.length,psychomotorTraits.length);
+  const domain=(name,traits,values,width)=> <View style={[styles.domainTable,{width}]}>{titleBar(design.id==='nursery-ratings'?(name==='AFFECTIVE'?'HOW I AM GROWING':'HOW I CAN DO THINGS'):name+' DOMAIN')}<View>{Array.from({length:domainRowCount},(_,index)=>traits[index] || {id:'empty-'+name+'-'+index,label:''}).map((trait,index)=>{
     const score=Number(values[trait.id]);
     const rating=ratingScale.find(item=>Number(item.score)===score)?.label || (values[trait.id]==null?'Not assessed':String(values[trait.id]));
-    return <View key={trait.id || trait.label || index} style={[styles.keyRow,{minHeight:design.blockVariants.ratings==='dots'?20:14}]}>
+    return <View key={trait.id || trait.label || index} style={[styles.keyRow,{height:14,minHeight:14}]}>
       <View style={[styles.keyCell,{width:design.blockVariants.ratings==='dots'?'48%':'62%'}]}><Text style={styles.kvLabel}>{trait.label || trait.name || trait.id}</Text></View>
       {design.blockVariants.ratings==='dots'
         ? <View style={{width:'52%',flexDirection:'row',alignItems:'center',justifyContent:'space-around',paddingHorizontal:3}}>{[1,2,3,4,5].map(dot=><View key={dot} style={{width:7,height:7,borderRadius:4,borderWidth:0.7,borderColor:theme.accent,backgroundColor:score>=dot?theme.accent:'#FFFFFF'}}/>)}</View>
