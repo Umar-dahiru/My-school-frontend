@@ -4,6 +4,7 @@ export const SAMPLE_TEMPLATE_TRAITS = {
   comingKings: {
     affective: ['punctuality','neatness','cooperation','responsibility'],
     psychomotor: ['handwriting','communication','sports','creativity'],
+    labels: { sports: 'Sports' },
   },
   citadelDemo: {
     affective: ['punctuality','neatness','honesty','self_control','reliability','politeness'],
