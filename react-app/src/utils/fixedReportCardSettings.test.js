@@ -11,7 +11,7 @@ test('school section aliases resolve to canonical education levels',()=>{
 
 test('defaults select nursery and Coming Kings sample designs by education level',()=>{
   const settings=defaultReportCardSettings(['Early Years','Primary','JSS','SSS']);
-  assert.deepEqual(settings.designByLevel,{nursery:'nursery-ratings',primary:'coming-kings-sample',jss:'coming-kings-sample',sss:'coming-kings-sample'});
+  assert.deepEqual(settings.designByLevel,{nursery:'nursery-ratings',primary:'classic-green-sample',jss:'classic-green-sample',sss:'classic-green-sample'});
 });
 
 test('nursery template omits unsupported sections and subject columns',()=>{
@@ -28,8 +28,20 @@ test('nursery template omits unsupported sections and subject columns',()=>{
 
 test('fixed settings preserve footer text, accent and font-size choice',()=>{
   const settings={...defaultReportCardSettings(['Primary']),footerText:'Keep learning',look:{accent:'#1d4ed8',textSize:'large'}};
+  settings.designByLevel.primary='modern-banner';
   const template=buildReportTemplate(settings,'Primary');
   assert.equal(template.footerText,'Keep learning');
   assert.equal(template.theme.accent,'#1d4ed8');
   assert.equal(template.page.baseFont,11);
+});
+
+
+test('sample template palettes remain distinct and fixed',()=>{
+  const settings=defaultReportCardSettings(['Primary']);
+  settings.designByLevel.primary='classic-blue-sample';
+  settings.look.accent='#2f7a5f';
+  const template=buildReportTemplate(settings,'Primary');
+  assert.equal(template.name,'Classic Blue');
+  assert.equal(template.theme.accent,'#174EA6');
+  assert.equal(template.page.fontFamily,'Helvetica');
 });
