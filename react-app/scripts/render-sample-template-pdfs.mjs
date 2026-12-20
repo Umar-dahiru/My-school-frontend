@@ -56,9 +56,9 @@ for(const item of cases){
   const blob=await generatePdfBlob(template,[item.data]);
   await writeFile(pdfPath,new Uint8Array(await blob.arrayBuffer()));
   const info=execFileSync('pdfinfo',[pdfPath],{encoding:'utf8'});
-  const pages=Number(info.match(/^Pages:\\s+(\\d+)/m)?.[1]||0);
+  const pages=Number(info.match(/^Pages:\s+(\d+)/m)?.[1]||0);
   const sizeBytes=(await stat(pdfPath)).size;
-  const prefix=pdfPath.replace(/\\.pdf$/,'');
+  const prefix=pdfPath.replace(/\.pdf$/,'');
   execFileSync('pdftoppm',['-f','1','-l',String(Math.min(pages,2)),'-png','-r','120',pdfPath,prefix]);
   if(!pages||!sizeBytes)throw new Error('Empty sample PDF: '+item.file);
   console.log(item.file+': '+pages+' page(s), '+sizeBytes+' bytes');
