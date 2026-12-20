@@ -343,9 +343,11 @@ function ReportCard({template,data,logo,assets={},components}) {
     {hasCommentText ? (secondary || design.id==='modern-banner' || design.id==='nursery-ratings' || design.id==='nigerian-dense') && secondaryComments.length>1
       ? <View style={styles.commentRow}>{secondaryComments.slice(0,2).map(item=><View key={item[0]} style={{flexGrow:1,flexBasis:0}}>{titleBar(item[0])}<View style={styles.commentBox}><Text style={styles.commentText}>{item[1]}</Text></View></View>)}</View>
       : <>{titleBar(mainTitle)}<View style={styles.commentBox}><Text style={styles.commentText}>{textValue(mainComment)}</Text></View></> : null}
-    <View style={styles.signatureRow}>
-      <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Name</Text><Text style={styles.signatureValue}>{teacherName || principalName || DASH}</Text></View>
-      <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Signature</Text>{assets.teacherSignature || assets.principalSignature ? <Image src={assets.teacherSignature || assets.principalSignature} style={{width:90,height:15,objectFit:'contain'}}/> : <View style={{height:10,borderBottomWidth:0.7,borderColor:theme.ink,width:95}}/>}</View>
+    <View style={[styles.signatureRow,{height:32}]}>
+      <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Class teacher</Text><Text style={styles.signatureValue}>{teacherName || DASH}</Text></View>
+      <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Signature</Text>{assets.teacherSignature ? <Image src={assets.teacherSignature} style={{width:70,height:15,objectFit:'contain'}}/> : <View style={{height:10,borderBottomWidth:0.7,borderColor:theme.ink,width:70}}/>}</View>
+      <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Principal</Text><Text style={styles.signatureValue}>{principalName || DASH}</Text></View>
+      <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Signature</Text>{assets.principalSignature ? <Image src={assets.principalSignature} style={{width:70,height:15,objectFit:'contain'}}/> : <View style={{height:10,borderBottomWidth:0.7,borderColor:theme.ink,width:70}}/>}</View>
       <View style={[styles.signatureCell,{borderRightWidth:0}]}><Text style={styles.signatureLabel}>Date</Text><Text style={styles.signatureValue}>{textValue(data.dateIssued)}</Text></View>
     </View>
     {template.features?.showStamp ? <View style={[styles.signatureCell,{width:60,borderRightWidth:0,alignItems:'center'}]}>{assets.stamp?<Image src={assets.stamp} style={{width:44,height:44,objectFit:'contain'}}/>:<View style={{width:42,height:42,borderWidth:1,borderStyle:'dashed',borderColor:theme.muted,borderRadius:21,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:6,color:theme.muted}}>STAMP</Text></View>}</View>:null}
