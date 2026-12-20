@@ -57,6 +57,8 @@ jobs:
           sudo apt-get install -y poppler-utils
       - name: Render report PDF fixtures and page screenshots
         run: npm run report:pdf-fixtures
+      - name: Render fake-school sample template PDFs
+        run: node scripts/render-sample-template-pdfs.mjs
       - name: Upload rendered report PDF fixtures
         uses: actions/upload-artifact@v4
         with:
