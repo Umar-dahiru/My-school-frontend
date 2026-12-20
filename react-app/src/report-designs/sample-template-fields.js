@@ -1,0 +1,34 @@
+// Explicit data contracts for the two approved sample layouts.
+// These IDs will be used by the sample template definitions in Step 6.
+export const SAMPLE_TEMPLATE_FIELDS = {
+  comingKings: [
+    'school.name','school.motto','school.address','school.phone','school.email','school.website','school.logoUrl',
+    'academic.session','academic.term','academic.reportTitle',
+    'student.name','student.admissionNo','student.className','student.gender','student.photoUrl',
+    'attendance.daysPresent','attendance.daysAbsent','attendance.totalSchoolDays',
+    'subjects.subject','subjects.ca1','subjects.ca2','subjects.ca3','subjects.exam','subjects.total','subjects.grade','subjects.remark','subjects.gradeColor',
+    'summary.totalScoreObtained','summary.totalPossibleScore','summary.studentAverage','summary.classAverage','summary.positionInClass',
+    'developmentSettings.affectiveTraits','developmentSettings.psychomotorTraits','development.ratings','developmentSettings.ratingScale',
+    'comments.classTeacher','comments.principal',
+    'promotion.status','promotion.promotedToClass',
+    'signatures.classTeacherName','signatures.classTeacherImage','signatures.principalName','signatures.principalImage',
+    'nextTerm.begins','nextTerm.fees',
+  ],
+  citadelDemo: [
+    'school.name','school.motto','school.address','school.phone','school.email','school.website','school.logoUrl',
+    'academic.session','academic.term','academic.reportTitle',
+    'student.name','student.admissionNo','student.className','student.gender','student.photoUrl',
+    'attendance.daysPresent','attendance.daysAbsent','attendance.totalSchoolDays',
+    'subjects.subject','subjects.ca1','subjects.ca2','subjects.ca3','subjects.exam','subjects.total','subjects.grade','subjects.remark','subjects.gradeColor',
+    'summary.totalScoreObtained','summary.totalPossibleScore','summary.studentAverage','summary.classAverage','summary.positionInClass',
+    'developmentSettings.affectiveTraits','developmentSettings.psychomotorTraits','development.ratings','developmentSettings.ratingScale',
+    'grading.gradeKey',
+    'comments.classTeacher','comments.principal',
+    'promotion.status','promotion.promotedToClass',
+    'nextTerm.begins','nextTerm.fees',
+  ],
+};
+
+export function hasTemplateField(templateFields, field) {
+  return Array.isArray(templateFields) && templateFields.includes(field);
+}
