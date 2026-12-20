@@ -90,6 +90,7 @@ export function buildReportTemplate(settings, level) {
       showPhoto:show.photo!==false&&(design.supports||[]).includes('photo'),
       showQR:show.verificationQr===true&&(design.supports||[]).includes('verificationQr'),
       showPhotoPlaceholder:show.photo!==false&&(design.supports||[]).includes('photo'),
+      showPhotoPlaceholder:show.photo!==false&&(design.supports||[]).includes('photo'),
       showStamp:show.stamp===true&&(design.supports||[]).includes('stamp'),
       showWatermark:show.watermark===true&&(design.supports||[]).includes('watermark'),
       showPageBorder:show.pageBorder===true&&(design.supports||[]).includes('pageBorder'),
