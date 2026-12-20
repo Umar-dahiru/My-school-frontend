@@ -3,6 +3,7 @@ export default {
   name:"The Coming King's Academy — Sample",
   description:'Sample report sheet based on The Coming King’s Academy reference.',
   sample:true,
+  footerText:'This report is an official school record. Please keep it safe.',
   levels:['nursery','primary','jss','sss'],
   supports:['photo','verificationQr','attendance','resultSummary','gradeKey','affective','psychomotor','comments','nextTermAndFees','position','promotion','classAverage','remarkColumn','ca3Column'],
   thumbnail:null,
