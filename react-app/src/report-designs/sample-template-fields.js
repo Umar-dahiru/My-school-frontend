@@ -10,7 +10,7 @@ export const SAMPLE_TEMPLATE_FIELDS = {
     'summary.totalScoreObtained','summary.totalPossibleScore','summary.studentAverage','summary.classAverage','summary.positionInClass',
     'developmentSettings.affectiveTraits','developmentSettings.psychomotorTraits','development.ratings','developmentSettings.ratingScale',
     'comments.classTeacher','comments.principal',
-    'promotion.status','promotion.promotedToClass',
+    'promotionDetails.status','promotionDetails.promotedToClass',
     'signatures.classTeacherName','signatures.classTeacherImage','signatures.principalName','signatures.principalImage',
     'nextTerm.begins','nextTerm.fees',
   ],
@@ -24,7 +24,7 @@ export const SAMPLE_TEMPLATE_FIELDS = {
     'developmentSettings.affectiveTraits','developmentSettings.psychomotorTraits','development.ratings','developmentSettings.ratingScale',
     'grading.gradeKey',
     'comments.classTeacher','comments.principal',
-    'promotion.status','promotion.promotedToClass',
+    'promotionDetails.status','promotionDetails.promotedToClass',
     'nextTerm.begins','nextTerm.fees',
   ],
 };
