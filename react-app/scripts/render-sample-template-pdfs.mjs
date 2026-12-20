@@ -2,7 +2,7 @@ import { mkdir, writeFile, stat } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { createServer } from 'vite';
-import { createReportDesignFixtures } from './src/report-designs/fixtures.js';
+import { createReportDesignFixtures } from '../src/report-designs/fixtures.js';
 
 const vite=await createServer({server:{middlewareMode:true},appType:'custom'});
 const {generatePdfBlob}=await vite.ssrLoadModule('/src/utils/reportPdfGenerator.jsx');
