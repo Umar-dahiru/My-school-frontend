@@ -38,7 +38,7 @@ try{
   await page.getByText('Report heading and term dates',{exact:false}).waitFor();
   await page.screenshot({path:output+'/report-settings-header-360.png'});
   await page.locator('summary').filter({hasText:'JSS'}).click();
-  await page.getByText('Next term school fees',{exact:false}).waitFor();
+  await page.getByText('Next term school fees',{exact:false}).first().waitFor();
   await page.screenshot({path:output+'/report-settings-jss-360.png'});
 }finally{
   await browser.close();
