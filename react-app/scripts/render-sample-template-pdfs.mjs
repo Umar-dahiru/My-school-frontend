@@ -89,7 +89,7 @@ for(const item of cases){
   execFileSync('pdftoppm',['-f','1','-l',String(Math.min(pages,2)),'-png','-r','120',pdfPath,prefix]);
   if(!pages||!sizeBytes)throw new Error('Empty sample PDF: '+item.file);
   if(item.file.includes('-edge-cases.pdf')&&pages<2)throw new Error('18-subject edge case must continue onto a second page: '+item.file);
-  const pdfText=execFileSync('pdftotext',[pdfPath,'-'],{encoding:'utf8'}).replace(/\\s+/g,' ').toLowerCase();
+  const pdfText=execFileSync('pdftotext',[pdfPath,'-'],{encoding:'utf8'}).replace(/\s+/g,' ').toLowerCase();
   if(settings.show.verificationQr&&!pdfText.includes('scan to verify authenticity'))throw new Error('Enabled QR caption missing: '+item.file);
   if(item.file.includes('missing-comments-signatures')&&(!pdfText.includes('principal comment')||!pdfText.includes('class teacher comment')))throw new Error('Empty comment panels are missing: '+item.file);
   console.log(item.file+': '+pages+' page(s), '+sizeBytes+' bytes');
