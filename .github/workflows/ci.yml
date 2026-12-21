@@ -6,7 +6,7 @@ name: Frontend CI
 # Debug subject cell data in the report PDF fixture run.
 # Cancel superseded dev runs so the latest validation can start promptly.
 # Verify explicit-width subject cells in the PDF fixtures.
-# Include valid fake-school portrait, logo, signatures and cumulative-average card.
+# Include fake-school portraits, signatures, missing-comment cases and verify cumulative averages stay hidden.
 # Validate compact original layouts and the Citadel right-side assessment column.
 # Preserve full comment text in report-card PDFs.
 # Assert missing ratings use dashes.
