@@ -436,12 +436,11 @@ function ReportCard({template,data,logo,assets={},components}) {
       {design.sample ? <View style={{width:'100%',marginTop:2,backgroundColor:'#FFFFFF',borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border}}>
         {infoRowGroups.map((rows,rowIndex)=><View key={'sample-info-row-'+rowIndex} style={{width:'100%',height:22,flexDirection:'row'}}>
           {rows.map(([label,value])=><View key={label} style={{width:'25%',height:22,paddingHorizontal:3,paddingVertical:1,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,justifyContent:'center'}}>
-            <Text style={{fontSize:6.5,color:theme.muted,lineHeight:8}}>{label}{'\\n'}<Text style={{fontSize:8.5,color:theme.ink,lineHeight:10}}>{value==null||value===''?DASH:String(value).replace(/^\\s*[-–—]\\s*(?=\\S)/,'')}</Text></Text>
+            <Text style={{fontSize:7.5,color:theme.ink,lineHeight:9,width:'100%'}}>{String(label)+'\\n'+(value==null||value===''?DASH:String(value).replace(/^\\s*[-–—]\\s*(?=\\S)/,''))}</Text>
           </View>)}
           {rows.length<4?<View style={{width:'25%',height:22,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border}}/>:null}
         </View>)}
       </View> : null}
-      {design.id==='classic-green-sample'?<Text style={{fontSize:8,color:'#111111'}}>STUDENT TEST {student.name} {student.admissionNo} {student.gender} {student.className || student.class}</Text>:null}
     </View>
     </> : null}</>},
     {rank:sectionRank(['student-info'],1)+0.1,key:'modern-stats',node:<>{['modern-banner','coming-kings-original-sample'].includes(design.id) && sectionEnabled('student-info') && modernStatItems.length ? <View style={{flexDirection:'row',justifyContent:'space-between',backgroundColor:'#EEF5F2',borderRadius:6,padding:6,marginTop:5}}>
