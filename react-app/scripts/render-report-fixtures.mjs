@@ -71,7 +71,7 @@ for(const design of REPORT_DESIGNS){
     }
     if(design.id==='classic-green'&&caseName==='enabled-domains-not-assessed'){
       if(!containsText('AFFECTIVE DOMAIN')||!containsText('PSYCHOMOTOR DOMAIN'))throw new Error('Enabled development sections are missing without ratings: '+filename);
-      if(!containsText('Not assessed'))throw new Error('Unrated development traits are not labelled Not assessed: '+filename);
+      if(!containsText('—'))throw new Error('Unrated development traits must show a dash: '+filename);
     }
     if(design.id==='nigerian-dense'&&caseName==='10-subjects'){
       const pageOne=execFileSync('pdftotext',['-f','1','-l','1',pdfPath,'-'],{encoding:'utf8'}).toUpperCase();
