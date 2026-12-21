@@ -63,6 +63,16 @@ for(const design of REPORT_DESIGNS){
     const firstExpectedSubject=design.id==='nursery-ratings'?data.learningAreas?.[0]?.learningArea:data.subjects?.[0]?.subject;
     if(expectedSchoolName&&!containsText(expectedSchoolName))throw new Error('School name missing from PDF text: '+filename);
     if(expectedStudentName&&!String(expectedStudentName).split(/\s+/).every(part=>containsText(part)))throw new Error('Student name missing from PDF text: '+filename+'; extracted text: '+normalizedText.slice(0,1800));
+    if(design.sample){
+      const expectedStudentDetails=[
+        ['admission number',data.student?.admissionNo],
+        ['class',data.student?.className || data.student?.class],
+        ['gender',data.student?.gender],
+      ].filter(([,value])=>value!==null&&value!==undefined&&String(value).trim()!=='');
+      for(const [label,value] of expectedStudentDetails){
+        if(!containsText(value))throw new Error('Student '+label+' missing from PDF text: '+filename+'; expected='+JSON.stringify(value)+'; extracted text: '+normalizedText.slice(0,2400));
+      }
+    }
     if(expectedComment&&!containsText(expectedComment)){
       const pageCount=Number(info.match(/^Pages:\s+(\d+)/m)?.[1]||0);
       console.error('COMMENT DIAGNOSTIC '+filename+' expected='+JSON.stringify(expectedComment)+' pages='+pageCount);
