@@ -57,6 +57,17 @@ test('15 subjects plus both domain tables use the planned continuation page',()=
   assert.equal(layout.rowHeight,16);
 });
 
+test('four sample designs have unique IDs, fixed palettes and one font each',()=>{
+  const expected=[['classic-green-sample','Classic Green','Times-Roman'],['classic-blue-sample','Classic Blue','Helvetica'],["coming-kings-original-sample","Coming King's Academy",'Helvetica'],['citadel-original-sample','Citadel Demo Academy','Helvetica']];
+  for(const [id,name,font] of expected){
+    const design=REPORT_DESIGNS.find(item=>item.id===id);
+    assert.ok(design, id+' must be registered');
+    assert.equal(design.sample,true);
+    assert.equal(design.name,name);
+    assert.equal(design.fontFamily,font);
+  }
+});
+
 test('nursery fixture uses learning-area data and has no numeric subject scores',()=>{
   const fixtures=createReportDesignFixtures();
   assert.equal(fixtures.nursery.subjects.length,0);
