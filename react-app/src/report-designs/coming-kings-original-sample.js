@@ -9,7 +9,7 @@ export default {
   thumbnail:null,
   fontFamily:'Helvetica',
   theme:{accent:'#28734D',accent2:'#D5A52A',headerFill:'#28734D',zebra:'#F3F7F2',border:'#B7C8B5',ink:'#1F2D24',muted:'#596B5C',pageBg:'#FFFFFF',radius:2,density:'compact'},
-  blockVariants:{header:'banner',info:'photo-card',summary:'stat-strip',table:'cognitive',ratings:'numeric',comments:'ruled',signatures:'line',footer:'date-line'},
+  blockVariants:{grade:'pill',header:'banner',info:'photo-card',summary:'stat-strip',table:'cognitive',ratings:'numeric',comments:'ruled',signatures:'line',footer:'date-line'},
   pageDecor:{border:'thin',watermark:false,bottomBand:false},
   photo:{size:58},
   defaultSections:['header','student-info','results','summary','attendance','grade-key','affective-assessment','psychomotor-assessment','comments','footer'],
