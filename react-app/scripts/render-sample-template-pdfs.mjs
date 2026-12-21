@@ -48,13 +48,21 @@ const summaryFor=(rows,caCount)=>{
   return {subjectsOffered:rows.length,subjectsWithResults:rows.length,overallTotal:total,maximumTotal,average,grade:average>=80?'A':average>=70?'B':average>=60?'C':'D',passed:rows.filter(item=>item.total>=40).length,failed:rows.filter(item=>item.total<40).length};
 };
 const twoCaSubjects=subjects.map(({ca3,...item})=>({...item,total:item.ca1+item.ca2+item.exam}));
+const makeEdgeSubjects=()=>Array.from({length:18},(_,i)=>({...subjects[i%subjects.length],id:'edge-'+i,subject:['Advanced Mathematics and Quantitative Reasoning','English Language and Literature','Basic Science and Technology','Civic and Social Responsibility'][i%4]+' '+(i+1)}));
 const cases=[
-  {designId:'classic-green-sample',file:'fake-school-classic-green-photo-2cas.pdf',data:{...base,summary:summaryFor(twoCaSubjects,2),student:{...base.student,photoUrl},subjects:twoCaSubjects,development:developmentFor('comingKings')},ca3:false,photo:true},
-  {designId:'classic-green-sample',file:'fake-school-classic-green-no-photo-2cas.pdf',data:{...base,summary:summaryFor(twoCaSubjects),student:{...base.student,photoUrl:null},subjects:twoCaSubjects,development:developmentFor('comingKings')},ca3:false,photo:false},
-  {designId:'classic-blue-sample',file:'fake-school-classic-blue-photo-3cas.pdf',data:{...base,summary:summaryFor(subjects,3),student:{...base.student,photoUrl},subjects,development:developmentFor('citadelDemo')},ca3:true,photo:true},
-  {designId:'classic-blue-sample',file:'fake-school-classic-blue-no-photo-3cas.pdf',data:{...base,summary:summaryFor(subjects),student:{...base.student,photoUrl:null},subjects,development:developmentFor('citadelDemo')},ca3:true,photo:false},
-  {designId:'classic-green-sample',file:'fake-school-classic-green-edge-cases.pdf',data:{...base,summary:summaryFor(Array.from({length:18},(_,i)=>({...subjects[i%subjects.length],id:'edge-'+i})),2),student:{...base.student,name:'A Very Long Student Name That Tests Report Card Width And Wrapping',photoUrl:null},subjects:Array.from({length:18},(_,i)=>({...subjects[i%subjects.length],id:'edge-'+i,subject:['Advanced Mathematics and Quantitative Reasoning','English Language and Literature','Basic Science and Technology','Civic and Social Responsibility'][i%4]+' '+(i+1)})),development:developmentFor('comingKings',true)},ca3:false,photo:false},
-  {designId:'classic-blue-sample',file:'fake-school-classic-blue-edge-cases.pdf',data:{...base,summary:summaryFor(Array.from({length:18},(_,i)=>({...subjects[i%subjects.length],id:'edge-'+i})),3),student:{...base.student,name:'A Very Long Student Name That Tests Report Card Width And Wrapping',photoUrl:null},subjects:Array.from({length:18},(_,i)=>({...subjects[i%subjects.length],id:'edge-'+i,subject:['Advanced Mathematics and Quantitative Reasoning','English Language and Literature','Basic Science and Technology','Civic and Social Responsibility'][i%4]+' '+(i+1)})),development:developmentFor('citadelDemo',true)},ca3:true,photo:false},
+  ...['classic-green-sample','classic-blue-sample','coming-kings-original-sample','citadel-original-sample'].flatMap((designId,index)=>{
+    const ca3=index%2===1;
+    const photoData={...base,summary:summaryFor(ca3?subjects:twoCaSubjects,ca3?3:2),subjects:ca3?subjects:twoCaSubjects,development:developmentFor(index===0?'comingKings':index===1?'citadelDemo':index===2?'comingKingsOriginal':'citadelOriginal')};
+    return [
+      {designId,file:'fake-school-'+designId+'-photo.pdf',data:{...photoData,student:{...base.student,photoUrl}},ca3,photo:true},
+      {designId,file:'fake-school-'+designId+'-no-photo.pdf',data:{...photoData,student:{...base.student,photoUrl:null}},ca3,photo:false},
+    ];
+  }),
+  ...['classic-green-sample','classic-blue-sample','coming-kings-original-sample','citadel-original-sample'].map((designId,index)=>{
+    const ca3=index%2===1;
+    const rows=makeEdgeSubjects().map((item)=>({...item,total:item.ca1+item.ca2+(ca3?item.ca3:0)+item.exam}));
+    return {designId,file:'fake-school-'+designId+'-edge-cases.pdf',data:{...base,summary:summaryFor(rows,ca3?3:2),student:{...base.student,name:'A Very Long Student Name That Tests Report Card Width And Wrapping',photoUrl:null},subjects:rows.map(item=>ca3?item:(({ca3:ignored,...rest})=>rest)(item)),development:developmentFor(index===0||index===2?'comingKings':'citadelDemo',true)},ca3,photo:false};
+  }),
 ];
 for(const item of cases){
   const settings=defaultReportCardSettings(['Nursery','Primary','JSS','SSS']);
