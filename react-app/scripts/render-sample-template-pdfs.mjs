@@ -102,12 +102,12 @@ for(const item of cases){
   if(!pages||!sizeBytes)throw new Error('Empty sample PDF: '+item.file);
   if((item.file.endsWith('-photo.pdf')||item.file.endsWith('-no-photo.pdf')||item.file.includes('-14-subjects.pdf'))&&pages!==1)throw new Error('Normal and 14-subject sample reports must fit on one A4 page: '+item.file+' ('+pages+' pages)');
   if(item.file.includes('-missing-')&&pages!==1)throw new Error('Missing-data sample report must fit on one A4 page: '+item.file+' ('+pages+' pages)');
-  const grayscalePath=pdfPath.replace(/\\.pdf$/,'-grayscale.pdf');
+  const grayscalePath=pdfPath.replace(/\.pdf$/,'-grayscale.pdf');
   execFileSync('gs',['-q','-dBATCH','-dNOPAUSE','-sDEVICE=pdfwrite','-sColorConversionStrategy=Gray','-dProcessColorModel=/DeviceGray','-dCompatibilityLevel=1.4','-dPDFSETTINGS=/prepress','-sOutputFile='+grayscalePath,pdfPath]);
   const grayscaleInfo=execFileSync('pdfinfo',[grayscalePath],{encoding:'utf8'});
-  const grayscalePages=Number(grayscaleInfo.match(/^Pages:\\s+(\\d+)/m)?.[1]||0);
-  const grayscaleText=execFileSync('pdftotext',[grayscalePath,'-'],{encoding:'utf8'}).replace(/\\s+/g,' ').trim();
-  const colorText=execFileSync('pdftotext',[pdfPath,'-'],{encoding:'utf8'}).replace(/\\s+/g,' ').trim();
+  const grayscalePages=Number(grayscaleInfo.match(/^Pages:\s+(\d+)/m)?.[1]||0);
+  const grayscaleText=execFileSync('pdftotext',[grayscalePath,'-'],{encoding:'utf8'}).replace(/\s+/g,' ').trim();
+  const colorText=execFileSync('pdftotext',[pdfPath,'-'],{encoding:'utf8'}).replace(/\s+/g,' ').trim();
   if(grayscalePages!==pages||grayscaleText!==colorText)throw new Error('Grayscale conversion changed page count or extracted text: '+item.file);
   execFileSync('pdftoppm',['-gray','-f','1','-l',String(Math.min(grayscalePages,2)),'-png','-r','120',grayscalePath,prefix+'-grayscale']);
   if(item.file.includes('-edge-cases.pdf')){
