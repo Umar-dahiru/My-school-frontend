@@ -433,23 +433,22 @@ function ReportCard({template,data,logo,assets={},components}) {
     <View style={styles.reportBar}>
       <Text style={styles.reportTitle}>{design.id==='nigerian-dense'?'PRIMARY / SECONDARY SCHOOL REPORT SHEET':(data.reportTitle || 'STUDENT ACADEMIC REPORT CARD')}</Text>
       <Text style={styles.reportSub}>{data.term} | {data.session} Session</Text>
-      {design.sample ? <View style={{width:'100%',height:44,marginTop:2,backgroundColor:'#FFFFFF',borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border}}>
-        {infoRowGroups.map((rows,rowIndex)=><View key={'sample-info-row-'+rowIndex} style={{width:'100%',minHeight:22,flexDirection:'row',alignItems:'stretch'}}>
-          {rows.map(([label,value])=><View key={label} style={{width:'25%',minHeight:22,paddingHorizontal:3,paddingVertical:1,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,justifyContent:'center',alignItems:'flex-start'}}>
-            <Text style={{fontSize:6.5,color:theme.muted,lineHeight:7.5}}>{label}</Text>
-            <Text style={{fontSize:8.5,color:theme.ink,lineHeight:10}}>{value==null||value===''?DASH:String(value)}</Text>
-          </View>)}
-          {rows.length<4?<View style={{width:'25%',height:22,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border}}/>:null}
-        </View>)}
-      </View> : null}
+
     </View>
     </> : null}</>},
     {rank:sectionRank(['student-info'],1)+0.1,key:'modern-stats',node:<>{['modern-banner','coming-kings-original-sample'].includes(design.id) && sectionEnabled('student-info') && modernStatItems.length ? <View style={{flexDirection:'row',justifyContent:'space-between',backgroundColor:'#EEF5F2',borderRadius:6,padding:6,marginTop:5}}>
       {modernStatItems.map(([label,value])=><View key={label} style={{flexGrow:1,alignItems:'center'}}><Text style={{fontSize:7,color:theme.muted}}>{label}</Text><Text style={{fontSize:10,fontWeight:'bold',color:theme.accent}}>{textValue(value)}</Text></View>)}
     </View> : null}</>},
-    {rank:sectionRank(['student-info'],1),key:'student-info',node:!design.sample?<><View style={styles.section}>
-      <View style={styles.grid}>{infoRowGroups.map((rows,rowIndex)=><View key={'info-row-'+rowIndex} style={styles.infoRow}>{rows.map((row,cellIndex)=>{const width=longStudentName?(rowIndex===0?(cellIndex===0?'50%':'25%'):(rows.length===3?'33.333%':'50%')):rows.some(item=>item[0]==='Admission No.')?(row[0]==='Admission No.'?'32%':'22.666%'):'25%';return <View key={row[0]} style={[styles.infoCell,{width}]}><Text style={{fontSize:8.5,color:theme.ink}}>{String(row[0]).replace(/[–—-]$/,'')}: {row[1]==null||row[1]===''?DASH:String(row[1]).replace(/^\s*[-–—]\s*(?=\S)/,'')}</Text></View>;})}</View>)}</View>
-    </View></>:null},
+    {rank:sectionRank(['student-info'],1),key:'student-info',node:<><View style={styles.section}>
+      <View style={styles.grid}>{infoRowGroups.map((rows,rowIndex)=><View key={'info-row-'+rowIndex} style={styles.infoRow}>
+        {rows.map(([label,value])=><View key={label} style={[styles.infoCell,{width:'25%',alignItems:'flex-start'}]}>
+          <Text style={{fontSize:8.5,color:theme.ink,lineHeight:9}}>
+            <Text style={{fontSize:6.5,color:theme.muted}}>{label}</Text>{'\\n'}<Text style={{fontSize:8.5,color:theme.ink}}>{value==null||value===''?DASH:String(value).replace(/^\\s*[-–—]\\s*(?=\\S)/,'')}</Text>
+          </Text>
+        </View>)}
+        {rows.length<4?<View style={[styles.infoCell,{width:'25%'}]}/>:null}
+      </View>)}</View>
+    </View></>},
     {rank:sectionRank(['results'],2),key:'results',node:design.layout==='results-with-sidebar'?null:<><View style={styles.section}>
       {titleBar(design.id==='nursery-ratings'?'LEARNING AREAS':'SUBJECT RESULTS')}
       <View style={styles.table}>
