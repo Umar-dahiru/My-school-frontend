@@ -94,9 +94,11 @@ for(const item of cases){
   if(item.designId==='citadel-original-sample'&&item.file.includes('-edge-cases.pdf')){
     const secondPage=execFileSync('pdftotext',['-f','2','-l','2',pdfPath,'-'],{encoding:'utf8'}).replace(/\s+/g,' ');
     if(!secondPage.includes('English Language and Literature 18'))throw new Error('Citadel page two is missing the final subject row: '+item.file+'; extracted page two: '+secondPage.slice(0,2600));
+    if(!secondPage.includes('subject results')||!secondPage.includes('ca1')||!secondPage.includes('grade'))throw new Error('Citadel page two is missing the repeated subject-table header: '+item.file);
     if(!secondPage.includes('PSYCHOMOTOR DOMAIN')||!secondPage.includes('AFFECTIVE DOMAIN'))throw new Error('Citadel page two is missing the development tables: '+item.file);
   }
   const pdfText=execFileSync('pdftotext',[pdfPath,'-'],{encoding:'utf8'}).replace(/\s+/g,' ').toLowerCase();
+  if(pdfText.includes('cumulative average'))throw new Error('Cumulative average must remain hidden: '+item.file);
   if(settings.show.verificationQr&&!pdfText.includes('scan to verify authenticity'))throw new Error('Enabled QR caption missing: '+item.file);
   if(item.file.includes('missing-comments-signatures')&&(!pdfText.includes('principal comment')||!pdfText.includes('class teacher comment')))throw new Error('Empty comment panels are missing: '+item.file);
   console.log(item.file+': '+pages+' page(s), '+sizeBytes+' bytes');
