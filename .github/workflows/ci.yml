@@ -11,7 +11,7 @@ name: Frontend CI
 # Preserve full comment text in report-card PDFs.
 # Assert missing ratings use dashes.
 # Verify Citadel summary-column sizing and the Coming King's trait label.
-# Verify compact comments and signatures fit without clipping.
+# Verify complete comments and signatures remain visible without clipping.
 
 on:
   workflow_dispatch:
