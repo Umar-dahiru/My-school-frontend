@@ -50,3 +50,12 @@
 
 - Step 6 sample fonts: Classic Green uses Times-Roman; Classic Blue uses Helvetica; the Coming King's Academy recreation uses Helvetica; the Citadel Demo Academy recreation uses Helvetica. Each template uses one font family consistently.
 - Original sample layouts keep the Coming King's three summary cards and the Citadel right-side attendance/development column with its QR in the footer. Missing development ratings render as dashes; blank filler rows stay empty.
+
+
+## Result sheet layout upgrade (approved scope, Step 6 continuation)
+- Apply the shared grade-pill, plain-text remark, slim section bars, seven-cell horizontal performance summary, paired principal/class-teacher comment panels, and bottom-right QR treatment to all four sample IDs only.
+- The Citadel Demo Academy sample uses `layout:'results-with-sidebar'`; its renderer variant names are `banner-compact`, `row`, `pill`, `two-column-boxed`, and `rule-qr-right`. Keep the subject results at left, attendance and grade key at right, then performance summary, side-by-side Psychomotor/Affective tables, paired comment/signature panels, and footer.
+- Principal name and signature are read from existing per-section report settings (`reportSettings.levels[section].principalName` and `signature`); do not add schema fields. Class teacher name/signature and designation use existing report/staff data.
+- Sample comment panels remain visible when comment text or signature images are absent; missing values render as a dash or an empty comment box/signature line.
+- Do not print cumulative averages. Grade letters use grading-band colours; remarks remain plain text. QR remains controlled by the existing Tier 3 verification QR toggle.
+- Keep all report data and calculations template-neutral; no new database fields, dependencies, Workers, databases, or Step 7 work.
