@@ -59,3 +59,5 @@
 - Sample comment panels remain visible when comment text or signature images are absent; missing values render as a dash or an empty comment box/signature line.
 - Do not print cumulative averages. Grade letters use grading-band colours; remarks remain plain text. QR remains controlled by the existing Tier 3 verification QR toggle.
 - Keep all report data and calculations template-neutral; no new database fields, dependencies, Workers, databases, or Step 7 work.
+
+- Citadel pagination rule: up to 12 subjects must fit on one portrait A4 page; when there are more than 12, render the first 12 rows on page one and the remaining rows on page two with the subject-table header repeated. Keep the Psychomotor/Affective panels, paired comments/signatures, QR, and footer on the continuation page when needed.
