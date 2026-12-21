@@ -441,7 +441,7 @@ function ReportCard({template,data,logo,assets={},components}) {
           {rows.length<4?<View style={{width:'25%',height:22,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border}}/>:null}
         </View>)}
       </View>
-    </View>
+    </View> : null}
     </View>
     </> : null}</>},
     {rank:sectionRank(['student-info'],1)+0.1,key:'modern-stats',node:<>{['modern-banner','coming-kings-original-sample'].includes(design.id) && sectionEnabled('student-info') && modernStatItems.length ? <View style={{flexDirection:'row',justifyContent:'space-between',backgroundColor:'#EEF5F2',borderRadius:6,padding:6,marginTop:5}}>
