@@ -150,3 +150,11 @@ test('sample QR footer remains available when next-term fees are hidden',()=>{
   assert.equal(template.features.showQR,true);
   assert.ok(template.sections.some(section=>section.id==='footer'));
 });
+
+test('legacy templates still hide the footer when next-term fees are disabled',()=>{
+  const settings=defaultReportCardSettings(['Primary']);
+  settings.designByLevel.primary='classic-green';
+  settings.show.nextTermAndFees=false;
+  const template=buildReportTemplate(settings,'Primary');
+  assert.equal(template.sections.some(section=>section.id==='footer'),false);
+});
