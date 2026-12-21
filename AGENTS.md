@@ -61,3 +61,9 @@
 - Keep all report data and calculations template-neutral; no new database fields, dependencies, Workers, databases, or Step 7 work.
 
 - Citadel pagination rule: up to 12 subjects must fit on one portrait A4 page; when there are more than 12, render the first 12 rows on page one and the remaining rows on page two with the subject-table header repeated. Keep the Psychomotor/Affective panels, paired comments/signatures, QR, and footer on the continuation page when needed.
+
+
+## School summary and compact sample layouts (approved Step 6 continuation)
+- All four sample templates render through the shared PDF renderer and include a full-width School Summary table immediately above the paired principal/class-teacher comments. Read Term closes and Next term begins from existing term/report settings; Next term fees and Fee notes come from the existing per-section fee settings. Show a dash for missing values and omit Fee notes when none exist. Do not add database fields.
+- For all four sample templates, student details use compact two-row label/value cells. Labels are small muted gray; values remain dark and readable. Subject rows and padding may be reduced to fit up to 14 subjects on one portrait A4 page, but do not reduce text below readable size. More than 14 subjects may continue to page two with the subject header repeated.
+- Sample comment text starts at the top of compact boxes and wraps normally. Keep grade box, performance summary, signatures, and QR. For sample templates, the QR caption sits centered directly below the QR at bottom-right, inside the page margin and clear of signatures and the standard footer sentence. The footer must not repeat Next term begins or fee details because those belong in School Summary.
