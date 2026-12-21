@@ -5,7 +5,7 @@ import { createReportDesignFixtures } from './fixtures.js';
 import { buildReportTemplate, defaultReportCardSettings } from '../utils/fixedReportCardSettings.js';
 import { resolveLayout } from '../utils/resolveReportLayout.js';
 
-test('all phase-one designs resolve the shared fixtures with valid column geometry',()=>{
+test('all registered designs resolve the shared fixtures with valid column geometry',()=>{
   const fixtures=createReportDesignFixtures();
   assert.equal(validateReportDesignRegistry(),true);
   for(const design of REPORT_DESIGNS){
@@ -42,8 +42,9 @@ test('10, 14 and 15 subject fixtures never request text below 8pt',()=>{
     assert.ok(layout.rowHeight>=16);
   }
   const fifteen=resolveLayout(template,fixtures.fifteenSubjects);
-  assert.equal(fifteen.fitMode,'compact');
-  assert.equal(fifteen.continuationRequired,false);
+  assert.equal(fifteen.fitMode,'continuation');
+  assert.equal(fifteen.continuationRequired,true);
+  assert.equal(fifteen.tableFontSize,8);
 });
 
 test('15 subjects plus both domain tables use the planned continuation page',()=>{
