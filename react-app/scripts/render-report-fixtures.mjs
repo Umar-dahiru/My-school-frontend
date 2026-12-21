@@ -43,6 +43,11 @@ for(const design of REPORT_DESIGNS){
     settings.designByLevel[level.toLowerCase()]=design.id;
     if(caseName==='attendance-off')settings.show.attendance=false;
     const template=buildReportTemplate(settings,level);
+    if(design.sample&&caseName==='10-subjects'){
+      const studentInfo=template.sections.find(section=>section.id==='student-info');
+      if(template.designId!==design.id||!studentInfo)throw new Error('Sample template identity/student-info configuration mismatch: '+JSON.stringify({expected:design.id,actual:template.designId,studentInfo:studentInfo||null}));
+      console.log('SAMPLE STUDENT INFO DIAGNOSTIC '+JSON.stringify({designId:design.id,templateDesignId:template.designId,sample:design.sample,fields:studentInfo.fields,student:data.student}));
+    }
     template.name=design.name+' · '+caseName;
     template.page={...template.page,margin:26};
     const filename=design.id+'-'+caseName;
