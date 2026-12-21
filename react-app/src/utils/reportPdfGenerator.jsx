@@ -203,7 +203,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     ['PRINCIPAL\'S COMMENT',data.principalComment],
   ].filter(item=>item[1]);
   const styles=StyleSheet.create({
-    page:{paddingTop:template.page?.margin || 28,paddingHorizontal:template.page?.margin || 28,paddingBottom:34,fontFamily,fontSize:template.page?.baseFont || 10,color:theme.ink,backgroundColor:theme.pageBg,borderWidth:(design.pageDecor?.border==='thin'||template.features?.showPageBorder)?0.6:0,borderColor:theme.border},
+    page:{paddingTop:design.layout==='results-with-sidebar'?20:(template.page?.margin || 28),paddingHorizontal:design.layout==='results-with-sidebar'?20:(template.page?.margin || 28),paddingBottom:design.layout==='results-with-sidebar'?28:34,fontFamily,fontSize:template.page?.baseFont || 10,color:theme.ink,backgroundColor:theme.pageBg,borderWidth:(design.pageDecor?.border==='thin'||template.features?.showPageBorder)?0.6:0,borderColor:theme.border},
     header:{height:design.blockVariants.header==='banner-compact'?58:74,flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:['modern-banner','coming-kings-original-sample','citadel-original-sample'].includes(design.id)?theme.headerFill:'transparent',borderRadius:['modern-banner','coming-kings-original-sample','citadel-original-sample'].includes(design.id)?6:0,paddingHorizontal:['modern-banner','coming-kings-original-sample','citadel-original-sample'].includes(design.id)?6:0},
     logoSlot:{width:66,height:62,justifyContent:'center',alignItems:'flex-start'},
     logo:{width:56,height:56,objectFit:'contain'},
@@ -223,8 +223,8 @@ function ReportCard({template,data,logo,assets={},components}) {
     sectionBar:{backgroundColor:theme.accent,borderRadius:design.sample?3:5,paddingVertical:design.sample?2:4,paddingHorizontal:design.sample?5:7,marginBottom:0},
     sectionTitle:{fontSize:design.sample?8:9,fontWeight:'bold',color:'#ffffff'},
     grid:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
-    infoRow:{height:design.layout==='results-with-sidebar'?26:36,flexDirection:'row',alignItems:'stretch'},
-    infoCell:{width:'25%',height:design.layout==='results-with-sidebar'?26:36,paddingHorizontal:4,paddingVertical:2,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,justifyContent:'center'},
+    infoRow:{height:design.layout==='results-with-sidebar'?32:36,flexDirection:'row',alignItems:'stretch'},
+    infoCell:{width:'25%',height:design.layout==='results-with-sidebar'?32:36,paddingHorizontal:4,paddingVertical:2,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,justifyContent:'center'},
     infoLine:{fontSize:8.5,lineHeight:10.5,color:theme.ink},
     table:{width:'100%',borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
     tableHead:{flexDirection:'row',backgroundColor:design.id==='modern-banner'?'#123F36':theme.accent,borderBottomWidth:0.5,borderColor:theme.border},
