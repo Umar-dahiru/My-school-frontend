@@ -85,6 +85,8 @@ function hydrate(data) {
     fees:data.fees || meta.fees || reportSettings.fees || reportSettings.fee || {},
     reportSettings,
     signatures:{...savedSignatures,principalName:savedSignatures.principalName || sectionSettings.principalName || '',principalImage:savedSignatures.principalImage || sectionSettings.signature || null},
+    staffDesignation:data.staffDesignation || sectionSettings.staffDesignation || sectionSettings.designation || data.teacherDesignation || '',
+    principalDesignation:data.principalDesignation || sectionSettings.principalDesignation || '',
     developmentSettings:data.developmentSettings || reportSettings.developmentSettings?.settings || {},
     customFields:data.customFields || meta.customFields || layout.customFields || [],
   };
