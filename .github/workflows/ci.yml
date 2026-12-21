@@ -8,6 +8,7 @@ name: Frontend CI
 # Verify explicit-width subject cells in the PDF fixtures.
 # Include valid fake-school portrait, logo, signatures and cumulative-average card.
 # Validate compact original layouts and the Citadel right-side assessment column.
+# Preserve full comment text in report-card PDFs.
 
 on:
   workflow_dispatch:
