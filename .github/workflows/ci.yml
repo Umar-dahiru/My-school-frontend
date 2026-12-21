@@ -9,6 +9,7 @@ name: Frontend CI
 # Include valid fake-school portrait, logo, signatures and cumulative-average card.
 # Validate compact original layouts and the Citadel right-side assessment column.
 # Preserve full comment text in report-card PDFs.
+# Assert missing ratings use dashes.
 
 on:
   workflow_dispatch:
