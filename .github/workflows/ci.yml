@@ -6,6 +6,7 @@ name: Frontend CI
 # Debug subject cell data in the report PDF fixture run.
 # Cancel superseded dev runs so the latest validation can start promptly.
 # Verify explicit-width subject cells in the PDF fixtures.
+# Include valid fake-school portrait, logo, signatures and cumulative-average card.
 
 on:
   workflow_dispatch:
