@@ -44,7 +44,7 @@ function developmentFor(key,missing=false){
 const summaryFor=(rows,caCount)=>{
   const total=rows.reduce((sum,item)=>sum+Number(item.total||0),0);
   const maximumTotal=rows.length*(Number(caCount)*20+50);
-  const average=rows.length?Math.round(total/rows.length*100)/100:null;
+  const average=maximumTotal?Math.round(total/maximumTotal*10000)/100:null;
   return {subjectsOffered:rows.length,subjectsWithResults:rows.length,overallTotal:total,maximumTotal,average,grade:average>=80?'A':average>=70?'B':average>=60?'C':'D',passed:rows.filter(item=>item.total>=40).length,failed:rows.filter(item=>item.total<40).length};
 };
 const twoCaSubjects=subjects.map(({ca3,...item})=>({...item,total:item.ca1+item.ca2+item.exam}));
