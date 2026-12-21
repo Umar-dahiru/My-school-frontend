@@ -394,7 +394,6 @@ function ReportCard({template,data,logo,assets={},components}) {
         {subjects.map((subject,index)=>{
           const subjectName=subject.subject || subject.subjectName || subject.learningArea || subject.name || '';
           const rowHeight=Math.max(layout.rowHeight,subjectName.length>28?28:layout.rowHeight);
-          if(index===0)console.log('report-pdf-subject-debug',{designId:design.id,subjectName,subjectKeys:Object.keys(subject||{}),columns:tableColumns.map(column=>({id:column.id,width:column.width}))});
           const remarkColor=subject.gradeColor || subject.color || gradeKey.find(item=>item.grade===subject.grade)?.color || theme.accent;
           return <View key={subject.id || subject.subject || index} wrap={false} style={[styles.tr,{height:rowHeight,backgroundColor:index%2===0?theme.stripe:'#ffffff'}]}>
             {tableColumns.map(column=>{
@@ -402,9 +401,11 @@ function ReportCard({template,data,logo,assets={},components}) {
               const isLeft=column.id==='subject';
               const cellStyle=[styles.td,{width:column.width,height:rowHeight},...(isLeft?[styles.leftCell]:[])];
               const textStyle=[styles.tdText,...(isLeft?[styles.leftText,{lineHeight:fontSize+1,width:'100%',color:theme.ink}]:[])];
-              return <View key={column.id} style={cellStyle}>{column.id==='remark'&&value!=null&&value!==''
-                ? <View style={{backgroundColor:remarkColor,borderRadius:5,paddingHorizontal:5,paddingVertical:2}}><Text style={{fontSize:fontSize-1,fontWeight:'bold',color:'#FFFFFF',textAlign:'center'}}>{String(value)}</Text></View>
-                : <Text style={textStyle}>{textValue(value)}</Text>}</View>;
+              return <View key={column.id} style={cellStyle}>{column.id==='subject'
+                ? <Text style={{fontSize:fontSize,color:theme.ink,textAlign:'left',width:Math.max(40,Number(column.width)-12)}}>{String(subjectName)}</Text>
+                : column.id==='remark'&&value!=null&&value!==''
+                  ? <View style={{backgroundColor:remarkColor,borderRadius:5,paddingHorizontal:5,paddingVertical:2}}><Text style={{fontSize:fontSize-1,fontWeight:'bold',color:'#FFFFFF',textAlign:'center'}}>{String(value)}</Text></View>
+                  : <Text style={textStyle}>{textValue(value)}</Text>}</View>;
             })}
           </View>;
         })}
