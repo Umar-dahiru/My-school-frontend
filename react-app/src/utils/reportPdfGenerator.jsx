@@ -230,8 +230,8 @@ function ReportCard({template,data,logo,assets={},components}) {
     infoLine:{fontSize:8.5,lineHeight:10.5,color:theme.ink},
     table:{width:'100%',borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
     tableHead:{flexDirection:'row',backgroundColor:design.id==='modern-banner'?'#123F36':theme.accent,borderBottomWidth:0.5,borderColor:theme.border},
-    th:{height:20,justifyContent:'center',alignItems:'center',paddingHorizontal:2,borderRightWidth:0.5,borderColor:theme.border},
-    thText:{fontSize:9,fontWeight:'bold',color:'#ffffff',textAlign:'center'},
+    th:{height:design.layout==='results-with-sidebar'?16:20,justifyContent:'center',alignItems:'center',paddingHorizontal:2,borderRightWidth:0.5,borderColor:theme.border},
+    thText:{fontSize:design.layout==='results-with-sidebar'?7.5:9,fontWeight:'bold',color:'#ffffff',textAlign:'center'},
     tr:{flexDirection:'row',borderBottomWidth:0.5,borderColor:theme.border},
     td:{justifyContent:'center',alignItems:'center',paddingHorizontal:2,borderRightWidth:0.5,borderColor:theme.border},
     tdText:{fontSize:fontSize,textAlign:'center'},
@@ -371,7 +371,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     {rank:sectionRank(['attendance'],4),key:'attendance',node:sectionEnabled('attendance')&&attendanceRows.length?pairTable('ATTENDANCE SUMMARY',attendanceRows,design.id==='citadel-original-sample'?'100%':undefined):null},
     {rank:sectionRank(['grade-key'],5),key:'grade-key',node:gradeKeyBlock},
   ].filter(item=>item.node).sort((a,b)=>a.rank-b.rank);
-  const citadelTableWidth=tableColumns.reduce((sum,column)=>sum+Number(column.width||0),0)*0.68;
+  const citadelTableWidth=555*0.68;
   const citadelSubjectWidth=Math.min(154,citadelTableWidth*0.42);
   const citadelRemarkWidth=44;
   const citadelGradeWidth=28;
