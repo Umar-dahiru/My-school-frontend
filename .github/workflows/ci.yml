@@ -74,6 +74,7 @@ jobs:
       - name: Render fake-school sample template PDFs
         run: node scripts/render-sample-template-pdfs.mjs
       - name: Upload rendered report PDF fixtures
+        if: always() && hashFiles('react-app/artifacts/report-card-pdf-fixtures/**') != ''
         uses: actions/upload-artifact@v4
         with:
           name: report-card-pdf-fixtures
