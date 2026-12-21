@@ -129,6 +129,21 @@ test('Citadel fits 12 subjects on page one and reserves a continuation for 18',(
   assert.equal(eighteenLayout.tableFontSize,8);
 });
 
+test('all four sample designs keep 14-subject reports in compact readable layout',()=>{
+  const fixtures=createReportDesignFixtures();
+  const fourteen={...fixtures.eighteenSubjects,subjects:fixtures.eighteenSubjects.subjects.slice(0,14)};
+  const ids=['classic-green-sample','classic-blue-sample','coming-kings-original-sample','citadel-original-sample'];
+  for(const id of ids){
+    const settings=defaultReportCardSettings(['Primary']);
+    settings.designByLevel.primary=id;
+    const template=buildReportTemplate(settings,'Primary');
+    const layout=resolveLayout(template,fourteen,{availableWidth:533,availableHeight:786});
+    assert.equal(layout.continuationRequired,false,id+' should fit 14 subjects on one page');
+    assert.ok(layout.rowHeight>=16,id+' row height must remain readable');
+    assert.ok(layout.tableFontSize>=8.5,id+' table font must remain readable');
+  }
+});
+
 test('all four Step 6 sample designs use the shared grade-pill, comments and QR treatment',()=>{
   const ids=['classic-green-sample','classic-blue-sample','coming-kings-original-sample','citadel-original-sample'];
   for(const id of ids){
