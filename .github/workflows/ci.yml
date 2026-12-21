@@ -10,6 +10,7 @@ name: Frontend CI
 # Validate compact original layouts and the Citadel right-side assessment column.
 # Preserve full comment text in report-card PDFs.
 # Assert missing ratings use dashes.
+# Verify Citadel summary-column sizing and the Coming King's trait label.
 
 on:
   workflow_dispatch:
