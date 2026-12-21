@@ -299,17 +299,6 @@ function ReportCard({template,data,logo,assets={},components}) {
     : longStudentName
       ? [fieldRows.slice(0,3),fieldRows.slice(3,6),fieldRows.slice(6)]
       : Array.from({length:Math.ceil(fieldRows.length/4)},(_,rowIndex)=>fieldRows.slice(rowIndex*4,rowIndex*4+4));
-  const sampleStudentDetailsBlock=design.sample ? <View style={styles.section}>
-    <View style={{width:'100%',borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border}}>
-      {infoRowGroups.map((rows,rowIndex)=><View key={'sample-info-row-'+rowIndex} style={{width:'100%',height:22,flexDirection:'row'}}>
-        {rows.map(row=><View key={row[0]} style={{width:'25%',height:22,paddingHorizontal:3,paddingVertical:1,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,justifyContent:'center'}}>
-          <Text style={{fontSize:6.5,color:theme.muted,lineHeight:7.5}}>{String(row[0]).replace(/[–—-]$/,'')}</Text>
-          <Text style={{fontSize:8.5,color:theme.ink,lineHeight:10}}>{row[1]==null||row[1]===''?DASH:String(row[1]).replace(/^\s*[-–—]\s*(?=\S)/,'')}</Text>
-        </View>)}
-        {rows.length<4?<View style={{width:'25%',height:22,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border}}/>:null}
-      </View>)}
-    </View>
-  </View> : null;
   const titleBar=title=><View style={styles.sectionBar}><Text style={styles.sectionTitle}>{title}</Text></View>;
   const pairTable=(title,rows,width)=> <View style={[styles.summaryTable,{width,flexGrow:design.id==='citadel-original-sample'?0:1,flexBasis:design.id==='citadel-original-sample'?'auto':0}]}>{titleBar(title)}<View style={styles.table}>{rows.map((row,index)=><View key={title+index} style={[styles.keyRow,{height:rows.length?Math.max(10,(design.sample?60:78)/rows.length):10,minHeight:rows.length?Math.max(10,(design.sample?60:78)/rows.length):10}]}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{textValue(row[1])}</Text></View></View>)}</View></View>;
   const performanceRows=[
@@ -444,7 +433,15 @@ function ReportCard({template,data,logo,assets={},components}) {
     <View style={styles.reportBar}>
       <Text style={styles.reportTitle}>{design.id==='nigerian-dense'?'PRIMARY / SECONDARY SCHOOL REPORT SHEET':(data.reportTitle || 'STUDENT ACADEMIC REPORT CARD')}</Text>
       <Text style={styles.reportSub}>{data.term} | {data.session} Session</Text>
-      {design.sample?sampleStudentDetailsBlock:null}
+      {design.sample ? <View style={{width:'100%',marginTop:2,backgroundColor:'#FFFFFF',borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border}}>
+        {infoRowGroups.map((rows,rowIndex)=><View key={'sample-info-row-'+rowIndex} style={{width:'100%',height:22,flexDirection:'row'}}>
+          {rows.map(([label,value])=><View key={label} style={{width:'25%',height:22,paddingHorizontal:3,paddingVertical:1,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,justifyContent:'center'}}>
+            <Text style={{fontSize:6.5,color:theme.muted,lineHeight:7.5}}>{label}</Text>
+            <Text style={{fontSize:8.5,color:theme.ink,lineHeight:10}}>{value==null||value===''?DASH:String(value).replace(/^\\s*[-–—]\\s*(?=\\S)/,'')}</Text>
+          </View>)}
+          {rows.length<4?<View style={{width:'25%',height:22,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border}}/>:null}
+        </View>)}
+      </View> : null}
     </View>
     </> : null}</>},
     {rank:sectionRank(['student-info'],1)+0.1,key:'modern-stats',node:<>{['modern-banner','coming-kings-original-sample'].includes(design.id) && sectionEnabled('student-info') && modernStatItems.length ? <View style={{flexDirection:'row',justifyContent:'space-between',backgroundColor:'#EEF5F2',borderRadius:6,padding:6,marginTop:5}}>
