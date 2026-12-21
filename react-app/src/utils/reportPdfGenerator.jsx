@@ -439,11 +439,11 @@ function ReportCard({template,data,logo,assets={},components}) {
     {rank:sectionRank(['student-info'],1)+0.1,key:'modern-stats',node:<>{['modern-banner','coming-kings-original-sample'].includes(design.id) && sectionEnabled('student-info') && modernStatItems.length ? <View style={{flexDirection:'row',justifyContent:'space-between',backgroundColor:'#EEF5F2',borderRadius:6,padding:6,marginTop:5}}>
       {modernStatItems.map(([label,value])=><View key={label} style={{flexGrow:1,alignItems:'center'}}><Text style={{fontSize:7,color:theme.muted}}>{label}</Text><Text style={{fontSize:10,fontWeight:'bold',color:theme.accent}}>{textValue(value)}</Text></View>)}
     </View> : null}</>},
-    {rank:sectionRank(['student-info'],1),key:'student-info',node:design.sample?<View wrap={false} style={[styles.section,{width:'100%',padding:2,borderWidth:0.5,borderColor:theme.border,backgroundColor:'#FFFFFF'}]}>
-      {infoRowGroups.map((rows,rowIndex)=><View key={'sample-info-row-'+rowIndex} style={{height:22,flexDirection:'row',alignItems:'stretch'}}>
-        {rows.map(([label,value])=><View key={label} style={{width:'25%',paddingHorizontal:3,paddingVertical:1,justifyContent:'center'}}>
-          <Text style={{fontSize:6.5,color:theme.muted,lineHeight:7.5}}>{label}</Text>
-          <Text style={{fontSize:8.5,color:theme.ink,lineHeight:10}}>{value==null||value===''?DASH:String(value)}</Text>
+    {rank:sectionRank(['student-info'],1),key:'student-info',node:design.sample?<View wrap={false} style={[styles.section,{width:'100%',height:48,flexGrow:0,flexShrink:0,justifyContent:'flex-start',padding:2,borderWidth:0.5,borderColor:theme.border,backgroundColor:'#FFFFFF'}]}>
+      {infoRowGroups.map((rows,rowIndex)=><View key={'sample-info-row-'+rowIndex} style={{height:22,flexGrow:0,flexShrink:0,flexDirection:'row',alignItems:'flex-start'}}>
+        {rows.map(([label,value])=><View key={label} style={{width:'25%',height:22,flexGrow:0,flexShrink:0,paddingHorizontal:3,paddingVertical:1,justifyContent:'flex-start'}}>
+          <Text style={{height:8,flexGrow:0,flexShrink:0,fontSize:6.5,color:theme.muted,lineHeight:7.5}}>{label}</Text>
+          <Text style={{height:11,flexGrow:0,flexShrink:0,fontSize:8.5,color:theme.ink,lineHeight:10}}>{value==null||value===''?DASH:String(value)}</Text>
         </View>)}
       </View>)}
     </View>:<><View style={styles.section}>
