@@ -140,3 +140,13 @@ test('all four Step 6 sample designs use the shared grade-pill, comments and QR 
     assert.ok(design.supports.includes('verificationQr'));
   }
 });
+
+test('sample QR footer remains available when next-term fees are hidden',()=>{
+  const settings=defaultReportCardSettings(['Primary']);
+  settings.designByLevel.primary='citadel-original-sample';
+  settings.show.verificationQr=true;
+  settings.show.nextTermAndFees=false;
+  const template=buildReportTemplate(settings,'Primary');
+  assert.equal(template.features.showQR,true);
+  assert.ok(template.sections.some(section=>section.id==='footer'));
+});
