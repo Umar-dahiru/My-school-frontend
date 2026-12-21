@@ -142,7 +142,7 @@ function ReportCard({template,data,logo,assets={},components}) {
   };
   const resolvedLayout=resolveLayout(template,data,{availableWidth:533,availableHeight:786,design});
   const originalSample=['coming-kings-original-sample','citadel-original-sample'].includes(design.id);
-  const layout=design.sample?{...resolvedLayout,rowHeight:14,tableFontSize:9}:resolvedLayout;
+  const layout=design.sample?{...resolvedLayout,rowHeight:16,tableFontSize:9}:resolvedLayout;
   const flatSections=(template.sections||[]).flatMap(section=>section.type==='row'?(section.children||[]):[section]);
   const resolvedFlatSections=(layout.sections||[]).flatMap(section=>section.type==='row'?(section.children||[]):[section]);
   const sectionEnabled=id=>resolvedFlatSections.some(section=>section.id===id);
@@ -216,7 +216,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     photo:{width:design.photo?.size || 58,height:design.photo?.size || 58,objectFit:'cover',borderRadius:design.id==='modern-banner'?7:3},
     photoPlaceholder:{width:design.photo?.size || 58,height:design.photo?.size || 58,borderWidth:1,borderStyle:'solid',borderColor:theme.border,backgroundColor:'#F1F5F9',alignItems:'center',justifyContent:'center'},
     qrImage:{width:38,height:38,objectFit:'contain',marginTop:3},
-    qrCaption:{fontSize:5.5,color:theme.muted,textAlign:'center',maxWidth:68},
+    qrCaption:{fontSize:6.5,color:theme.muted,textAlign:'center',width:92},
     schoolName:{fontSize:design.id==='nigerian-dense'?13:12,fontWeight:'bold',color:['modern-banner','coming-kings-original-sample','citadel-original-sample'].includes(design.id)?'#FFFFFF':theme.accent,textAlign:design.id==='nursery-ratings'?'left':'center'},
     motto:{fontSize:8.5,fontStyle:'italic',color:['modern-banner','coming-kings-original-sample','citadel-original-sample'].includes(design.id)?'#FFFFFF':theme.muted,textAlign:'center',marginTop:3},
     headerLine:{fontSize:8,color:['modern-banner','coming-kings-original-sample','citadel-original-sample'].includes(design.id)?'#FFFFFF':theme.muted,textAlign:'center',marginTop:2},
@@ -227,10 +227,10 @@ function ReportCard({template,data,logo,assets={},components}) {
     sectionBar:{backgroundColor:theme.accent,borderRadius:design.sample?3:5,paddingVertical:design.sample?2:4,paddingHorizontal:design.sample?5:7,marginBottom:0},
     sectionTitle:{fontSize:design.sample?8:9,fontWeight:'bold',color:'#ffffff'},
     grid:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
-    infoRow:{height:design.sample?22:design.layout==='results-with-sidebar'?32:36,flexDirection:'row',alignItems:'stretch'},
-    infoCell:{width:'25%',height:design.sample?22:design.layout==='results-with-sidebar'?32:36,paddingHorizontal:3,paddingVertical:1,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,justifyContent:'center'},
-    infoLabel:{fontSize:6.5,color:theme.muted,lineHeight:7.5},
-    infoValue:{fontSize:8.5,color:theme.ink,lineHeight:10},
+    infoRow:{minHeight:design.sample?27:design.layout==='results-with-sidebar'?32:36,flexDirection:'row',alignItems:'stretch'},
+    infoCell:{width:'25%',minHeight:design.sample?27:design.layout==='results-with-sidebar'?32:36,paddingHorizontal:5,paddingVertical:3,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,justifyContent:'center'},
+    infoLabel:{fontSize:7,color:theme.muted,lineHeight:8.5},
+    infoValue:{fontSize:9,color:theme.ink,lineHeight:11},
     table:{width:'100%',borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
     tableHead:{flexDirection:'row',backgroundColor:design.id==='modern-banner'?'#123F36':theme.accent,borderBottomWidth:0.5,borderColor:theme.border},
     th:{height:design.sample?16:design.layout==='results-with-sidebar'?16:20,justifyContent:'center',alignItems:'center',paddingHorizontal:2,borderRightWidth:0.5,borderColor:theme.border},
@@ -250,8 +250,8 @@ function ReportCard({template,data,logo,assets={},components}) {
     schoolTable:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
     domainTable:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border,flexGrow:1},
     commentRow:{flexDirection:'row',gap:8,alignItems:design.sample?'stretch':'flex-start'},
-    commentBox:{minHeight:design.sample?28:design.layout==='results-with-sidebar'?24:40,flexGrow:0,borderWidth:0.5,borderColor:theme.border,backgroundColor:['modern-banner','nursery-ratings'].includes(design.id)?theme.stripe:'#FFFFFF',padding:design.sample?3:design.layout==='results-with-sidebar'?3:5,justifyContent:design.sample?'flex-start':'center'},
-    commentText:{fontSize:design.layout==='results-with-sidebar'?7.5:8,lineHeight:1.15,color:theme.ink},
+    commentBox:{minHeight:design.sample?38:design.layout==='results-with-sidebar'?24:40,flexGrow:0,borderWidth:0.5,borderColor:theme.border,backgroundColor:['modern-banner','nursery-ratings'].includes(design.id)?theme.stripe:'#FFFFFF',padding:design.sample?4:design.layout==='results-with-sidebar'?3:5,justifyContent:'flex-start'},
+    commentText:{fontSize:design.sample?8.5:design.layout==='results-with-sidebar'?7.5:8,lineHeight:1.2,color:theme.ink},
     signatureRow:{height:design.sample?22:24,flexDirection:'row',marginTop:3,borderWidth:0.5,borderColor:theme.border},
     signatureCell:{flexGrow:1,borderRightWidth:0.5,borderColor:theme.border,justifyContent:'center',paddingHorizontal:5},
     signatureLabel:{fontSize:7.5,color:theme.muted},
@@ -295,7 +295,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     : visibleBaseFields.filter(([id])=>!design.sample||id!=='classSize').map(([,label,value])=>[label,value]);
   const longStudentName=fieldRows.some(([label,value])=>/name/i.test(label)&&String(value??'').length>22);
   const infoRowGroups=design.sample
-    ? [fieldRows.slice(0,4),fieldRows.slice(4,8)]
+    ? [fieldRows.slice(0,4),fieldRows.slice(4,7)]
     : longStudentName
       ? [fieldRows.slice(0,3),fieldRows.slice(3,6),fieldRows.slice(6)]
       : Array.from({length:Math.ceil(fieldRows.length/4)},(_,rowIndex)=>fieldRows.slice(rowIndex*4,rowIndex*4+4));
@@ -355,14 +355,14 @@ function ReportCard({template,data,logo,assets={},components}) {
         {titleBar('PRINCIPAL COMMENT')}<View style={styles.commentBox}><Text style={styles.commentText}>{principalComment}</Text></View>
         <View style={{alignItems:'center',marginTop:design.sample?1:3}}>
           {assets.principalSignature?<Image src={assets.principalSignature} style={{width:82,height:18,objectFit:'contain'}}/>:<View style={{height:design.sample?8:12,borderBottomWidth:0.7,borderColor:theme.ink,width:82}}/>}
-          <Text style={styles.signatureValue}>{principalName || DASH}</Text><Text style={styles.signatureLabel}>{data.principalDesignation || 'Principal'}</Text>
+          {principalName?<Text style={styles.signatureValue}>{principalName}</Text>:null}<Text style={styles.signatureLabel}>{data.principalDesignation || 'Principal'}</Text>
         </View>
       </View>
       <View style={{flexGrow:1,flexBasis:0}}>
         {titleBar('CLASS TEACHER COMMENT')}<View style={styles.commentBox}><Text style={styles.commentText}>{classTeacherComment}</Text></View>
         <View style={{alignItems:'center',marginTop:design.sample?1:3}}>
           {assets.teacherSignature?<Image src={assets.teacherSignature} style={{width:82,height:18,objectFit:'contain'}}/>:<View style={{height:design.sample?8:12,borderBottomWidth:0.7,borderColor:theme.ink,width:82}}/>}
-          <Text style={styles.signatureValue}>{teacherName || DASH}</Text><Text style={styles.signatureLabel}>{data.staffDesignation || data.teacherDesignation || 'Class Teacher'}</Text>
+          {teacherName?<Text style={styles.signatureValue}>{teacherName}</Text>:null}<Text style={styles.signatureLabel}>{data.staffDesignation || data.teacherDesignation || 'Class Teacher'}</Text>
         </View>
       </View>
     </View>
@@ -399,7 +399,7 @@ function ReportCard({template,data,logo,assets={},components}) {
   const citadelGradeWidth=28;
   const citadelOtherWidth=(citadelTableWidth-citadelSubjectWidth-citadelRemarkWidth-citadelGradeWidth)/Math.max(1,tableColumns.length-3);
   const citadelColumnWidth=column=>column.id==='subject'?citadelSubjectWidth:column.id==='remark'?citadelRemarkWidth:column.id==='grade'?citadelGradeWidth:citadelOtherWidth;
-  const citadelResultsBlock=<View style={[styles.section,{width:'68%'}]}>{titleBar('SUBJECT RESULTS')}<View style={styles.table}><View fixed style={styles.tableHead}>{tableColumns.map(column=><View key={column.id} style={[styles.th,{width:citadelColumnWidth(column)}]}><Text style={styles.thText}>{({no:'No.',subject:'Subject',ca1:'CA1',ca2:'CA2',ca3:'CA3',exam:'Exam',total:'Total',grade:'Grade',remark:'Remark'})[column.id]}</Text></View>)}</View>{subjects.slice(0,design.layout==='results-with-sidebar'?14:subjects.length).map((subject,index)=>{const subjectName=subject.subject||subject.subjectName||subject.learningArea||subject.name||'';const rowHeight=design.layout==='results-with-sidebar'?Math.max(12,subjectName.length>26?16:12):Math.max(layout.rowHeight,subjectName.length>28?28:layout.rowHeight);const gradeColor=subject.gradeColor||subject.color||gradeColorFor(subject.grade);return <View key={subject.id||subject.subject||index} wrap={false} style={[styles.tr,{height:rowHeight,backgroundColor:index%2===0?theme.stripe:'#ffffff'}]}>{tableColumns.map((column,columnIndex)=>{const value=column.id==='no'?index+1:column.id==='subject'?subjectName:subject[column.id];return <View key={column.id} style={[styles.td,{width:citadelColumnWidth(column),height:rowHeight},columnIndex===tableColumns.length-1?{borderRightWidth:0}:null]}>{column.id==='subject'?<Text style={{fontSize:fontSize,color:theme.ink,textAlign:'left',width:Math.max(40,Number(citadelColumnWidth(column))-12)}}>{String(subjectName)}</Text>:design.sample&&column.id==='grade'&&value!=null&&value!==''?<View style={{backgroundColor:gradeColor,borderRadius:4,paddingHorizontal:4,paddingVertical:1}}><Text style={{fontSize:fontSize-1,fontWeight:'bold',color:'#FFFFFF'}}>{String(value)}</Text></View>:<Text style={styles.tdText}>{textValue(value)}</Text>}</View>;})}</View>;})}</View></View>;
+  const citadelResultsBlock=<View style={[styles.section,{width:'68%'}]}>{titleBar('SUBJECT RESULTS')}<View style={styles.table}><View fixed style={styles.tableHead}>{tableColumns.map(column=><View key={column.id} style={[styles.th,{width:citadelColumnWidth(column)}]}><Text style={styles.thText}>{({no:'No.',subject:'Subject',ca1:'CA1',ca2:'CA2',ca3:'CA3',exam:'Exam',total:'Total',grade:'Grade',remark:'Remark'})[column.id]}</Text></View>)}</View>{subjects.slice(0,design.layout==='results-with-sidebar'?14:subjects.length).map((subject,index)=>{const subjectName=subject.subject||subject.subjectName||subject.learningArea||subject.name||'';const rowHeight=design.layout==='results-with-sidebar'?Math.max(16,subjectName.length>26?18:16):Math.max(layout.rowHeight,subjectName.length>28?28:layout.rowHeight);const gradeColor=subject.gradeColor||subject.color||gradeColorFor(subject.grade);return <View key={subject.id||subject.subject||index} wrap={false} style={[styles.tr,{height:rowHeight,backgroundColor:index%2===0?theme.stripe:'#ffffff'}]}>{tableColumns.map((column,columnIndex)=>{const value=column.id==='no'?index+1:column.id==='subject'?subjectName:subject[column.id];return <View key={column.id} style={[styles.td,{width:citadelColumnWidth(column),height:rowHeight},columnIndex===tableColumns.length-1?{borderRightWidth:0}:null]}>{column.id==='subject'?<Text style={{fontSize:fontSize,color:theme.ink,textAlign:'left',width:Math.max(40,Number(citadelColumnWidth(column))-12)}}>{String(subjectName)}</Text>:design.sample&&column.id==='grade'&&value!=null&&value!==''?<View style={{backgroundColor:gradeColor,borderRadius:4,paddingHorizontal:4,paddingVertical:1}}><Text style={{fontSize:fontSize-1,fontWeight:'bold',color:'#FFFFFF'}}>{String(value)}</Text></View>:<Text style={styles.tdText}>{textValue(value)}</Text>}</View>;})}</View>;})}</View></View>;
   const citadelLayoutBlock=design.layout==='results-with-sidebar' ? <View style={{flexDirection:'row',gap:8,alignItems:'flex-start',marginTop:3}}>
     {citadelResultsBlock}
     <View style={{width:'30%'}}>{summaryParts.find(item=>item.key==='attendance')?.node}{summaryParts.find(item=>item.key==='grade-key')?.node}</View>
@@ -418,7 +418,7 @@ function ReportCard({template,data,logo,assets={},components}) {
         {!design.sample&&reportShow.nextTermAndFees!==false&&nextTermRows.length?<Text style={styles.footerText}>{nextTermRows.map(row=>row[0]+': '+(row[0].toLowerCase().includes('fees')?money(row[1]):textValue(row[1]))).join(' · ')}</Text>:null}
         {template.footerText?<Text style={[styles.footerText,{textAlign:design.sample?'left':'center'}]}>{template.footerText}</Text>:null}
       </View>
-      {design.sample&&assets.qr?<View style={{width:72,alignItems:'center'}}><Image src={assets.qr} style={{width:38,height:38}}/><Text style={{fontSize:6.5,color:'#4B5563',textAlign:'center',width:72}}>Scan to verify authenticity</Text></View>:null}
+      {design.sample&&assets.qr?<View style={{width:92,alignItems:'center'}}><Image src={assets.qr} style={{width:38,height:38}}/><Text wrap={false} style={{fontSize:6.5,color:'#4B5563',textAlign:'center',width:92}}>Scan to verify authenticity</Text></View>:null}
     </View>
   </View>:null;
   const orderedPrimaryBlocks=[
@@ -441,11 +441,8 @@ function ReportCard({template,data,logo,assets={},components}) {
     {rank:sectionRank(['student-info'],1)+0.1,key:'modern-stats',node:<>{['modern-banner','coming-kings-original-sample'].includes(design.id) && sectionEnabled('student-info') && modernStatItems.length ? <View style={{flexDirection:'row',justifyContent:'space-between',backgroundColor:'#EEF5F2',borderRadius:6,padding:6,marginTop:5}}>
       {modernStatItems.map(([label,value])=><View key={label} style={{flexGrow:1,alignItems:'center'}}><Text style={{fontSize:7,color:theme.muted}}>{label}</Text><Text style={{fontSize:10,fontWeight:'bold',color:theme.accent}}>{textValue(value)}</Text></View>)}
     </View> : null}</>},
-    {rank:sectionRank(['student-info'],1),key:'student-info',node:design.sample?<View wrap={false} style={[styles.section,{width:'100%',padding:3,borderWidth:0.5,borderColor:theme.border,backgroundColor:'#FFFFFF'}]}>
-      <Text style={{fontSize:6.5,color:theme.muted,lineHeight:1.1}}>{(infoRowGroups[0]||[]).map(([label])=>label).join('  |  ')}</Text>
-      <Text style={{fontSize:8.5,color:theme.ink,lineHeight:1.1,marginBottom:1}}>{(infoRowGroups[0]||[]).map(([,value])=>value==null||value===''?DASH:String(value)).join('  |  ')}</Text>
-      <Text style={{fontSize:6.5,color:theme.muted,lineHeight:1.1}}>{(infoRowGroups[1]||[]).map(([label])=>label).join('  |  ')}</Text>
-      <Text style={{fontSize:8.5,color:theme.ink,lineHeight:1.1}}>{(infoRowGroups[1]||[]).map(([,value])=>value==null||value===''?DASH:String(value)).join('  |  ')}</Text>
+    {rank:sectionRank(['student-info'],1),key:'student-info',node:design.sample?<View wrap={false} style={[styles.section,{width:'100%',borderWidth:0.5,borderColor:theme.border,backgroundColor:'#FFFFFF'}]}>
+      {infoRowGroups.map((rows,rowIndex)=><View key={'student-info-row-'+rowIndex} style={{flexDirection:'row',width:'100%'}}>{rows.map(([label,value])=><View key={label} style={{width:(100/rows.length)+'%',minHeight:27,paddingHorizontal:5,paddingVertical:3,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,justifyContent:'center'}}><Text style={styles.infoLabel}>{label}</Text><Text style={styles.infoValue}>{value==null||value===''?DASH:String(value)}</Text></View>)}</View>)}
     </View>:<><View style={styles.section}>
       <View style={styles.grid}>{infoRowGroups.map((rows,rowIndex)=><View key={'info-row-'+rowIndex} style={styles.infoRow}>{rows.map((row,cellIndex)=>{const width=longStudentName?(rowIndex===0?(cellIndex===0?'50%':'25%'):(rows.length===3?'33.333%':'50%')):rows.some(item=>item[0]==='Admission No.')?(row[0]==='Admission No.'?'32%':'22.666%'):'25%';return <View key={row[0]} style={[styles.infoCell,{width}]}><Text style={{fontSize:8.5,color:theme.ink}}>{String(row[0]).replace(/[–—-]$/,'')}: {row[1]==null||row[1]===''?DASH:String(row[1]).replace(/^\\s*[-–—]\\s*(?=\\S)/,'')}</Text></View>;})}</View>)}</View>
     </View></>},
