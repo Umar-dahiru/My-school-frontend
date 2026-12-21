@@ -195,7 +195,7 @@ function ReportCard({template,data,logo,assets={},components}) {
   const subjects=(design.id==='nursery-ratings' && Array.isArray(data.learningAreas) && data.learningAreas.length
     ? data.learningAreas.map(item=>({...item,subject:item.learningArea || item.name || item.subject,remark:item.remark || item.comment}))
     : sourceSubjects).filter(isRealSubject);
-  const classTeacherComment=data.teacherComment || data.headTeacherComment || development.teacherComment || '';
+  const classTeacherComment=(level.includes('primary') || level.includes('nursery')) ? (data.headTeacherComment || data.teacherComment || '') : (data.teacherComment || development.teacherComment || '');
   const principalComment=data.principalComment || '';
   const commentFields=[['CLASS TEACHER\'S COMMENT',classTeacherComment],['PRINCIPAL\'S COMMENT',principalComment]];
   const secondaryComments=[
