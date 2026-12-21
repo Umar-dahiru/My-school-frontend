@@ -153,6 +153,8 @@ test('all four Step 6 sample designs use the shared grade-pill, comments and QR 
     assert.equal(design.blockVariants.grade,'pill');
     assert.ok(design.supports.includes('comments'));
     assert.ok(design.supports.includes('verificationQr'));
+    assert.ok(design.supports.includes('schoolSummary'));
+    assert.ok(design.defaultSections.includes('school-summary'));
   }
 });
 
