@@ -231,6 +231,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     infoCell:{width:'25%',height:design.sample?25:design.layout==='results-with-sidebar'?32:36,paddingHorizontal:3,paddingVertical:1,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,justifyContent:'center'},
     infoLabel:{fontSize:6.5,color:theme.muted,lineHeight:7.5},
     infoValue:{fontSize:8.5,color:theme.ink,lineHeight:10},
+    smallLabel:{fontSize:8.5,color:theme.ink,lineHeight:10.5},
     table:{width:'100%',borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
     tableHead:{flexDirection:'row',backgroundColor:design.id==='modern-banner'?'#123F36':theme.accent,borderBottomWidth:0.5,borderColor:theme.border},
     th:{height:design.layout==='results-with-sidebar'?16:20,justifyContent:'center',alignItems:'center',paddingHorizontal:2,borderRightWidth:0.5,borderColor:theme.border},
@@ -436,7 +437,7 @@ function ReportCard({template,data,logo,assets={},components}) {
       {modernStatItems.map(([label,value])=><View key={label} style={{flexGrow:1,alignItems:'center'}}><Text style={{fontSize:7,color:theme.muted}}>{label}</Text><Text style={{fontSize:10,fontWeight:'bold',color:theme.accent}}>{textValue(value)}</Text></View>)}
     </View> : null}</>},
     {rank:sectionRank(['student-info'],1),key:'student-info',node:<>{sectionEnabled('student-info') ? <View style={styles.section}>
-      <View style={styles.grid}>{infoRowGroups.map((rows,rowIndex)=><View key={'info-row-'+rowIndex} style={styles.infoRow}>{rows.map((row,cellIndex)=>{const width=longStudentName?(rowIndex===0?(cellIndex===0?'50%':'25%'):(rows.length===3?'33.333%':'50%')):rows.some(item=>item[0]==='Admission No.')?(row[0]==='Admission No.'?'32%':'22.666%'):'25%';return <View key={row[0]} style={[styles.infoCell,{width:design.sample?'25%':width}]}><Text style={styles.infoLabel}>{String(row[0]).replace(/[–—-]$/,'')}</Text><Text style={styles.infoValue}>{row[1]==null||row[1]===''?DASH:String(row[1]).replace(/^\s*[-–—]\s*(?=\S)/,'')}</Text></View>;})}</View>)}</View></View> : null}</>},
+      <View style={styles.grid}>{infoRowGroups.map((rows,rowIndex)=><View key={'info-row-'+rowIndex} style={styles.infoRow}>{rows.map((row,cellIndex)=>{const width=longStudentName?(rowIndex===0?(cellIndex===0?'50%':'25%'):(rows.length===3?'33.333%':'50%')):rows.some(item=>item[0]==='Admission No.')?(row[0]==='Admission No.'?'32%':'22.666%'):'25%';return <View key={row[0]} style={[styles.infoCell,{width:design.sample?'25%':width}]}>{design.sample?<><Text style={styles.infoLabel}>{String(row[0]).replace(/[–—-]$/,'')}</Text><Text style={styles.infoValue}>{row[1]==null||row[1]===''?DASH:String(row[1]).replace(/^\s*[-–—]\s*(?=\S)/,'')}</Text></>:<Text style={styles.smallLabel}>{String(row[0]).replace(/[–—-]$/,'')}: {row[1]==null||row[1]===''?DASH:String(row[1]).replace(/^\s*[-–—]\s*(?=\S)/,'')}</Text>}</View>;})}</View>)}</View></View> : null}</>},
     {rank:sectionRank(['results'],2),key:'results',node:design.layout==='results-with-sidebar'?null:<><View style={styles.section}>
       {titleBar(design.id==='nursery-ratings'?'LEARNING AREAS':'SUBJECT RESULTS')}
       <View style={styles.table}>
