@@ -88,6 +88,8 @@ for(const item of cases){
   const prefix=pdfPath.replace(/\.pdf$/,'');
   execFileSync('pdftoppm',['-f','1','-l',String(Math.min(pages,2)),'-png','-r','120',pdfPath,prefix]);
   if(!pages||!sizeBytes)throw new Error('Empty sample PDF: '+item.file);
+  if(item.designId==='citadel-original-sample'&&(item.file.endsWith('-photo.pdf')||item.file.endsWith('-no-photo.pdf'))&&pages!==1)throw new Error('Citadel 12-subject normal report must fit on one A4 page: '+item.file+' ('+pages+' pages)');
+  if(item.designId==='citadel-original-sample'&&item.file.includes('-edge-cases.pdf')&&pages!==2)throw new Error('Citadel 18-subject report must use exactly two pages: '+item.file+' ('+pages+' pages)');
   if(item.file.includes('-edge-cases.pdf')&&pages<2)throw new Error('18-subject edge case must continue onto a second page: '+item.file);
   if(item.designId==='citadel-original-sample'&&item.file.includes('-edge-cases.pdf')){
     const secondPage=execFileSync('pdftotext',['-f','2','-l','2',pdfPath,'-'],{encoding:'utf8'}).replace(/\s+/g,' ');
