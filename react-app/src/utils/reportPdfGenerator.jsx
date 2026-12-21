@@ -260,7 +260,7 @@ function ReportCard({template,data,logo,assets={},components}) {
   const positionText=data.classPosition==null?DASH:
     (typeof data.classPosition==='string'&&/out of|of \d/i.test(data.classPosition)
       ? data.classPosition : ordinal(data.classPosition)+' out of '+(data.classSize || DASH)+' students');
-  const modernStatItems=design.id==='coming-kings-original-sample'
+  const modernStatItems=(design.id==='coming-kings-original-sample'
     ? [['TOTAL SUBJECTS',summary.subjectsOffered ?? subjects.length],['TERM AVERAGE',summary.average],['CUMULATIVE AVERAGE',summary.cumulativeAverage]]
     : [
     ...(reportShow.resultSummary!==false?[['TOTAL',summary.overallTotal],['AVERAGE',summary.average],
@@ -271,7 +271,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     ...(reportShow.attendance!==false&&attendance.percent!=null?[['ATTENDANCE',String(attendance.percent)+'%']]:[]),
     ...(reportShow.classSize!==false&&data.classSize!=null?[['PUPILS',data.classSize]]:[]),
     ...(reportShow.position!==false?[['POSITION',positionText]]:[]),
-  ].filter(([,value])=>value!==null&&value!==undefined&&value!=='');
+  ]).filter(([,value])=>value!==null&&value!==undefined&&value!=='');
   const baseFieldRows=[
     ['name','Student Name',student.name],['admissionNo','Admission No.',student.admissionNo],['gender','Gender',student.gender],['class','Class / Section',student.className || student.class],
     ['level','Education Level',student.level || student.educationLevel],['position','Class Position',positionText],
