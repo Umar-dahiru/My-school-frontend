@@ -42,3 +42,6 @@
 
 - The agent-designed Step 6 report samples are named Classic Green (`classic-green-sample`) and Classic Blue (`classic-blue-sample`). Their template palettes are fixed by the design definition and must not be overwritten by generic report appearance settings.
 - Fake School PDF fixtures must derive each summary total, maximum possible score and average from the exact subject rows rendered in that PDF. Keep two-CA and three-CA fixtures independently calculated.
+
+- Step 6 includes four sample designs: Classic Green (`classic-green-sample`), Classic Blue (`classic-blue-sample`), Coming King's Academy recreation (`coming-kings-original-sample`), and Citadel Demo Academy recreation (`citadel-original-sample`). Keep each ID unique and all four marked `sample:true`. Photo and QR display must follow the existing Tier 3 toggles; do not add fields or begin Step 7 until approved.
+- The original academy recreations are currently based on the owner's written layout descriptions; do not claim pixel-accurate comparison until original image files are available and reviewed.
