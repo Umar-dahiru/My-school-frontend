@@ -251,7 +251,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     domainTable:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border,flexGrow:1},
     commentRow:{flexDirection:'row',gap:8,alignItems:design.sample?'stretch':'flex-start'},
     commentBox:{minHeight:design.id==='citadel-original-sample'?22:design.sample?22:design.layout==='results-with-sidebar'?24:40,flexGrow:0,borderWidth:0.5,borderColor:theme.border,backgroundColor:['modern-banner','nursery-ratings'].includes(design.id)?theme.stripe:'#FFFFFF',padding:design.sample?3:design.layout==='results-with-sidebar'?3:5,justifyContent:design.sample?'flex-start':'center'},
-    commentText:{fontSize:design.layout==='results-with-sidebar'?7.5:8,lineHeight:design.sample?9:design.layout==='results-with-sidebar'?8.5:10,color:theme.ink},
+    commentText:{fontSize:design.layout==='results-with-sidebar'?7.5:8,lineHeight:1.15,color:theme.ink},
     signatureRow:{height:design.sample?22:24,flexDirection:'row',marginTop:3,borderWidth:0.5,borderColor:theme.border},
     signatureCell:{flexGrow:1,borderRightWidth:0.5,borderColor:theme.border,justifyContent:'center',paddingHorizontal:5},
     signatureLabel:{fontSize:7.5,color:theme.muted},
@@ -330,7 +330,6 @@ function ReportCard({template,data,logo,assets={},components}) {
   const schoolWidth=hasSchoolSummaryData?layout.schoolSummaryWidth+'%':'0%';
   const hasPrimary=level.includes('primary') || level.includes('nursery');
   const commentHeading=hasPrimary ? 'HEAD TEACHER\'S COMMENT' : 'CLASS TEACHER\'S COMMENT';
-  const sampleCommentHeight=value=>Math.max(22,Math.ceil(String(value??'').length/45)*9+6);
   const mainComment=hasPrimary ? (data.headTeacherComment || data.teacherComment) : data.teacherComment;
   const teacherName=data.signatures?.teacherName || data.teacherName || '';
   const principalName=data.signatures?.principalName || data.principalName || '';
@@ -353,16 +352,16 @@ function ReportCard({template,data,logo,assets={},components}) {
   const commentsBlock=sectionEnabled('comments') ? <View style={styles.section} wrap={false}>
     <View style={styles.commentRow}>
       <View style={{flexGrow:1,flexBasis:0}}>
-        {titleBar('PRINCIPAL COMMENT')}<View style={[styles.commentBox,design.sample?{minHeight:sampleCommentHeight(principalComment)}:null]}><Text style={[styles.commentText,design.sample?{flexGrow:0,flexShrink:0}:null]}>{principalComment}</Text></View>
+        {titleBar('PRINCIPAL COMMENT')}<View style={styles.commentBox}><Text style={[styles.commentText,{flexGrow:0,flexShrink:0}]}>{principalComment}</Text></View>
         <View style={{alignItems:'center',marginTop:design.sample?1:3}}>
           {assets.principalSignature?<Image src={assets.principalSignature} style={{width:82,height:18,objectFit:'contain'}}/>:<View style={{height:design.sample?8:12,borderBottomWidth:0.7,borderColor:theme.ink,width:82}}/>}
           <Text style={styles.signatureValue}>{principalName || DASH}</Text><Text style={styles.signatureLabel}>{data.principalDesignation || 'Principal'}</Text>
         </View>
       </View>
       <View style={{flexGrow:1,flexBasis:0}}>
-        {titleBar('CLASS TEACHER COMMENT')}<View style={[styles.commentBox,design.sample?{minHeight:sampleCommentHeight(classTeacherComment)}:null]}><Text style={[styles.commentText,design.sample?{flexGrow:0,flexShrink:0}:null]}>{classTeacherComment}</Text></View>
-        <View style={{alignItems:'center',marginTop:3}}>
-          {assets.teacherSignature?<Image src={assets.teacherSignature} style={{width:82,height:18,objectFit:'contain'}}/>:<View style={{height:12,borderBottomWidth:0.7,borderColor:theme.ink,width:82}}/>}
+        {titleBar('CLASS TEACHER COMMENT')}<View style={styles.commentBox}><Text style={[styles.commentText,design.sample?{flexGrow:0,flexShrink:0}:null]}>{classTeacherComment}</Text></View>
+        <View style={{alignItems:'center',marginTop:design.sample?1:3}}>
+          {assets.teacherSignature?<Image src={assets.teacherSignature} style={{width:82,height:18,objectFit:'contain'}}/>:<View style={{height:design.sample?8:12,borderBottomWidth:0.7,borderColor:theme.ink,width:82}}/>}
           <Text style={styles.signatureValue}>{teacherName || DASH}</Text><Text style={styles.signatureLabel}>{data.staffDesignation || data.teacherDesignation || 'Class Teacher'}</Text>
         </View>
       </View>
@@ -440,12 +439,11 @@ function ReportCard({template,data,logo,assets={},components}) {
     {rank:sectionRank(['student-info'],1)+0.1,key:'modern-stats',node:<>{['modern-banner','coming-kings-original-sample'].includes(design.id) && sectionEnabled('student-info') && modernStatItems.length ? <View style={{flexDirection:'row',justifyContent:'space-between',backgroundColor:'#EEF5F2',borderRadius:6,padding:6,marginTop:5}}>
       {modernStatItems.map(([label,value])=><View key={label} style={{flexGrow:1,alignItems:'center'}}><Text style={{fontSize:7,color:theme.muted}}>{label}</Text><Text style={{fontSize:10,fontWeight:'bold',color:theme.accent}}>{textValue(value)}</Text></View>)}
     </View> : null}</>},
-    {rank:sectionRank(['student-info'],1),key:'student-info',node:design.sample?<View wrap={false} style={[styles.section,styles.grid,{width:'100%',backgroundColor:'#FFFFFF'}]}>
-      {infoRowGroups.map((rows,rowIndex)=><View key={'sample-info-row-'+rowIndex} style={{height:30,flexDirection:'row'}}>
-        {rows.map(([label,value],cellIndex)=><View key={label} style={[styles.infoCell,{width:(100/Math.max(1,rows.length))+'%',height:30,borderRightWidth:cellIndex===rows.length-1?0:0.5}]}>
-          <Text style={{fontSize:6.5,color:theme.muted,lineHeight:8}}>{label}{'\\n'}<Text style={{fontSize:8.5,color:theme.ink,lineHeight:10}}>{value==null||value===''?DASH:String(value)}</Text></Text>
-        </View>)}
-      </View>)}
+    {rank:sectionRank(['student-info'],1),key:'student-info',node:design.sample?<View wrap={false} style={[styles.section,{width:'100%',height:48,flexGrow:0,flexShrink:0,position:'relative',padding:3,borderWidth:0.5,borderColor:theme.border,backgroundColor:'#FFFFFF'}]}>
+      <Text style={{position:'absolute',top:3,left:3,right:3,fontSize:6.5,color:theme.muted,lineHeight:8}}>{(infoRowGroups[0]||[]).map(([label])=>label).join('  |  ')}</Text>
+      <Text style={{position:'absolute',top:12,left:3,right:3,fontSize:8.5,color:theme.ink,lineHeight:10}}>{(infoRowGroups[0]||[]).map(([,value])=>value==null||value===''?DASH:String(value)).join('  |  ')}</Text>
+      <Text style={{position:'absolute',top:26,left:3,right:3,fontSize:6.5,color:theme.muted,lineHeight:8}}>{(infoRowGroups[1]||[]).map(([label])=>label).join('  |  ')}</Text>
+      <Text style={{position:'absolute',top:35,left:3,right:3,fontSize:8.5,color:theme.ink,lineHeight:10}}>{(infoRowGroups[1]||[]).map(([,value])=>value==null||value===''?DASH:String(value)).join('  |  ')}</Text>
     </View>:<><View style={styles.section}>
       <View style={styles.grid}>{infoRowGroups.map((rows,rowIndex)=><View key={'info-row-'+rowIndex} style={styles.infoRow}>{rows.map((row,cellIndex)=>{const width=longStudentName?(rowIndex===0?(cellIndex===0?'50%':'25%'):(rows.length===3?'33.333%':'50%')):rows.some(item=>item[0]==='Admission No.')?(row[0]==='Admission No.'?'32%':'22.666%'):'25%';return <View key={row[0]} style={[styles.infoCell,{width}]}><Text style={{fontSize:8.5,color:theme.ink}}>{String(row[0]).replace(/[–—-]$/,'')}: {row[1]==null||row[1]===''?DASH:String(row[1]).replace(/^\\s*[-–—]\\s*(?=\\S)/,'')}</Text></View>;})}</View>)}</View>
     </View></>},
