@@ -326,6 +326,7 @@ function ReportCard({template,data,logo,assets={},components}) {
   const principalName=data.signatures?.principalName || data.principalName || '';
   const mainTitle=mainComment ? commentHeading : (commentFields[0]?.[0] || commentHeading);
   const tableColumns=design.id==='nursery-ratings' ? [{id:'no',width:0},{id:'subject',width:'48%'},{id:'grade',width:'18%'},{id:'remark',width:'34%'}].filter(column=>column.width!==0) : layout.tableColumns;
+  if(design.layout==='results-with-sidebar')console.log('CITADEL_DEBUG',JSON.stringify({columns:tableColumns.map(column=>({id:column.id,width:column.width})),firstSubject:subjects[0]}));
   const sectionOrder=layout.sectionOrder || [];
   const sectionRank=(ids,fallback)=>getSectionOrderRank(sectionOrder,ids,fallback);
   const schoolDomainParts=[
