@@ -23,7 +23,7 @@ const base={
   student:{id:'FAKE-001',name:'Aisha Ibrahim',admissionNo:'FS/JSS1/2026/001',gender:'Female',className:'JSS 1',level:'JSS'},
   term:'First Term',session:'2026/2027',dateIssued:'20 December 2026',reportTitle:'STUDENT PERFORMANCE REPORT',
   attendance:{opened:60, present:57,late:1,absent:2,percent:95,status:'Good'},
-  summary:{subjectsOffered:10,subjectsWithResults:10,overallTotal:subjects.reduce((sum,item)=>sum+item.total,0),maximumTotal:1000,average:92.7,grade:'A',passed:10,failed:0},
+  summary:{subjectsOffered:10,subjectsWithResults:10,overallTotal:subjects.reduce((sum,item)=>sum+item.total,0),maximumTotal:1000,average:92.7,cumulativeAverage:88.6,grade:'A',passed:10,failed:0},
   classPosition:4,classSize:32,promotion:'Promoted',nextTermBegins:'12 January 2027',
   gradeKey:[{range:'80-100',grade:'A',label:'Excellent'},{range:'70-79',grade:'B',label:'Very Good'},{range:'60-69',grade:'C',label:'Good'},{range:'50-59',grade:'D',label:'Pass'},{range:'0-49',grade:'F',label:'Fail'}],
   teacherComment:'Aisha is a diligent learner who participates actively and completes her assignments on time.',
