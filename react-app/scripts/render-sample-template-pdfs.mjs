@@ -105,6 +105,10 @@ for(const item of cases){
     if(!secondPage.includes('PSYCHOMOTOR DOMAIN')||!secondPage.includes('AFFECTIVE DOMAIN')||!secondPage.includes('SCHOOL SUMMARY')||!secondPage.includes('PRINCIPAL COMMENT')||!secondPage.includes('CLASS TEACHER COMMENT'))throw new Error('Page two is missing development, school summary or comments: '+item.file);
   }
   const pdfText=execFileSync('pdftotext',[pdfPath,'-'],{encoding:'utf8'}).replace(/\s+/g,' ').toLowerCase();
+  const layoutText=execFileSync('pdftotext',['-layout',pdfPath,'-'],{encoding:'utf8'});
+  const layoutLines=layoutText.split(/\r?\n/);
+  const feeLabelIndex=layoutLines.findIndex(line=>/next term fees/i.test(line));
+  const feeValueLine=feeLabelIndex>=0?layoutLines.slice(feeLabelIndex+1).find(line=>line.trim()):'';
   const requiredStudentDetails=[['student name',item.data.student?.name],['admission number',item.data.student?.admissionNo],['class',item.data.student?.className || item.data.student?.class],['gender',item.data.student?.gender]];
   for(const [label,value] of requiredStudentDetails){const expected=String(value ?? '').replace(/\s+/g,' ').trim().toLowerCase();if(expected&&!pdfText.includes(expected))throw new Error('Student '+label+' missing from PDF text: '+item.file+'; expected='+JSON.stringify(value));}
   if(pdfText.includes('cumulative average'))throw new Error('Cumulative average must remain hidden: '+item.file);
@@ -113,7 +117,7 @@ for(const item of cases){
   if((pdfText.match(/next term begins/g)||[]).length!==1)throw new Error('Next term begins must appear only in School Summary, not the footer: '+item.file);
   if(pdfText.indexOf('school summary')>pdfText.indexOf('principal comment'))throw new Error('School Summary must appear above the comment panels: '+item.file);
   if(!item.file.includes('missing-comments-signatures-fees')&&(!pdfText.includes('25,000')||!pdfText.includes('fee notes')))throw new Error('Fixture fee amount and fee note did not reach the school summary: '+item.file);
-  if(item.file.includes('missing-comments-signatures-fees')&&(!pdfText.includes('principal comment')||!pdfText.includes('class teacher comment')||pdfText.includes('25,000')||pdfText.includes('fee notes')||!pdfText.includes('next term fees —')))throw new Error('Missing comment/signature/fee fixture was not rendered correctly: '+item.file);
+  if(item.file.includes('missing-comments-signatures-fees')&&(!pdfText.includes('principal comment')||!pdfText.includes('class teacher comment')||pdfText.includes('25,000')||pdfText.includes('fee notes')||!feeValueLine.includes('—')))throw new Error('Missing comment/signature/fee fixture was not rendered correctly: '+item.file);
   console.log(item.file+': '+pages+' page(s), '+sizeBytes+' bytes');
 }
 await vite.close();
