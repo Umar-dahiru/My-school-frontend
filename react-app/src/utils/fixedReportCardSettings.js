@@ -61,6 +61,7 @@ export function buildReportTemplate(settings, level) {
     .map(id=>id==='results-with-sidebar'?'results':id)
     .filter(id=>{
       if(!definitions[id])return false;
+      if(id==='footer'&&!design.sample&&show.nextTermAndFees===false)return false;
       const toggle=sectionToggle[id];
       return !toggle || ((design.supports||[]).includes(toggle) && show[toggle]!==false);
     })
