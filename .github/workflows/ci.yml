@@ -4,6 +4,7 @@ name: Frontend CI
 # Validate the updated renderer, sample mapping and 18-subject fixtures.
 # Check subject text wrapping and original academy header banners.
 # Debug subject cell data in the report PDF fixture run.
+# Cancel superseded dev runs so the latest validation can start promptly.
 
 on:
   workflow_dispatch:
@@ -17,7 +18,7 @@ permissions:
 
 concurrency:
   group: frontend-ci-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   javascript-syntax:
