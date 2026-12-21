@@ -64,7 +64,7 @@ for(const design of REPORT_DESIGNS){
     if(expectedSchoolName&&!containsText(expectedSchoolName))throw new Error('School name missing from PDF text: '+filename);
     if(expectedStudentName&&!String(expectedStudentName).split(/\s+/).every(part=>containsText(part)))throw new Error('Student name missing from PDF text: '+filename);
     if(expectedComment&&!containsText(expectedComment))throw new Error('Comment text missing from PDF text: '+filename);
-    if(firstExpectedSubject&&!containsText(firstExpectedSubject))throw new Error('First subject or learning area missing from PDF text: '+filename);
+    if(firstExpectedSubject&&!containsText(firstExpectedSubject))throw new Error('First subject or learning area missing from PDF text: '+filename+'; extracted text: '+normalizedText.slice(0,1800));
     if(design.id==='classic-green'&&caseName==='attendance-off'){
       if(containsText('ATTENDANCE SUMMARY'))throw new Error('Disabled attendance section remains in PDF: '+filename);
       if(!containsText('SUBJECT PERFORMANCE SUMMARY'))throw new Error('Other summary content did not reflow after attendance was disabled: '+filename);
