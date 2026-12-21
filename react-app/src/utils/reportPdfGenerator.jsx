@@ -67,6 +67,8 @@ function hydrate(data) {
   const meta = data.meta || {};
   const reportSettings = data.reportSettings || meta.reportSettings || meta.extras || {};
   const level = data.student?.level || meta.class?.level || '';
+  const sectionSettings = reportSettings.levels?.[level] || reportSettings.levels?.[String(level).toLowerCase()] || {};
+  const savedSignatures = data.signatures || {};
   const header = reportSettings.header || {};
   const layout = reportSettings.layouts?.[level] || {};
   const school = data.school || meta.school || {};
@@ -82,6 +84,7 @@ function hydrate(data) {
     period:data.period || meta.period || reportSettings.period || {},
     fees:data.fees || meta.fees || reportSettings.fees || reportSettings.fee || {},
     reportSettings,
+    signatures:{...savedSignatures,principalName:savedSignatures.principalName || sectionSettings.principalName || '',principalImage:savedSignatures.principalImage || sectionSettings.signature || null},
     developmentSettings:data.developmentSettings || reportSettings.developmentSettings?.settings || {},
     customFields:data.customFields || meta.customFields || layout.customFields || [],
   };
@@ -192,18 +195,16 @@ function ReportCard({template,data,logo,assets={},components}) {
   const subjects=(design.id==='nursery-ratings' && Array.isArray(data.learningAreas) && data.learningAreas.length
     ? data.learningAreas.map(item=>({...item,subject:item.learningArea || item.name || item.subject,remark:item.remark || item.comment}))
     : sourceSubjects).filter(isRealSubject);
-  const commentFields=[
-    ['CLASS TEACHER\'S COMMENT',data.teacherComment || development.teacherComment],
-    ['HEAD TEACHER\'S COMMENT',data.headTeacherComment],
-    ['PRINCIPAL\'S COMMENT',data.principalComment],
-  ].filter(item=>item[1]);
+  const classTeacherComment=data.teacherComment || data.headTeacherComment || development.teacherComment || '';
+  const principalComment=data.principalComment || '';
+  const commentFields=[['CLASS TEACHER\'S COMMENT',classTeacherComment],['PRINCIPAL\'S COMMENT',principalComment]];
   const secondaryComments=[
     ['CLASS TEACHER\'S COMMENT',data.teacherComment || development.teacherComment],
     ['PRINCIPAL\'S COMMENT',data.principalComment],
   ].filter(item=>item[1]);
   const styles=StyleSheet.create({
     page:{paddingTop:template.page?.margin || 28,paddingHorizontal:template.page?.margin || 28,paddingBottom:34,fontFamily,fontSize:template.page?.baseFont || 10,color:theme.ink,backgroundColor:theme.pageBg,borderWidth:(design.pageDecor?.border==='thin'||template.features?.showPageBorder)?0.6:0,borderColor:theme.border},
-    header:{height:74,flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:['modern-banner','coming-kings-original-sample','citadel-original-sample'].includes(design.id)?theme.headerFill:'transparent',borderRadius:['modern-banner','coming-kings-original-sample','citadel-original-sample'].includes(design.id)?6:0,paddingHorizontal:['modern-banner','coming-kings-original-sample','citadel-original-sample'].includes(design.id)?8:0},
+    header:{height:design.blockVariants.header==='banner-compact'?58:74,flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:['modern-banner','coming-kings-original-sample','citadel-original-sample'].includes(design.id)?theme.headerFill:'transparent',borderRadius:['modern-banner','coming-kings-original-sample','citadel-original-sample'].includes(design.id)?6:0,paddingHorizontal:['modern-banner','coming-kings-original-sample','citadel-original-sample'].includes(design.id)?6:0},
     logoSlot:{width:66,height:62,justifyContent:'center',alignItems:'flex-start'},
     logo:{width:56,height:56,objectFit:'contain'},
     headerText:{flexGrow:1,flexBasis:0,alignItems:'center',justifyContent:'center',paddingHorizontal:2},
@@ -215,12 +216,12 @@ function ReportCard({template,data,logo,assets={},components}) {
     schoolName:{fontSize:design.id==='nigerian-dense'?13:12,fontWeight:'bold',color:['modern-banner','coming-kings-original-sample','citadel-original-sample'].includes(design.id)?'#FFFFFF':theme.accent,textAlign:design.id==='nursery-ratings'?'left':'center'},
     motto:{fontSize:8.5,fontStyle:'italic',color:['modern-banner','coming-kings-original-sample','citadel-original-sample'].includes(design.id)?'#FFFFFF':theme.muted,textAlign:'center',marginTop:3},
     headerLine:{fontSize:8,color:['modern-banner','coming-kings-original-sample','citadel-original-sample'].includes(design.id)?'#FFFFFF':theme.muted,textAlign:'center',marginTop:2},
-    reportBar:{marginTop:2,backgroundColor:theme.headerFill,borderRadius:tokens.radius ?? 6,paddingVertical:3,paddingHorizontal:8,alignItems:design.id==='nursery-ratings'?'flex-start':'center',justifyContent:'center'},
+    reportBar:{marginTop:2,backgroundColor:theme.headerFill,borderRadius:tokens.radius ?? 6,paddingVertical:design.blockVariants.header==='banner-compact'?2:3,paddingHorizontal:8,alignItems:design.id==='nursery-ratings'?'flex-start':'center',justifyContent:'center'},
     reportTitle:{fontSize:design.id==='nigerian-dense'?9:10.5,fontWeight:'bold',color:design.id==='nursery-ratings'?theme.accent:'#ffffff',textAlign:design.id==='nursery-ratings'?'left':'center'},
     reportSub:{fontSize:8.5,color:design.id==='nursery-ratings'?theme.accent:design.id==='modern-banner'?theme.accent2:'#ffffff',marginTop:2},
     section:{marginTop:5},
-    sectionBar:{backgroundColor:theme.accent,borderRadius:5,paddingVertical:4,paddingHorizontal:7,marginBottom:0},
-    sectionTitle:{fontSize:9,fontWeight:'bold',color:'#ffffff'},
+    sectionBar:{backgroundColor:theme.accent,borderRadius:3,paddingVertical:2,paddingHorizontal:5,marginBottom:0},
+    sectionTitle:{fontSize:8,fontWeight:'bold',color:'#ffffff'},
     grid:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
     infoRow:{height:36,flexDirection:'row',alignItems:'stretch'},
     infoCell:{width:'25%',height:36,paddingHorizontal:5,paddingVertical:3,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,justifyContent:'center'},
@@ -264,13 +265,13 @@ function ReportCard({template,data,logo,assets={},components}) {
     (typeof data.classPosition==='string'&&/out of|of \d/i.test(data.classPosition)
       ? data.classPosition : ordinal(data.classPosition)+' out of '+(data.classSize || DASH)+' students');
   const modernStatItems=(design.id==='coming-kings-original-sample'
-    ? [['TOTAL SUBJECTS',summary.subjectsOffered ?? subjects.length],['TERM AVERAGE',summary.average],['CUMULATIVE AVERAGE',summary.cumulativeAverage]]
+    ? [['TOTAL SUBJECTS',summary.subjectsOffered ?? subjects.length],['TERM AVERAGE',summary.average]]
     : [
     ...(reportShow.resultSummary!==false?[['TOTAL',summary.overallTotal],['AVERAGE',summary.average],
       ...(summary.aggregate!=null?[['AGGREGATE',summary.aggregate]]:[]),
       ...(summary.division!=null?[['DIVISION',summary.division]]:[]),
       ...(reportShow.classAverage!==false&&summary.classAverage!=null?[['CLASS AVG.',summary.classAverage]]:[])] : []),
-    ...(summary.cumulativeAverage!=null?[['CUM. AVG.',summary.cumulativeAverage]]:[]),
+
     ...(reportShow.attendance!==false&&attendance.percent!=null?[['ATTENDANCE',String(attendance.percent)+'%']]:[]),
     ...(reportShow.classSize!==false&&data.classSize!=null?[['PUPILS',data.classSize]]:[]),
     ...(reportShow.position!==false?[['POSITION',positionText]]:[]),
@@ -292,20 +293,17 @@ function ReportCard({template,data,logo,assets={},components}) {
   const titleBar=title=><View style={styles.sectionBar}><Text style={styles.sectionTitle}>{title}</Text></View>;
   const pairTable=(title,rows,width)=> <View style={[styles.summaryTable,{width,flexGrow:design.id==='citadel-original-sample'?0:1,flexBasis:design.id==='citadel-original-sample'?'auto':0}]}>{titleBar(title)}<View style={styles.table}>{rows.map((row,index)=><View key={title+index} style={[styles.keyRow,{height:rows.length?Math.max(10,78/rows.length):10,minHeight:rows.length?Math.max(10,78/rows.length):10}]}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{textValue(row[1])}</Text></View></View>)}</View></View>;
   const performanceRows=[
-    ['Total subjects',summary.subjectsOffered ?? subjects.length],
-    ['Subjects passed',summary.passed],
-    ['Subjects failed',summary.failed],
-    ['Overall total',summary.overallTotal === undefined ? DASH : summary.overallTotal+' / '+(summary.maximumTotal ?? subjects.length*100)],
-    ['Average',summary.average],
-    ['Grade',summary.grade],
+    ['Total subjects',summary.subjectsOffered ?? subjects.length],['Subjects passed',summary.passed],['Subjects failed',summary.failed],
+    ['Overall total',(summary.overallTotal==null?DASH:summary.overallTotal)+' / '+(summary.maximumTotal ?? subjects.length*100)],
+    ['Average',summary.average],['Grade',summary.grade],
     ['Position in class',data.classPosition==null?DASH:(typeof data.classPosition==='string'&&/out of|of \d/i.test(data.classPosition)?data.classPosition:ordinal(data.classPosition)+' of '+(data.classSize || DASH))],
-  ].filter(([,value])=>value!==null&&value!==undefined&&value!=='');
+  ];
   const attendanceRows=[
     ['Days school opened',attendance.opened],['Days present',attendance.present],['Days late',attendance.late],
     ['Days absent',attendance.absent],['Attendance (%)',attendance.percent==null?null:String(attendance.percent)+'%'],
     ['Status',attendance.opened==null?null:(attendance.status || (Number(attendance.percent)>=75?'Satisfactory':'Needs review'))],
   ].filter(([,value])=>value!==null&&value!==undefined&&value!=='');
-  const gradeRows=(gradeKey.length ? gradeKey : []).map(item=>[item.range,(item.grade || '')+' — '+(item.label || item.remark || '')]).filter(row=>row[0] || row[1]);
+  const gradeRows=(gradeKey.length ? gradeKey : []).map(item=>[item.range,(item.grade || '')+' — '+(item.label || item.remark || ''),item.color || theme.accent]).filter(row=>row[0] || row[1]);
   const domainRowCount=Math.max(1,affectiveTraits.length,psychomotorTraits.length);
   const domain=(name,traits,values,width)=> <View style={[styles.domainTable,{width,flexGrow:design.id==='citadel-original-sample'&&width==='100%'?0:1,flexBasis:design.id==='citadel-original-sample'&&width==='100%'?'auto':0}]}>{titleBar(design.id==='nursery-ratings'?(name==='AFFECTIVE'?'HOW I AM GROWING':'HOW I CAN DO THINGS'):name+' DOMAIN')}<View>{Array.from({length:domainRowCount},(_,index)=>traits[index] || {id:'empty-'+name+'-'+index,label:''}).map((trait,index)=>{
     const filler=!traits[index];
@@ -342,35 +340,44 @@ function ReportCard({template,data,logo,assets={},components}) {
   const schoolDomainBlock=schoolDomainParts.length && design.id!=='citadel-original-sample' ? <View style={[styles.section,styles.schoolDomainRow]} wrap={false}>
     {schoolDomainParts.map(item=><React.Fragment key={item.key}>{item.node}</React.Fragment>)}
   </View> : null;
-  const hasCommentData=Boolean(data.teacherComment||data.headTeacherComment||data.principalComment||teacherName||principalName||assets.teacherSignature||assets.principalSignature);
-  const hasCommentText=Boolean(mainComment || secondaryComments.length);
-  const commentsBlock=sectionEnabled('comments')&&hasCommentData ? <View style={styles.section} wrap={false}>
-    {hasCommentText ? (secondary || design.id==='modern-banner' || design.id==='nursery-ratings' || design.id==='nigerian-dense') && secondaryComments.length>1
-      ? <View style={styles.commentRow}>{secondaryComments.slice(0,2).map(item=><View key={item[0]} style={{flexGrow:1,flexBasis:0}}>{titleBar(item[0])}<View style={styles.commentBox}><Text style={styles.commentText}>{item[1]}</Text></View></View>)}</View>
-      : <>{titleBar(mainTitle)}<View style={styles.commentBox}><Text style={styles.commentText}>{textValue(mainComment)}</Text></View></> : null}
-    <View style={[styles.signatureRow,{height:24}]}>
-      <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Class teacher</Text><Text style={styles.signatureValue}>{teacherName || DASH}</Text></View>
-      <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Signature</Text>{assets.teacherSignature ? <Image src={assets.teacherSignature} style={{width:70,height:15,objectFit:'contain'}}/> : <View style={{height:10,borderBottomWidth:0.7,borderColor:theme.ink,width:70}}/>}</View>
-      <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Principal</Text><Text style={styles.signatureValue}>{principalName || DASH}</Text></View>
-      <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Signature</Text>{assets.principalSignature ? <Image src={assets.principalSignature} style={{width:70,height:15,objectFit:'contain'}}/> : <View style={{height:10,borderBottomWidth:0.7,borderColor:theme.ink,width:70}}/>}</View>
-      <View style={[styles.signatureCell,{borderRightWidth:0}]}><Text style={styles.signatureLabel}>Date</Text><Text style={styles.signatureValue}>{textValue(data.dateIssued)}</Text></View>
+  const commentsBlock=sectionEnabled('comments') ? <View style={styles.section} wrap={false}>
+    <View style={styles.commentRow}>
+      <View style={{flexGrow:1,flexBasis:0}}>
+        {titleBar('PRINCIPAL COMMENT')}<View style={styles.commentBox}><Text style={styles.commentText}>{textValue(principalComment)}</Text></View>
+        <View style={{alignItems:'center',marginTop:3}}>
+          {assets.principalSignature?<Image src={assets.principalSignature} style={{width:82,height:18,objectFit:'contain'}}/>:<View style={{height:12,borderBottomWidth:0.7,borderColor:theme.ink,width:82}}/>}
+          <Text style={styles.signatureValue}>{principalName || DASH}</Text><Text style={styles.signatureLabel}>{data.principalDesignation || 'Principal'}</Text>
+        </View>
+      </View>
+      <View style={{flexGrow:1,flexBasis:0}}>
+        {titleBar('CLASS TEACHER COMMENT')}<View style={styles.commentBox}><Text style={styles.commentText}>{textValue(classTeacherComment)}</Text></View>
+        <View style={{alignItems:'center',marginTop:3}}>
+          {assets.teacherSignature?<Image src={assets.teacherSignature} style={{width:82,height:18,objectFit:'contain'}}/>:<View style={{height:12,borderBottomWidth:0.7,borderColor:theme.ink,width:82}}/>}
+          <Text style={styles.signatureValue}>{teacherName || DASH}</Text><Text style={styles.signatureLabel}>{data.staffDesignation || data.teacherDesignation || 'Class Teacher'}</Text>
+        </View>
+      </View>
     </View>
-    {template.features?.showStamp ? <View style={[styles.signatureCell,{width:60,borderRightWidth:0,alignItems:'center'}]}>{assets.stamp?<Image src={assets.stamp} style={{width:44,height:44,objectFit:'contain'}}/>:<View style={{width:42,height:42,borderWidth:1,borderStyle:'dashed',borderColor:theme.muted,borderRadius:21,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:6,color:theme.muted}}>STAMP</Text></View>}</View>:null}
   </View> : null;
   const gradeKeyBlock=sectionEnabled('grade-key')&&gradeRows.length ? <View style={[styles.summaryTable,design.id==='citadel-original-sample'?{width:'100%',flexGrow:0,flexBasis:'auto'}:null]}>{titleBar('KEY TO GRADES')}{design.id==='modern-banner'
     ? <View style={{flexDirection:'row',flexWrap:'wrap',padding:3,backgroundColor:theme.stripe}}>{gradeRows.map((row,index)=><Text key={'grade'+index} style={{fontSize:6.5,color:theme.ink,marginRight:5}}>{row[0]} · {row[1]}</Text>)}</View>
     : design.id==='nigerian-dense'
       ? <View style={{flexDirection:'row',flexWrap:'wrap',borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border}}>{gradeRows.map((row,index)=><View key={'grade'+index} style={{width:'33.333%',padding:3,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,alignItems:'center'}}><Text style={{fontSize:6.5,color:theme.muted}}>{row[0]}</Text><Text style={{fontSize:8,fontWeight:'bold',color:theme.accent}}>{row[1]}</Text></View>)}</View>
       : <View style={styles.table}>{gradeRows.map((row,index)=><View key={'grade'+index} style={[styles.keyRow,{height:Math.max(10,78/gradeRows.length),minHeight:Math.max(10,78/gradeRows.length)}]}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{row[1]}</Text></View></View>)}</View>}</View> : null;
+  const performanceSummaryBlock=<View style={[styles.section,{width:'100%'}]}>{titleBar('PERFORMANCE SUMMARY')}<View style={{width:'100%',flexDirection:'row',flexWrap:'wrap',borderWidth:0.5,borderColor:theme.border}}>{performanceRows.map((row,index)=><View key={'performance-'+index} style={{flexGrow:1,flexBasis:'13%',minWidth:66,paddingHorizontal:4,paddingVertical:3,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border}}><Text style={{fontSize:6.5,color:theme.muted}}>{row[0]}</Text><Text style={{fontSize:8.5,fontWeight:'bold',color:theme.ink}}>{textValue(row[1])}</Text></View>)}</View></View>;
   const summaryParts=[
-    {rank:sectionRank(['summary'],3),key:'summary',node:sectionEnabled('summary')?pairTable('SUBJECT PERFORMANCE SUMMARY',performanceRows,design.id==='citadel-original-sample'?'100%':undefined):null},
+    {rank:sectionRank(['summary'],3),key:'summary',node:sectionEnabled('summary')?(design.sample?performanceSummaryBlock:pairTable('SUBJECT PERFORMANCE SUMMARY',performanceRows)):null},
     {rank:sectionRank(['attendance'],4),key:'attendance',node:sectionEnabled('attendance')&&attendanceRows.length?pairTable('ATTENDANCE SUMMARY',attendanceRows,design.id==='citadel-original-sample'?'100%':undefined):null},
     {rank:sectionRank(['grade-key'],5),key:'grade-key',node:gradeKeyBlock},
   ].filter(item=>item.node).sort((a,b)=>a.rank-b.rank);
-  const citadelLayoutBlock=design.id==='citadel-original-sample' ? <View style={{flexDirection:'row',gap:8,alignItems:'flex-start',marginTop:5}} wrap={false}>
-    <View style={{width:'49%'}}>{summaryParts.find(item=>item.key==='summary')?.node}{summaryParts.find(item=>item.key==='grade-key')?.node}</View>
-    <View style={{width:'49%'}}>{summaryParts.find(item=>item.key==='attendance')?.node}{layout.affective?domain('AFFECTIVE',affectiveTraits,affectiveValues,'100%'):null}{layout.psychomotor?domain('PSYCHOMOTOR',psychomotorTraits,psychomotorValues,'100%'):null}</View>
+  const citadelResultsBlock=<View style={[styles.section,{width:'68%'}]}>{titleBar('SUBJECT RESULTS')}<View style={styles.table}><View fixed style={styles.tableHead}>{tableColumns.map(column=><View key={column.id} style={[styles.th,{width:column.width}]}><Text style={styles.thText}>{({no:'No.',subject:'Subject',ca1:'CA1',ca2:'CA2',ca3:'CA3',exam:'Exam',total:'Total',grade:'Grade',remark:'Remark'})[column.id]}</Text></View>)}</View>{subjects.map((subject,index)=>{const subjectName=subject.subject||subject.subjectName||subject.learningArea||subject.name||'';const rowHeight=Math.max(layout.rowHeight,subjectName.length>28?28:layout.rowHeight);const gradeColor=subject.gradeColor||subject.color||gradeKey.find(item=>item.grade===subject.grade)?.color||theme.accent;return <View key={subject.id||subject.subject||index} wrap={false} style={[styles.tr,{height:rowHeight,backgroundColor:index%2===0?theme.stripe:'#ffffff'}]}>{tableColumns.map((column,columnIndex)=>{const value=column.id==='no'?index+1:column.id==='subject'?subjectName:subject[column.id];return <View key={column.id} style={[styles.td,{width:column.width,height:rowHeight},columnIndex===tableColumns.length-1?{borderRightWidth:0}:null]}>{column.id==='subject'?<Text style={{fontSize:fontSize,color:theme.ink,textAlign:'left'}}>{subjectName}</Text>:column.id==='grade'&&value!=null&&value!==''?<View style={{backgroundColor:gradeColor,borderRadius:4,paddingHorizontal:4,paddingVertical:1}}><Text style={{fontSize:fontSize-1,fontWeight:'bold',color:'#FFFFFF'}}>{String(value)}</Text></View>:<Text style={styles.tdText}>{textValue(value)}</Text>}</View>;})}</View>;})}</View></View>;
+  const citadelLayoutBlock=design.layout==='results-with-sidebar' ? <View style={{flexDirection:'row',gap:8,alignItems:'flex-start',marginTop:3}} wrap={false}>
+    {citadelResultsBlock}
+    <View style={{width:'30%'}}>{summaryParts.find(item=>item.key==='attendance')?.node}{summaryParts.find(item=>item.key==='grade-key')?.node}</View>
   </View> : null;
+  const citadelDomainsBlock=<View style={[styles.section,{flexDirection:'row',gap:8,alignItems:'stretch'}]} wrap={false}>
+    {layout.psychomotor?domain('PSYCHOMOTOR',psychomotorTraits,psychomotorValues,'49%'):null}
+    {layout.affective?domain('AFFECTIVE',affectiveTraits,affectiveValues,'49%'):null}
+  </View>;
   const orderedPrimaryBlocks=[
     {rank:sectionRank(['header'],0),key:'header',node:<>{sectionEnabled('header') ? <><View style={[styles.header,design.id==='citadel-original-sample'?{borderBottomWidth:2,borderColor:theme.accent,paddingBottom:4}:null]}>
       <View style={styles.logoSlot}>{logo && showLogo ? <Image src={logo} style={styles.logo}/> : null}</View>
@@ -391,7 +398,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     </View> : null}</>},
     {rank:sectionRank(['student-info'],1),key:'student-info',node:<>{sectionEnabled('student-info') ? <View style={styles.section}>
       <View style={styles.grid}>{infoRowGroups.map((rows,rowIndex)=><View key={'info-row-'+rowIndex} style={styles.infoRow}>{rows.map((row,cellIndex)=>{const width=longStudentName?(rowIndex===0?(cellIndex===0?'50%':'25%'):(rows.length===3?'33.333%':'50%')):rows.some(item=>item[0]==='Admission No.')?(row[0]==='Admission No.'?'32%':'22.666%'):'25%';return <View key={row[0]} style={[styles.infoCell,{width}]}><Text style={[styles.smallLabel,{color:theme.ink}]}>{String(row[0]).replace(/[–—-]$/,'')}: {row[1]==null||row[1]===''?DASH:String(row[1]).replace(/^\s*[-–—]\s*(?=\S)/,'')}</Text></View>;})}</View>)}</View></View> : null}</>},
-    {rank:sectionRank(['results'],2),key:'results',node:<><View style={styles.section}>
+    {rank:sectionRank(['results'],2),key:'results',node:design.layout==='results-with-sidebar'?null:<><View style={styles.section}>
       {titleBar(design.id==='nursery-ratings'?'LEARNING AREAS':'SUBJECT RESULTS')}
       <View style={styles.table}>
         <View fixed style={styles.tableHead}>
@@ -402,14 +409,14 @@ function ReportCard({template,data,logo,assets={},components}) {
           const rowHeight=Math.max(layout.rowHeight,subjectName.length>28?28:layout.rowHeight);
           const remarkColor=subject.gradeColor || subject.color || gradeKey.find(item=>item.grade===subject.grade)?.color || theme.accent;
           return <View key={subject.id || subject.subject || index} wrap={false} style={[styles.tr,{height:rowHeight,backgroundColor:index%2===0?theme.stripe:'#ffffff'}]}>
-            {tableColumns.map(column=>{
+            {tableColumns.map((column,columnIndex)=>{
               const value=column.id==='no'?index+1:column.id==='subject'?subjectName:subject[column.id];
               const isLeft=column.id==='subject';
               const cellStyle=[styles.td,{width:column.width,height:rowHeight},...(isLeft?[styles.leftCell]:[])];
               const textStyle=[styles.tdText,...(isLeft?[styles.leftText,{lineHeight:fontSize+1,width:'100%',color:theme.ink}]:[])];
-              return <View key={column.id} style={cellStyle}>{column.id==='subject'
+              return <View key={column.id} style={[cellStyle,columnIndex===tableColumns.length-1?{borderRightWidth:0}:null]}>{column.id==='subject'
                 ? <Text style={{fontSize:fontSize,color:theme.ink,textAlign:'left',width:Math.max(40,Number(column.width)-12)}}>{String(subjectName)}</Text>
-                : column.id==='remark'&&value!=null&&value!==''
+                : column.id==='grade'&&value!=null&&value!==''
                   ? <View style={{backgroundColor:remarkColor,borderRadius:5,paddingHorizontal:5,paddingVertical:2}}><Text style={{fontSize:fontSize-1,fontWeight:'bold',color:'#FFFFFF',textAlign:'center'}}>{String(value)}</Text></View>
                   : <Text style={textStyle}>{textValue(value)}</Text>}</View>;
             })}
@@ -418,10 +425,8 @@ function ReportCard({template,data,logo,assets={},components}) {
       </View>
       {summary.subjectsWithResults < summary.subjectsOffered ? <Text style={{fontSize:7.5,color:theme.muted,marginTop:2}}>Some results are incomplete. Overall results are pending.</Text> : null}
     </View></>},
-    {rank:sectionRank(['summary','attendance','grade-key'],3),key:'summary-group',node:<>{design.id==='nursery-ratings' ? (sectionEnabled('grade-key')&&gradeRows.length ? <View style={{flexDirection:'row',flexWrap:'wrap',marginTop:5,padding:5,backgroundColor:theme.stripe,borderRadius:5}}>{gradeRows.map((row,index)=><Text key={'nursery-grade-'+index} style={{fontSize:7,color:theme.ink,marginRight:8}}>{row[0]} · {row[1]}</Text>)}</View>:null) : design.id==='citadel-original-sample' ? citadelLayoutBlock : summaryParts.length ? <View style={[styles.section,styles.summaryRow]} wrap={false}>
-      {summaryParts.map(item=><React.Fragment key={item.key}>{item.node}</React.Fragment>)}
-    </View> : null}</>},
-    {rank:sectionRank(['school-summary','affective-assessment','psychomotor-assessment'],4),key:'school-domains',node:!layout.continuationRequired ? <>{schoolDomainBlock}</> : null},
+    {rank:sectionRank(['summary','attendance','grade-key'],3),key:'summary-group',node:<>{design.id==='nursery-ratings' ? (sectionEnabled('grade-key')&&gradeRows.length ? <View style={{flexDirection:'row',flexWrap:'wrap',marginTop:5,padding:5,backgroundColor:theme.stripe,borderRadius:5}}>{gradeRows.map((row,index)=><Text key={'nursery-grade-'+index} style={{fontSize:7,color:theme.ink,marginRight:8}}>{row[0]} · {row[1]}</Text>)}</View>:null) : design.layout==='results-with-sidebar' ? citadelLayoutBlock : summaryParts.length ? <View style={[styles.section,styles.summaryRow]} wrap={false}>{summaryParts.map(item=><React.Fragment key={item.key}>{item.node}</React.Fragment>)}</View> : null}</>},
+    {rank:sectionRank(['school-summary','affective-assessment','psychomotor-assessment'],4),key:'school-domains',node:!layout.continuationRequired ? <>{design.layout==='results-with-sidebar'?citadelDomainsBlock:schoolDomainBlock}</> : null},
     {rank:sectionRank(['comments'],5),key:'comments',node:!layout.continuationRequired ? <>{commentsBlock}</> : null},
     {rank:sectionRank(['footer'],6),key:'footer',node:<>{sectionEnabled('footer') && (nextTermRows.length>0 || Boolean(template.footerText) || (design.id==='citadel-original-sample'&&assets.qr)) ? <View fixed style={styles.footer}><View style={styles.footerRule}/>{design.id==='citadel-original-sample'&&assets.qr ? <View style={{width:'100%',flexDirection:'row',alignItems:'center',justifyContent:'flex-end',marginBottom:2}}><Image src={assets.qr} style={{width:38,height:38}}/><Text style={{fontSize:6,color:theme.accent,marginLeft:4}}>Scan to verify authenticity</Text></View> : null}{reportShow.nextTermAndFees!==false && nextTermRows.length ? <Text style={styles.footerText}>{nextTermRows.map(row=>row[0]+': '+(row[0].toLowerCase().includes('fees')?money(row[1]):textValue(row[1]))).join(' · ')}</Text> : null}{template.footerText ? <Text style={styles.footerText}>{template.footerText}</Text> : null}</View> : null}</>},
   ].sort((a,b)=>a.rank-b.rank);
