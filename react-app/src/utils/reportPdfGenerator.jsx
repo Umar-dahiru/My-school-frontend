@@ -250,7 +250,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     schoolTable:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
     domainTable:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border,flexGrow:1},
     commentRow:{flexDirection:'row',gap:8,alignItems:design.sample?'stretch':'flex-start'},
-    commentBox:{minHeight:design.sample?34:design.layout==='results-with-sidebar'?24:40,flexGrow:0,borderWidth:0.5,borderColor:theme.border,backgroundColor:['modern-banner','nursery-ratings'].includes(design.id)?theme.stripe:'#FFFFFF',padding:design.sample?4:design.layout==='results-with-sidebar'?3:5,justifyContent:design.sample?'flex-start':'center'},
+    commentBox:{minHeight:design.sample?36:design.layout==='results-with-sidebar'?24:40,flexGrow:0,borderWidth:0.5,borderColor:theme.border,backgroundColor:['modern-banner','nursery-ratings'].includes(design.id)?theme.stripe:'#FFFFFF',padding:design.sample?4:design.layout==='results-with-sidebar'?3:5,justifyContent:design.sample?'flex-start':'center'},
     commentText:{fontSize:design.layout==='results-with-sidebar'?7.5:8,lineHeight:design.sample?9:design.layout==='results-with-sidebar'?8.5:10,color:theme.ink},
     signatureRow:{height:24,flexDirection:'row',marginTop:3,borderWidth:0.5,borderColor:theme.border},
     signatureCell:{flexGrow:1,borderRightWidth:0.5,borderColor:theme.border,justifyContent:'center',paddingHorizontal:5},
@@ -414,7 +414,7 @@ function ReportCard({template,data,logo,assets={},components}) {
         {!design.sample&&reportShow.nextTermAndFees!==false&&nextTermRows.length?<Text style={styles.footerText}>{nextTermRows.map(row=>row[0]+': '+(row[0].toLowerCase().includes('fees')?money(row[1]):textValue(row[1]))).join(' · ')}</Text>:null}
         {template.footerText?<Text style={[styles.footerText,{textAlign:design.sample?'left':'center'}]}>{template.footerText}</Text>:null}
       </View>
-      {design.sample&&assets.qr?<View style={{width:44,alignItems:'center'}}><Image src={assets.qr} style={{width:38,height:38}}/><Text style={{fontSize:6.5,color:'#4B5563',textAlign:'center',width:72}}>Scan to verify authenticity</Text></View>:null}
+      {design.sample&&assets.qr?<View style={{width:72,alignItems:'center'}}><Image src={assets.qr} style={{width:38,height:38}}/><Text style={{fontSize:6.5,color:'#4B5563',textAlign:'center',width:72}}>Scan to verify authenticity</Text></View>:null}
     </View>
   </View>:null;
   const orderedPrimaryBlocks=[
