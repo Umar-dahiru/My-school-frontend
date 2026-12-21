@@ -64,7 +64,7 @@ const cases=[
   }),
   ...sampleIds.map((designId,index)=>{
     const ca3=index%2===1;
-    const rows=makeEdgeSubjects().slice(0,14).map((item)=>({...item,total:item.ca1+item.ca2+(ca3?item.ca3:0)+item.exam}));
+    const rows=[...subjects,...subjects.slice(0,2).map((item,index)=>({...item,id:'fourteen-extra-'+index,subject:['Music','Home Economics'][index]}))].map(item=>({...item,total:item.ca1+item.ca2+(ca3?item.ca3:0)+item.exam}));
     return {designId,file:'fake-school-'+designId+'-14-subjects.pdf',data:{...base,summary:summaryFor(rows,ca3?3:2),subjects:rows.map(item=>ca3?item:(({ca3:ignored,...rest})=>rest)(item)),development:developmentFor(index===0||index===2?'comingKings':'citadelDemo')},ca3,photo:false};
   }),
   ...sampleIds.map((designId,index)=>{
