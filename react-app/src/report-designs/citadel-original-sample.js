@@ -3,7 +3,7 @@ export default {
   name:'Citadel Demo Academy',
   description:'Original-school recreation: dark navy header and logo, top-right photo, right-side attendance and development tables, grade scale, performance summary, remarks and QR footer.',
   sample:true,
-  footerText:'Scan to verify authenticity',
+  footerText:'This report is an official school record. Please keep it safe.',
   levels:['nursery','primary','jss','sss'],
   supports:['photo','verificationQr','attendance','resultSummary','gradeKey','affective','psychomotor','comments','nextTermAndFees','position','promotion','classAverage','remarkColumn','ca3Column'],
   thumbnail:null,
