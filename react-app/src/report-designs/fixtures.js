@@ -36,5 +36,7 @@ export function createReportDesignFixtures(){
   const longName={...tenSubjects,student:{...base.student,name:'A very long student name for report card layout verification'}};
   const missingImages={...tenSubjects,school:{...base.school,logo:null},student:{...base.student,photoUrl:null}};
   const incompleteResults={...base,subjects:Array.from({length:10},(_,index)=>makeSubject(index,{incomplete:index%2===0})),summary:{...base.summary,subjectsWithResults:5,overallTotal:'Pending',average:'Pending',grade:'Pending'}};
-  return {tenSubjects,fourteenWithThreeEmpty,fifteenSubjects,fifteenWithDomains,nursery,longName,missingImages,incompleteResults};
+  const eighteenSubjects={...base,subjects:Array.from({length:18},(_,index)=>makeSubject(index)),summary:{...base.summary,subjectsOffered:18,subjectsWithResults:18,passed:18,failed:0,overallTotal:18*85,maximumTotal:18*100,average:85}};
+  const missingCommentsAndSignatures={...tenSubjects,teacherComment:'',headTeacherComment:'',principalComment:'',signatures:{teacherName:'',principalName:'',teacherImage:null,principalImage:null}};
+  return {tenSubjects,fourteenWithThreeEmpty,fifteenSubjects,fifteenWithDomains,nursery,longName,missingImages,incompleteResults,eighteenSubjects,missingCommentsAndSignatures};
 }
