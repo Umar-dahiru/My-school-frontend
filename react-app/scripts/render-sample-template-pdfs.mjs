@@ -97,22 +97,23 @@ for(const item of cases){
   if(!pages||!sizeBytes)throw new Error('Empty sample PDF: '+item.file);
   if(item.designId==='citadel-original-sample'&&(item.file.endsWith('-photo.pdf')||item.file.endsWith('-no-photo.pdf'))&&pages!==1)throw new Error('Citadel 12-subject normal report must fit on one A4 page: '+item.file+' ('+pages+' pages)');
   if(item.file.includes('-14-subjects.pdf')&&pages!==1)throw new Error('All sample templates must fit 14 subjects on one A4 page: '+item.file+' ('+pages+' pages)');
-  if(item.designId==='citadel-original-sample'&&item.file.includes('-edge-cases.pdf')&&pages!==2)throw new Error('Citadel 18-subject report must use exactly two pages: '+item.file+' ('+pages+' pages)');
-  if(item.file.includes('-edge-cases.pdf')&&pages<2)throw new Error('18-subject edge case must continue onto a second page: '+item.file);
-  if(item.designId==='citadel-original-sample'&&item.file.includes('-edge-cases.pdf')){
+  if(item.file.includes('-edge-cases.pdf')){
+    if(pages!==2)throw new Error('18-subject sample report must use exactly two pages: '+item.file+' ('+pages+' pages)');
     const secondPage=execFileSync('pdftotext',['-f','2','-l','2',pdfPath,'-'],{encoding:'utf8'}).replace(/\s+/g,' ');
-    if(!secondPage.includes('English Language and Literature 18'))throw new Error('Citadel page two is missing the final subject row: '+item.file+'; extracted page two: '+secondPage.slice(0,2600));
-    if(!secondPage.toLowerCase().includes('subject results')||!secondPage.toLowerCase().includes('ca1')||!secondPage.toLowerCase().includes('grade'))throw new Error('Citadel page two is missing the repeated subject-table header: '+item.file+'; extracted page two: '+secondPage.slice(0,3000));
-    if(!secondPage.includes('PSYCHOMOTOR DOMAIN')||!secondPage.includes('AFFECTIVE DOMAIN'))throw new Error('Citadel page two is missing the development tables: '+item.file);
+    if(!secondPage.includes('English Language and Literature 18'))throw new Error('Page two is missing the final subject row: '+item.file+'; extracted page two: '+secondPage.slice(0,2600));
+    if(!secondPage.toLowerCase().includes('subject results')||!secondPage.toLowerCase().includes('ca1')||!secondPage.toLowerCase().includes('grade'))throw new Error('Page two is missing the repeated subject-table header: '+item.file+'; extracted page two: '+secondPage.slice(0,3000));
+    if(!secondPage.includes('PSYCHOMOTOR DOMAIN')||!secondPage.includes('AFFECTIVE DOMAIN')||!secondPage.includes('SCHOOL SUMMARY')||!secondPage.includes('PRINCIPAL COMMENT')||!secondPage.includes('CLASS TEACHER COMMENT'))throw new Error('Page two is missing development, school summary or comments: '+item.file);
   }
   const pdfText=execFileSync('pdftotext',[pdfPath,'-'],{encoding:'utf8'}).replace(/\s+/g,' ').toLowerCase();
+  const requiredStudentDetails=[['student name',item.data.student?.name],['admission number',item.data.student?.admissionNo],['class',item.data.student?.className || item.data.student?.class],['gender',item.data.student?.gender]];
+  for(const [label,value] of requiredStudentDetails){const expected=String(value ?? '').replace(/\s+/g,' ').trim().toLowerCase();if(expected&&!pdfText.includes(expected))throw new Error('Student '+label+' missing from PDF text: '+item.file+'; expected='+JSON.stringify(value));}
   if(pdfText.includes('cumulative average'))throw new Error('Cumulative average must remain hidden: '+item.file);
   if(settings.show.verificationQr&&!pdfText.includes('scan to verify authenticity'))throw new Error('Enabled QR caption missing: '+item.file);
   if(!pdfText.includes('school summary')||!pdfText.includes('term closes')||!pdfText.includes('next term begins')||!pdfText.includes('next term fees'))throw new Error('School summary is missing a required date or fee cell: '+item.file);
   if((pdfText.match(/next term begins/g)||[]).length!==1)throw new Error('Next term begins must appear only in School Summary, not the footer: '+item.file);
   if(pdfText.indexOf('school summary')>pdfText.indexOf('principal comment'))throw new Error('School Summary must appear above the comment panels: '+item.file);
   if(!item.file.includes('missing-comments-signatures-fees')&&(!pdfText.includes('25,000')||!pdfText.includes('fee notes')))throw new Error('Fixture fee amount and fee note did not reach the school summary: '+item.file);
-  if(item.file.includes('missing-comments-signatures-fees')&&(!pdfText.includes('principal comment')||!pdfText.includes('class teacher comment')||pdfText.includes('25,000')||pdfText.includes('fee notes')))throw new Error('Missing comment/signature/fee fixture was not rendered correctly: '+item.file);
+  if(item.file.includes('missing-comments-signatures-fees')&&(!pdfText.includes('principal comment')||!pdfText.includes('class teacher comment')||pdfText.includes('25,000')||pdfText.includes('fee notes')||!pdfText.includes('next term fees —')))throw new Error('Missing comment/signature/fee fixture was not rendered correctly: '+item.file);
   console.log(item.file+': '+pages+' page(s), '+sizeBytes+' bytes');
 }
 await vite.close();
