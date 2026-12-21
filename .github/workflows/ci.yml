@@ -3,6 +3,7 @@ name: Frontend CI
 # Keep the CI run active until PDF fixtures, sample PDFs, screenshots and build finish.
 # Validate the updated renderer, sample mapping and 18-subject fixtures.
 # Check subject text wrapping and original academy header banners.
+# Debug subject cell data in the report PDF fixture run.
 
 on:
   workflow_dispatch:
