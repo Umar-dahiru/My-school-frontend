@@ -297,7 +297,8 @@ function ReportCard({template,data,logo,assets={},components}) {
     : longStudentName
       ? [fieldRows.slice(0,3),fieldRows.slice(3,6),fieldRows.slice(6)]
       : Array.from({length:Math.ceil(fieldRows.length/4)},(_,rowIndex)=>fieldRows.slice(rowIndex*4,rowIndex*4+4));
-  const sampleStudentDetailsBlock=design.sample ? <View style={styles.section}>
+  if(design.sample)console.log('SAMPLE_LAYOUT_DIAG',JSON.stringify({id:design.id,layout:design.layout,studentInfo:sectionEnabled('student-info'),header:sectionEnabled('header'),summary:sectionEnabled('summary'),rows:infoRowGroups.length}));
+  const sampleStudentDetailsBlock=design.sample ? <View style={styles.section}><Text style={{fontSize:8,color:theme.ink}}>SAMPLE DETAILS {student.name}</Text>
     <View style={{width:'100%',borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border}}>
       {infoRowGroups.map((rows,rowIndex)=><View key={'sample-info-row-'+rowIndex} style={{width:'100%',height:22,flexDirection:'row'}}>
         {rows.map(row=><View key={row[0]} style={{width:'25%',height:22,paddingHorizontal:3,paddingVertical:1,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,justifyContent:'center'}}>
