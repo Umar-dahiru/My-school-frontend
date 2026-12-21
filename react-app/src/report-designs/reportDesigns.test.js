@@ -114,3 +114,29 @@ test('sample comment section remains enabled when comments and signatures are em
   const layout=resolveLayout(template,fixtures.missingCommentsAndSignatures);
   assert.ok(layout.sections.some(section=>section.id==='comments'));
 });
+
+test('Citadel fits 12 subjects on page one and reserves a continuation for 18',()=>{
+  const fixtures=createReportDesignFixtures();
+  const settings=defaultReportCardSettings(['Primary']);
+  settings.designByLevel.primary='citadel-original-sample';
+  const template=buildReportTemplate(settings,'Primary');
+  const twelve={...fixtures.eighteenSubjects,subjects:fixtures.eighteenSubjects.subjects.slice(0,12)};
+  const twelveLayout=resolveLayout(template,twelve,{availableWidth:533,availableHeight:786});
+  const eighteenLayout=resolveLayout(template,fixtures.eighteenSubjects,{availableWidth:533,availableHeight:786});
+  assert.equal(twelveLayout.continuationRequired,false);
+  assert.equal(eighteenLayout.continuationRequired,true);
+  assert.equal(eighteenLayout.fitMode,'continuation');
+  assert.equal(eighteenLayout.tableFontSize,8);
+});
+
+test('all four Step 6 sample designs use the shared grade-pill, comments and QR treatment',()=>{
+  const ids=['classic-green-sample','classic-blue-sample','coming-kings-original-sample','citadel-original-sample'];
+  for(const id of ids){
+    const design=REPORT_DESIGNS.find(item=>item.id===id);
+    assert.ok(design,id+' must exist');
+    assert.equal(design.sample,true);
+    assert.equal(design.blockVariants.grade,'pill');
+    assert.ok(design.supports.includes('comments'));
+    assert.ok(design.supports.includes('verificationQr'));
+  }
+});
