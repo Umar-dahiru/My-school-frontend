@@ -1,0 +1,16 @@
+export default {
+  id:'citadel-original-sample',
+  name:'Citadel Demo Academy',
+  description:'Original-school recreation: dark navy header and logo, top-right photo, right-side attendance and development tables, grade scale, performance summary, remarks and QR footer.',
+  sample:true,
+  footerText:'Scan to verify authenticity',
+  levels:['nursery','primary','jss','sss'],
+  supports:['photo','verificationQr','attendance','resultSummary','gradeKey','affective','psychomotor','comments','nextTermAndFees','position','promotion','classAverage','remarkColumn','ca3Column'],
+  thumbnail:null,
+  fontFamily:'Helvetica',
+  theme:{accent:'#142B4F',accent2:'#C9A45C',headerFill:'#142B4F',zebra:'#F1F4F8',border:'#C4CEDB',ink:'#1C293A',muted:'#5B6878',pageBg:'#FFFFFF',radius:3,density:'compact'},
+  blockVariants:{header:'banner',info:'photo-card',summary:'tables',table:'zebra',ratings:'numeric',comments:'boxed',signatures:'line',footer:'rule'},
+  pageDecor:{border:'thin',watermark:false,bottomBand:true},
+  photo:{size:58},
+  defaultSections:['header','student-info','results','attendance','summary','grade-key','affective-assessment','psychomotor-assessment','comments','footer'],
+};
