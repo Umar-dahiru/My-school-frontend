@@ -34,7 +34,7 @@ const initial = {
   schoolName: '', shortName: '', address: '', principal: '', academicYear: '',
   currentTerm: 'First Term',
   requireApproval: true, attendanceEditDays: 3, promotionPassMark: 40,
-  promotionMinAttendance: 0,
+  promotionMinAttendance: 0, allowParentProfilePhotos: false,
 };
 
 export default function SchoolSettingsPage() {
@@ -99,6 +99,7 @@ export default function SchoolSettingsPage() {
         attendanceEditDays: Number(settings.attendanceEditDays),
         promotionPassMark: Number(settings.promotionPassMark),
         promotionMinAttendance: Number(settings.promotionMinAttendance),
+        allowParentProfilePhotos: Boolean(settings.allowParentProfilePhotos),
       };
       if (logo !== undefined) payload.logo = logo;
       await put('/settings', payload);
@@ -159,6 +160,13 @@ export default function SchoolSettingsPage() {
         </section>
         <ReportCardSettings year={originalSettings.academicYear} term={originalSettings.currentTerm}/>
         <GradingSettingsPanel/>
+        <section className="mb-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div><h3 className="font-bold text-slate-900">Parent profile pictures</h3><p className="mt-1 text-sm text-slate-500">Allow parents with an approved school link to upload and manage their own profile picture.</p></div>
+            <ToggleSwitch checked={Boolean(settings.allowParentProfilePhotos)} onChange={value => update('allowParentProfilePhotos', value)} label="Allow parents to upload profile pictures" description="When off, parents cannot upload new pictures. Existing pictures remain visible to school staff." disabled={saving}/>
+          </div>
+          <div className="mt-4 flex justify-end"><button type="button" onClick={() => save('parents')} disabled={saving || settings.allowParentProfilePhotos === originalSettings.allowParentProfilePhotos} className={primary}>{saving ? 'Saving…' : 'Save parent photo setting'}</button></div>
+        </section>
         <section className="rounded-2xl border border-blue-200 bg-blue-50 p-5">
           <h3 className="font-bold text-blue-900">Manage education sections</h3>
           <p className="mt-1 text-sm text-blue-800">Create and configure your school's own education sections, elective policies and section order from Class management.</p>

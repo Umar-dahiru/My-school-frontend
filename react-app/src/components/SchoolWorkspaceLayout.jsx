@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { Activity, BarChart3, BookOpen, CalendarDays, CheckCircle2, FileText, GraduationCap, Layers, LayoutDashboard, LogOut, Megaphone, Menu, Moon, School, Settings, ShieldCheck, Sun, TrendingUp, UserRound, Users, X, ClipboardPenLine } from 'lucide-react';
 import { clearSession, savedUser, token } from '../../../js/api.js';
 import NextechSymbol from '../nextech-symbol.svg';
+import ProfileAvatar from './ProfileAvatar.jsx';
 
 const GROUPS = [
   { title: 'Overview', links: [['Dashboard', '/dashboard', 'grid'], ['School overview', '/overview', 'chart']] },
@@ -86,8 +87,7 @@ export default function SchoolWorkspaceLayout() {
         </section>)}
       </nav>
       <div className="border-t border-white/10 p-4">
-        <p className="truncate text-sm font-semibold">{user.name || 'User'}</p>
-        <p className="mt-0.5 text-xs capitalize text-sky-200/80">{user.role || 'Member'}</p>
+        <div className="flex items-center gap-3"><ProfileAvatar person={user} role="self" size="sm"/><div className="min-w-0"><p className="truncate text-sm font-semibold">{user.name || 'User'}</p><p className="mt-0.5 text-xs capitalize text-sky-200/80">{user.role || 'Member'}</p></div></div>
         <div className="mt-3 flex gap-2">
           <button type="button" onClick={() => setDark((value) => !value)} className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-white/10 px-3 py-2.5 text-sm text-white hover:bg-white/20"><Icon name={dark ? 'sun' : 'moon'} size={17}/>{dark ? 'Light theme' : 'Dark theme'}</button>
           <button type="button" onClick={signOut} aria-label="Sign out" className="rounded-lg bg-white/10 px-3 py-2.5 text-white hover:bg-white/20"><Icon name="logout" size={18}/></button>

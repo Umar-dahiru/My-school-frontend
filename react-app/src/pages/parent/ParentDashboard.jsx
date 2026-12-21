@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { linkedSchools, notificationTone, parentChildren, parentNotifications, parentProfile } from '../../data/parentMockData.js';
 import { ParentModal, ParentPageHeading, ParentPrimaryButton, ParentSecondaryButton } from '../../components/parent/ParentUi.jsx';
+import { parentApi } from '../../services/parentApi.js';
+import ProfilePhotoManager from '../../components/ProfilePhotoManager.jsx';
 
 function formatDate(value) { return new Intl.DateTimeFormat('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(value)); }
 
@@ -10,6 +12,19 @@ export default function ParentDashboard() {
   const [selectedSchool, setSelectedSchool] = useState('all');
   const [showSchoolModal, setShowSchoolModal] = useState(false);
   const [showChildren, setShowChildren] = useState(false);
+  const [parentSchools, setParentSchools] = useState([]);
+  const [photoSchoolId, setPhotoSchoolId] = useState('');
+  useEffect(() => {
+    let active = true;
+    parentApi.getSchoolLinks().then(result => {
+      if (!active) return;
+      const approved = (result.data || []).filter(item => item.status === 'approved');
+      setParentSchools(approved);
+      if (approved[0]) setPhotoSchoolId(approved[0].schoolId);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+  const photoSchool = parentSchools.find(item => item.schoolId === photoSchoolId);
   const school = linkedSchools.find((item) => item.id === selectedSchool);
   const notifications = useMemo(() => parentNotifications.filter((item) => selectedSchool === 'all' || item.schoolId === selectedSchool).sort((a,b) => new Date(b.date) - new Date(a.date)), [selectedSchool]);
   const unreadCount = notifications.filter((item) => item.unread).length;
@@ -22,6 +37,17 @@ export default function ParentDashboard() {
     <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><ParentPageHeading eyebrow="Your family, connected" title={'Welcome, ' + parentProfile.name.split(' ')[0]} description="Stay up to date with the schools your children attend." /><div className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-600 shadow-sm"><span className="font-bold text-slate-900">{unreadCount}</span> unread updates</div></div>
     <section className="mb-7 rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-700 to-blue-600 p-5 text-white shadow-sm sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-4"><div><p className="text-sm font-medium text-blue-100">Your school view</p><h2 className="mt-1 text-xl font-bold">School switcher</h2><p className="mt-1 text-sm text-blue-100">Choose one school or see updates from all schools.</p></div><label className="w-full max-w-sm"><span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-blue-100">Viewing notifications from</span><select value={selectedSchool} onChange={(event) => setSelectedSchool(event.target.value)} className="w-full rounded-xl border border-white/30 bg-white px-3.5 py-3 text-sm font-semibold text-slate-900 outline-none focus:ring-4 focus:ring-blue-200"><option value="all">All Schools</option>{linkedSchools.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label></div>
+    </section>
+    <section className="mb-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="mb-4"><h2 className="font-bold text-slate-900">Your profile picture</h2><p className="mt-1 text-sm text-slate-500">Choose a linked school. Each school keeps its own private copy of your picture.</p></div>
+      {parentSchools.length ? <>
+        <label className="mb-4 block max-w-sm text-sm font-medium text-slate-700">School
+          <select value={photoSchoolId} onChange={event => setPhotoSchoolId(event.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm">
+            {parentSchools.map(item => <option key={item.schoolId} value={item.schoolId}>{item.schoolName}</option>)}
+          </select>
+        </label>
+        <ProfilePhotoManager person={{ name: parentProfile.name }} parentSchoolId={photoSchoolId} parentUploadAllowed={Boolean(photoSchool?.allowParentProfilePhotos)} title="Your picture at this school" />
+      </> : <p className="text-sm text-slate-500">An approved parent link is required before you can upload a school profile picture.</p>}
     </section>
     <section>
       <div className="mb-4 flex items-end justify-between gap-3"><div><h2 className="text-xl font-bold text-slate-950">Notifications</h2><p className="mt-1 text-sm text-slate-500">{selectedSchool === 'all' ? 'Updates from every linked school.' : 'Updates from ' + school?.name + '.'}</p></div><span className="text-xs font-medium text-slate-400">{notifications.length} updates</span></div>
