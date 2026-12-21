@@ -62,7 +62,7 @@ for(const design of REPORT_DESIGNS){
     const expectedComment=['modern-banner','nursery-ratings','nigerian-dense'].includes(design.id)?(data.teacherComment||data.principalComment||data.headTeacherComment):(data.headTeacherComment||data.teacherComment||data.principalComment);
     const firstExpectedSubject=design.id==='nursery-ratings'?data.learningAreas?.[0]?.learningArea:data.subjects?.[0]?.subject;
     if(expectedSchoolName&&!containsText(expectedSchoolName))throw new Error('School name missing from PDF text: '+filename);
-    if(expectedStudentName&&!String(expectedStudentName).split(/\s+/).every(part=>containsText(part)))throw new Error('Student name missing from PDF text: '+filename+'; extracted text: '+normalizedText.slice(0,1800));
+    if(expectedStudentName&&!containsText(expectedStudentName))throw new Error('Full student name missing from PDF text: '+filename+'; expected='+JSON.stringify(expectedStudentName)+'; extracted text: '+normalizedText.slice(0,1800));
     if(design.sample){
       const expectedStudentDetails=[
         ['admission number',data.student?.admissionNo],
