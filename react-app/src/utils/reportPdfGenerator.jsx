@@ -400,10 +400,10 @@ function ReportCard({template,data,logo,assets={},components}) {
               const value=column.id==='no'?index+1:column.id==='subject'?subjectName:subject[column.id];
               const isLeft=column.id==='subject';
               const cellStyle=[styles.td,{width:column.width,height:rowHeight},...(isLeft?[styles.leftCell]:[])];
-              const textStyle=[styles.tdText,...(isLeft?[styles.leftText,{lineHeight:fontSize+1}]:[])];
+              const textStyle=[styles.tdText,...(isLeft?[styles.leftText,{lineHeight:fontSize+1,width:'100%',color:theme.ink}]:[])];
               return <View key={column.id} style={cellStyle}>{column.id==='remark'&&value!=null&&value!==''
                 ? <View style={{backgroundColor:remarkColor,borderRadius:5,paddingHorizontal:5,paddingVertical:2}}><Text style={{fontSize:fontSize-1,fontWeight:'bold',color:'#FFFFFF',textAlign:'center'}}>{String(value)}</Text></View>
-                : <Text wrap={column.id==='subject'} style={textStyle}>{textValue(value)}</Text>}</View>;
+                : <Text style={textStyle}>{textValue(value)}</Text>}</View>;
             })}
           </View>;
         })}
