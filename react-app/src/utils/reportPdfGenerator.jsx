@@ -353,14 +353,14 @@ function ReportCard({template,data,logo,assets={},components}) {
   const commentsBlock=sectionEnabled('comments') ? <View style={styles.section} wrap={false}>
     <View style={styles.commentRow}>
       <View style={{flexGrow:1,flexBasis:0}}>
-        {titleBar('PRINCIPAL COMMENT')}<View style={[styles.commentBox,design.sample?{height:sampleCommentHeight(principalComment),position:'relative'}:null]}><Text style={[styles.commentText,design.sample?{position:'absolute',top:3,left:3,right:3}:null]}>{principalComment}</Text></View>
+        {titleBar('PRINCIPAL COMMENT')}<View style={[styles.commentBox,design.sample?{minHeight:sampleCommentHeight(principalComment)}:null]}><Text style={[styles.commentText,design.sample?{flexGrow:0,flexShrink:0}:null]}>{principalComment}</Text></View>
         <View style={{alignItems:'center',marginTop:design.sample?1:3}}>
           {assets.principalSignature?<Image src={assets.principalSignature} style={{width:82,height:18,objectFit:'contain'}}/>:<View style={{height:design.sample?8:12,borderBottomWidth:0.7,borderColor:theme.ink,width:82}}/>}
           <Text style={styles.signatureValue}>{principalName || DASH}</Text><Text style={styles.signatureLabel}>{data.principalDesignation || 'Principal'}</Text>
         </View>
       </View>
       <View style={{flexGrow:1,flexBasis:0}}>
-        {titleBar('CLASS TEACHER COMMENT')}<View style={[styles.commentBox,design.sample?{height:sampleCommentHeight(classTeacherComment),position:'relative'}:null]}><Text style={[styles.commentText,design.sample?{position:'absolute',top:3,left:3,right:3}:null]}>{classTeacherComment}</Text></View>
+        {titleBar('CLASS TEACHER COMMENT')}<View style={[styles.commentBox,design.sample?{minHeight:sampleCommentHeight(classTeacherComment)}:null]}><Text style={[styles.commentText,design.sample?{flexGrow:0,flexShrink:0}:null]}>{classTeacherComment}</Text></View>
         <View style={{alignItems:'center',marginTop:3}}>
           {assets.teacherSignature?<Image src={assets.teacherSignature} style={{width:82,height:18,objectFit:'contain'}}/>:<View style={{height:12,borderBottomWidth:0.7,borderColor:theme.ink,width:82}}/>}
           <Text style={styles.signatureValue}>{teacherName || DASH}</Text><Text style={styles.signatureLabel}>{data.staffDesignation || data.teacherDesignation || 'Class Teacher'}</Text>
