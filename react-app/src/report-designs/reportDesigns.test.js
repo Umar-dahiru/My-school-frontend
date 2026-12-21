@@ -95,3 +95,22 @@ test('sample fixtures include 18 subjects and missing comments/signatures',()=>{
   assert.equal(fixtures.missingCommentsAndSignatures.principalComment,'');
   assert.equal(fixtures.missingCommentsAndSignatures.signatures.principalImage,null);
 });
+
+test('Citadel sidebar alias resolves to the shared results section',()=>{
+  const citadel=REPORT_DESIGNS.find(item=>item.id==='citadel-original-sample');
+  const settings=defaultReportCardSettings(['Primary']);
+  settings.designByLevel.primary=citadel.id;
+  const template=buildReportTemplate(settings,'Primary');
+  assert.ok(template.sections.some(section=>section.id==='results'));
+  assert.ok(template.sections.some(section=>section.id==='attendance'));
+  assert.ok(template.sections.some(section=>section.id==='grade-key'));
+});
+
+test('sample comment section remains enabled when comments and signatures are empty',()=>{
+  const fixtures=createReportDesignFixtures();
+  const settings=defaultReportCardSettings(['Primary']);
+  settings.designByLevel.primary='citadel-original-sample';
+  const template=buildReportTemplate(settings,'Primary');
+  const layout=resolveLayout(template,fixtures.missingCommentsAndSignatures);
+  assert.ok(layout.sections.some(section=>section.id==='comments'));
+});
