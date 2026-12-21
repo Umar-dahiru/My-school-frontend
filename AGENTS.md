@@ -47,3 +47,6 @@
 - The original academy recreations are currently based on the owner's written layout descriptions; do not claim pixel-accurate comparison until original image files are available and reviewed.
 
 - All four Step 6 sample designs must render through the shared PDF renderer. Normal fixtures cover photo-on and photo-off; edge fixtures use 18 subjects, a long student name, missing ratings and the applicable two-CA or three-CA configuration. Derive fixture averages from total obtained divided by total possible marks.
+
+- Step 6 sample fonts: Classic Green uses Times-Roman; Classic Blue uses Helvetica; the Coming King's Academy recreation uses Helvetica; the Citadel Demo Academy recreation uses Helvetica. Each template uses one font family consistently.
+- Original sample layouts keep the Coming King's three summary cards and the Citadel right-side attendance/development column with its QR in the footer. Missing development ratings render as dashes; blank filler rows stay empty.
