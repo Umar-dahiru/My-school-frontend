@@ -72,10 +72,15 @@ const cases=[
     const rows=makeEdgeSubjects().map((item)=>({...item,total:item.ca1+item.ca2+(ca3?item.ca3:0)+item.exam}));
     return {designId,file:'fake-school-'+designId+'-edge-cases.pdf',data:{...base,summary:summaryFor(rows,ca3?3:2),student:{...base.student,name:'A Very Long Student Name That Tests Report Card Width And Wrapping',photoUrl:null},subjects:rows.map(item=>ca3?item:(({ca3:ignored,...rest})=>rest)(item)),development:developmentFor(index===0||index===2?'comingKings':'citadelDemo',true)},ca3,photo:false};
   }),
-  ...sampleIds.map((designId,index)=>{
+  ...sampleIds.flatMap((designId,index)=>{
     const ca3=index%2===1;
     const rows=ca3?subjects:twoCaSubjects;
-    return {designId,file:'fake-school-'+designId+'-missing-comments-signatures-fees.pdf',data:{...base,fees:{JSS:{amount:null,note:''}},subjects:rows,summary:summaryFor(rows,ca3?3:2),teacherComment:'',headTeacherComment:'',principalComment:'',signatures:{teacherName:'',principalName:'',teacherImage:null,principalImage:null},student:{...base.student,photoUrl:null},development:developmentFor(index===0||index===2?'comingKings':'citadelDemo',true)},ca3,photo:false};
+    const common={...base,subjects:rows,summary:summaryFor(rows,ca3?3:2),student:{...base.student,photoUrl:null},development:developmentFor(index===0||index===2?'comingKings':'citadelDemo',true)};
+    return [
+      {designId,file:'fake-school-'+designId+'-missing-comments.pdf',data:{...common,teacherComment:'',headTeacherComment:'',principalComment:''},ca3,photo:false},
+      {designId,file:'fake-school-'+designId+'-missing-signatures.pdf',data:{...common,signatures:{teacherName:'',principalName:'',teacherImage:null,principalImage:null}},ca3,photo:false},
+      {designId,file:'fake-school-'+designId+'-missing-fees.pdf',data:{...common,fees:{JSS:{amount:null,note:''}}},ca3,photo:false},
+    ];
   }),
 ];
 for(const item of cases){
@@ -116,8 +121,10 @@ for(const item of cases){
   if(!pdfText.includes('school summary')||!pdfText.includes('term closes')||!pdfText.includes('next term begins')||!pdfText.includes('next term fees'))throw new Error('School summary is missing a required date or fee cell: '+item.file);
   if((pdfText.match(/next term begins/g)||[]).length!==1)throw new Error('Next term begins must appear only in School Summary, not the footer: '+item.file);
   if(pdfText.indexOf('school summary')>pdfText.indexOf('principal comment'))throw new Error('School Summary must appear above the comment panels: '+item.file);
-  if(!item.file.includes('missing-comments-signatures-fees')&&(!pdfText.includes('25,000')||!pdfText.includes('fee notes')))throw new Error('Fixture fee amount and fee note did not reach the school summary: '+item.file);
-  if(item.file.includes('missing-comments-signatures-fees')&&(!pdfText.includes('principal comment')||!pdfText.includes('class teacher comment')||pdfText.includes('25,000')||pdfText.includes('fee notes')||!feeValueLine.includes('—')))throw new Error('Missing comment/signature/fee fixture was not rendered correctly: '+item.file);
+  if(!item.file.includes('missing-fees')&&(!pdfText.includes('25,000')||!pdfText.includes('fee notes')))throw new Error('Fixture fee amount and fee note did not reach the school summary: '+item.file);
+  if(item.file.includes('missing-comments')&&(!pdfText.includes('principal comment')||!pdfText.includes('class teacher comment')||pdfText.includes('excellent effort. continue to aim higher.')||pdfText.includes('aisha is a diligent learner')||!pdfText.includes('mrs. amina yusuf')||!pdfText.includes('mr. musa bello')))throw new Error('Missing-comments fixture did not preserve signatures or still contains comment text: '+item.file);
+  if(item.file.includes('missing-signatures')&&(!pdfText.includes('excellent effort. continue to aim higher.')||!pdfText.includes('aisha is a diligent learner')||pdfText.includes('mrs. amina yusuf')||pdfText.includes('mr. musa bello')))throw new Error('Missing-signatures fixture did not preserve comments or still contains signature names: '+item.file);
+  if(item.file.includes('missing-fees')&&(pdfText.includes('25,000')||pdfText.includes('fee notes')||!feeValueLine.includes('—')))throw new Error('Missing-fees fixture did not show a dash in the next-term-fees cell: '+item.file);
   console.log(item.file+': '+pages+' page(s), '+sizeBytes+' bytes');
 }
 await vite.close();
