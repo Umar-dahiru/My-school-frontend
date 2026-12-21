@@ -6,6 +6,15 @@ export const SAMPLE_TEMPLATE_TRAITS = {
     psychomotor: ['handwriting','communication','sports','creativity'],
     labels: { sports: 'Sports' },
   },
+  comingKingsOriginal: {
+    affective: ['punctuality','neatness','cooperation','responsibility'],
+    psychomotor: ['handwriting','communication','sports','creativity'],
+    labels: { sports: 'Sports' },
+  },
+  citadelOriginal: {
+    affective: ['punctuality','neatness','honesty','self_control','reliability','politeness'],
+    psychomotor: ['handwriting','crafts','drawing','sports'],
+  },
   citadelDemo: {
     affective: ['punctuality','neatness','honesty','self_control','reliability','politeness'],
     psychomotor: ['handwriting','crafts','drawing','sports'],
