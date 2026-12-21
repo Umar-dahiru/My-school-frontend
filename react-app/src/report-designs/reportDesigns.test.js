@@ -175,3 +175,15 @@ test('legacy templates still hide the footer when next-term fees are disabled',(
   const template=buildReportTemplate(settings,'Primary');
   assert.equal(template.sections.some(section=>section.id==='footer'),false);
 });
+
+test('sample templates always retain the four required student identity fields',()=>{
+  const required=['name','admissionNo','gender','class'];
+  for(const id of ['classic-green-sample','classic-blue-sample','coming-kings-original-sample','citadel-original-sample']){
+    const settings=defaultReportCardSettings(['Primary']);
+    settings.designByLevel.primary=id;
+    const template=buildReportTemplate(settings,'Primary');
+    const info=template.sections.find(section=>section.id==='student-info');
+    assert.ok(info,id+' must retain student information');
+    for(const field of required)assert.ok(info.fields.includes(field),id+' must include '+field);
+  }
+});
