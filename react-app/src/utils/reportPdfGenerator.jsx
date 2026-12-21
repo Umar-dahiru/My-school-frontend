@@ -436,7 +436,7 @@ function ReportCard({template,data,logo,assets={},components}) {
       {design.sample ? <View style={{width:'100%',marginTop:2,backgroundColor:'#FFFFFF',borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border}}>
         {infoRowGroups.map((rows,rowIndex)=><View key={'sample-info-row-'+rowIndex} style={{width:'100%',height:22,flexDirection:'row'}}>
           {rows.map(([label,value])=><Text key={label} style={{width:'25%',height:22,paddingHorizontal:3,paddingVertical:1,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,fontSize:7.5,color:theme.ink,lineHeight:9}}>
-            <Text style={{fontSize:6.5,color:theme.muted}}>{label}</Text>{'\\n'}<Text style={{fontSize:8.5,color:theme.ink}}>{value==null||value===''?DASH:String(value).replace(/^\\s*[-–—]\\s*(?=\\S)/,'')}</Text>
+            <Text style={{fontSize:6.5,color:theme.muted}}>{label}</Text>{'\n'}<Text style={{fontSize:8.5,color:theme.ink}}>{value==null||value===''?DASH:String(value).replace(/^\\s*[-–—]\\s*(?=\\S)/,'')}</Text>
           </Text>)}
           {rows.length<4?<View style={{width:'25%',height:22,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border}}/>:null}
         </View>)}
