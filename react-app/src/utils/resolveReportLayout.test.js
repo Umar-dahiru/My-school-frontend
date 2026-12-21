@@ -163,7 +163,7 @@ import { hasAccessibleContrast } from './reportDesignUtils.js';
 
 test('all phase-one designs are registered and have valid unique IDs',()=>{
   assert.equal(validateReportDesignRegistry(),true);
-  assert.deepEqual(REPORT_DESIGNS.map(item=>item.id),['classic-green','modern-banner','nursery-ratings','nigerian-dense','classic-green-sample','classic-blue-sample']);
+  assert.deepEqual(REPORT_DESIGNS.map(item=>item.id),['classic-green','modern-banner','nursery-ratings','nigerian-dense','classic-green-sample','classic-blue-sample','coming-kings-original-sample','citadel-original-sample']);
 });
 test('fit resolver keeps 15-subject reports at readable sizes and signals continuation beyond fit',()=>{
   const template=createTestTemplate();
