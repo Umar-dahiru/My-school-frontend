@@ -135,7 +135,9 @@ function ReportCard({template,data,logo,assets={},components}) {
     muted:tokens.muted || '#5A6F66', stripe:tokens.zebra || '#F4FAF8',
     pageBg:tokens.pageBg || '#FFFFFF',
   };
-  const layout=resolveLayout(template,data,{availableWidth:533,availableHeight:786,design});
+  const resolvedLayout=resolveLayout(template,data,{availableWidth:533,availableHeight:786,design});
+  const originalSample=['coming-kings-original-sample','citadel-original-sample'].includes(design.id);
+  const layout=originalSample?{...resolvedLayout,rowHeight:18,tableFontSize:9}:resolvedLayout;
   const flatSections=(template.sections||[]).flatMap(section=>section.type==='row'?(section.children||[]):[section]);
   const resolvedFlatSections=(layout.sections||[]).flatMap(section=>section.type==='row'?(section.children||[]):[section]);
   const sectionEnabled=id=>resolvedFlatSections.some(section=>section.id===id);
@@ -242,7 +244,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     schoolTable:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
     domainTable:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border,flexGrow:1},
     commentRow:{flexDirection:'row',gap:8,alignItems:'flex-start'},
-    commentBox:{minHeight:40,borderWidth:0.5,borderColor:theme.border,backgroundColor:['modern-banner','nursery-ratings'].includes(design.id)?theme.stripe:'#FFFFFF',padding:5,justifyContent:'center'},
+    commentBox:{height:38,minHeight:38,flexGrow:0,flexShrink:0,borderWidth:0.5,borderColor:theme.border,backgroundColor:['modern-banner','nursery-ratings'].includes(design.id)?theme.stripe:'#FFFFFF',padding:5,justifyContent:'flex-start'},
     commentText:{fontSize:8,lineHeight:10,color:theme.ink},
     signatureRow:{height:24,flexDirection:'row',marginTop:3,borderWidth:0.5,borderColor:theme.border},
     signatureCell:{flexGrow:1,borderRightWidth:0.5,borderColor:theme.border,justifyContent:'center',paddingHorizontal:5},
@@ -308,7 +310,7 @@ function ReportCard({template,data,logo,assets={},components}) {
   const domain=(name,traits,values,width)=> <View style={[styles.domainTable,{width}]}>{titleBar(design.id==='nursery-ratings'?(name==='AFFECTIVE'?'HOW I AM GROWING':'HOW I CAN DO THINGS'):name+' DOMAIN')}<View>{Array.from({length:domainRowCount},(_,index)=>traits[index] || {id:'empty-'+name+'-'+index,label:''}).map((trait,index)=>{
     const filler=!traits[index];
     const score=Number(values[trait.id]);
-    const rating=ratingScale.find(item=>Number(item.score)===score)?.label || (values[trait.id]==null?'Not assessed':String(values[trait.id]));
+    const rating=ratingScale.find(item=>Number(item.score)===score)?.label || (values[trait.id]==null?DASH:String(values[trait.id]));
     return <View key={trait.id || trait.label || index} style={[styles.keyRow,{height:14,minHeight:14}]}>
       <View style={[styles.keyCell,{width:design.blockVariants.ratings==='dots'?'48%':'62%'}]}><Text style={styles.kvLabel}>{filler?'':(trait.label || trait.name || trait.id)}</Text></View>
       {design.blockVariants.ratings==='dots'
@@ -337,7 +339,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     {rank:sectionRank(['affective-assessment','affective'],5),key:'affective',node:layout.affective?domain('AFFECTIVE',affectiveTraits,affectiveValues,domainWidth):null},
     {rank:sectionRank(['psychomotor-assessment','psychomotor'],6),key:'psychomotor',node:layout.psychomotor?domain('PSYCHOMOTOR',psychomotorTraits,psychomotorValues,domainWidth):null},
   ].filter(item=>item.node).sort((a,b)=>a.rank-b.rank);
-  const schoolDomainBlock=schoolDomainParts.length ? <View style={[styles.section,styles.schoolDomainRow]} wrap={false}>
+  const schoolDomainBlock=schoolDomainParts.length && design.id!=='citadel-original-sample' ? <View style={[styles.section,styles.schoolDomainRow]} wrap={false}>
     {schoolDomainParts.map(item=><React.Fragment key={item.key}>{item.node}</React.Fragment>)}
   </View> : null;
   const hasCommentData=Boolean(data.teacherComment||data.headTeacherComment||data.principalComment||teacherName||principalName||assets.teacherSignature||assets.principalSignature);
@@ -346,7 +348,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     {hasCommentText ? (secondary || design.id==='modern-banner' || design.id==='nursery-ratings' || design.id==='nigerian-dense') && secondaryComments.length>1
       ? <View style={styles.commentRow}>{secondaryComments.slice(0,2).map(item=><View key={item[0]} style={{flexGrow:1,flexBasis:0}}>{titleBar(item[0])}<View style={styles.commentBox}><Text style={styles.commentText}>{item[1]}</Text></View></View>)}</View>
       : <>{titleBar(mainTitle)}<View style={styles.commentBox}><Text style={styles.commentText}>{textValue(mainComment)}</Text></View></> : null}
-    <View style={[styles.signatureRow,{height:32}]}>
+    <View style={[styles.signatureRow,{height:24}]}>
       <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Class teacher</Text><Text style={styles.signatureValue}>{teacherName || DASH}</Text></View>
       <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Signature</Text>{assets.teacherSignature ? <Image src={assets.teacherSignature} style={{width:70,height:15,objectFit:'contain'}}/> : <View style={{height:10,borderBottomWidth:0.7,borderColor:theme.ink,width:70}}/>}</View>
       <View style={styles.signatureCell}><Text style={styles.signatureLabel}>Principal</Text><Text style={styles.signatureValue}>{principalName || DASH}</Text></View>
@@ -365,6 +367,10 @@ function ReportCard({template,data,logo,assets={},components}) {
     {rank:sectionRank(['attendance'],4),key:'attendance',node:sectionEnabled('attendance')&&attendanceRows.length?pairTable('ATTENDANCE SUMMARY',attendanceRows):null},
     {rank:sectionRank(['grade-key'],5),key:'grade-key',node:gradeKeyBlock},
   ].filter(item=>item.node).sort((a,b)=>a.rank-b.rank);
+  const citadelLayoutBlock=design.id==='citadel-original-sample' ? <View style={{flexDirection:'row',gap:8,alignItems:'flex-start',marginTop:5}} wrap={false}>
+    <View style={{width:'49%'}}>{summaryParts.find(item=>item.key==='summary')?.node}{summaryParts.find(item=>item.key==='grade-key')?.node}</View>
+    <View style={{width:'49%'}}>{summaryParts.find(item=>item.key==='attendance')?.node}{layout.affective?domain('AFFECTIVE',affectiveTraits,affectiveValues,'100%'):null}{layout.psychomotor?domain('PSYCHOMOTOR',psychomotorTraits,psychomotorValues,'100%'):null}</View>
+  </View> : null;
   const orderedPrimaryBlocks=[
     {rank:sectionRank(['header'],0),key:'header',node:<>{sectionEnabled('header') ? <><View style={[styles.header,design.id==='citadel-original-sample'?{borderBottomWidth:2,borderColor:theme.accent,paddingBottom:4}:null]}>
       <View style={styles.logoSlot}>{logo && showLogo ? <Image src={logo} style={styles.logo}/> : null}</View>
@@ -412,7 +418,7 @@ function ReportCard({template,data,logo,assets={},components}) {
       </View>
       {summary.subjectsWithResults < summary.subjectsOffered ? <Text style={{fontSize:7.5,color:theme.muted,marginTop:2}}>Some results are incomplete. Overall results are pending.</Text> : null}
     </View></>},
-    {rank:sectionRank(['summary','attendance','grade-key'],3),key:'summary-group',node:<>{design.id==='nursery-ratings' ? (sectionEnabled('grade-key')&&gradeRows.length ? <View style={{flexDirection:'row',flexWrap:'wrap',marginTop:5,padding:5,backgroundColor:theme.stripe,borderRadius:5}}>{gradeRows.map((row,index)=><Text key={'nursery-grade-'+index} style={{fontSize:7,color:theme.ink,marginRight:8}}>{row[0]} · {row[1]}</Text>)}</View>:null) : summaryParts.length ? <View style={[styles.section,styles.summaryRow]} wrap={false}>
+    {rank:sectionRank(['summary','attendance','grade-key'],3),key:'summary-group',node:<>{design.id==='nursery-ratings' ? (sectionEnabled('grade-key')&&gradeRows.length ? <View style={{flexDirection:'row',flexWrap:'wrap',marginTop:5,padding:5,backgroundColor:theme.stripe,borderRadius:5}}>{gradeRows.map((row,index)=><Text key={'nursery-grade-'+index} style={{fontSize:7,color:theme.ink,marginRight:8}}>{row[0]} · {row[1]}</Text>)}</View>:null) : design.id==='citadel-original-sample' ? citadelLayoutBlock : summaryParts.length ? <View style={[styles.section,styles.summaryRow]} wrap={false}>
       {summaryParts.map(item=><React.Fragment key={item.key}>{item.node}</React.Fragment>)}
     </View> : null}</>},
     {rank:sectionRank(['school-summary','affective-assessment','psychomotor-assessment'],4),key:'school-domains',node:!layout.continuationRequired ? <>{schoolDomainBlock}</> : null},
