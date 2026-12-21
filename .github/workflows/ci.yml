@@ -1,4 +1,5 @@
 name: Frontend CI
+# Step 6: validate all four sample report templates and generated PDFs.
 
 on:
   workflow_dispatch:
