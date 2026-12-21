@@ -45,3 +45,5 @@
 
 - Step 6 includes four sample designs: Classic Green (`classic-green-sample`), Classic Blue (`classic-blue-sample`), Coming King's Academy recreation (`coming-kings-original-sample`), and Citadel Demo Academy recreation (`citadel-original-sample`). Keep each ID unique and all four marked `sample:true`. Photo and QR display must follow the existing Tier 3 toggles; do not add fields or begin Step 7 until approved.
 - The original academy recreations are currently based on the owner's written layout descriptions; do not claim pixel-accurate comparison until original image files are available and reviewed.
+
+- All four Step 6 sample designs must render through the shared PDF renderer. Normal fixtures cover photo-on and photo-off; edge fixtures use 18 subjects, a long student name, missing ratings and the applicable two-CA or three-CA configuration. Derive fixture averages from total obtained divided by total possible marks.
