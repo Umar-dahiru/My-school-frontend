@@ -38,7 +38,7 @@ function hasDomain(template, data, domain) {
   const traits = development.settings?.[domain + 'Traits'] || development[domain + 'Traits'] || data[domain + 'Traits'] || [];
   // A configured domain must remain visible even before the student has ratings.
   // The PDF renderer labels each blank value as "Not assessed".
-  const fixedSample = ['classic-green-sample','classic-blue-sample'].includes(template.designId);
+  const fixedSample = ['classic-green-sample','classic-blue-sample','coming-kings-original-sample','citadel-original-sample'].includes(template.designId);
   return configured && (traits.length > 0 || fixedSample);
 }
 
