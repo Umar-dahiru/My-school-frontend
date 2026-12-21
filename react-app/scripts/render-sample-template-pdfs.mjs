@@ -24,6 +24,8 @@ const base={
   student:{id:'FAKE-001',name:'Aisha Ibrahim',admissionNo:'FS/JSS1/2026/001',gender:'Female',className:'JSS 1',level:'JSS'},
   term:'First Term',session:'2026/2027',dateIssued:'20 December 2026',reportTitle:'STUDENT PERFORMANCE REPORT',
   attendance:{opened:60, present:57,late:1,absent:2,percent:95,status:'Good'},
+  period:{schoolCloses:'18 December 2026',nextTermBegins:'12 January 2027'},
+  fees:{JSS:{amount:25000,note:'Pay at the school accounts office.'}},
   summary:{subjectsOffered:10,subjectsWithResults:10,overallTotal:subjects.reduce((sum,item)=>sum+item.total,0),maximumTotal:1000,average:92.7,cumulativeAverage:88.6,grade:'A',passed:10,failed:0},
   classPosition:4,classSize:32,promotion:'Promoted',nextTermBegins:'12 January 2027',
   gradeKey:[{range:'80-100',grade:'A',label:'Excellent'},{range:'70-79',grade:'B',label:'Very Good'},{range:'60-69',grade:'C',label:'Good'},{range:'50-59',grade:'D',label:'Pass'},{range:'0-49',grade:'F',label:'Fail'}],
@@ -62,13 +64,18 @@ const cases=[
   }),
   ...sampleIds.map((designId,index)=>{
     const ca3=index%2===1;
+    const rows=makeEdgeSubjects().slice(0,14).map((item)=>({...item,total:item.ca1+item.ca2+(ca3?item.ca3:0)+item.exam}));
+    return {designId,file:'fake-school-'+designId+'-14-subjects.pdf',data:{...base,summary:summaryFor(rows,ca3?3:2),subjects:rows.map(item=>ca3?item:(({ca3:ignored,...rest})=>rest)(item)),development:developmentFor(index===0||index===2?'comingKings':'citadelDemo')},ca3,photo:false};
+  }),
+  ...sampleIds.map((designId,index)=>{
+    const ca3=index%2===1;
     const rows=makeEdgeSubjects().map((item)=>({...item,total:item.ca1+item.ca2+(ca3?item.ca3:0)+item.exam}));
     return {designId,file:'fake-school-'+designId+'-edge-cases.pdf',data:{...base,summary:summaryFor(rows,ca3?3:2),student:{...base.student,name:'A Very Long Student Name That Tests Report Card Width And Wrapping',photoUrl:null},subjects:rows.map(item=>ca3?item:(({ca3:ignored,...rest})=>rest)(item)),development:developmentFor(index===0||index===2?'comingKings':'citadelDemo',true)},ca3,photo:false};
   }),
   ...sampleIds.map((designId,index)=>{
     const ca3=index%2===1;
     const rows=ca3?subjects:twoCaSubjects;
-    return {designId,file:'fake-school-'+designId+'-missing-comments-signatures.pdf',data:{...base,subjects:rows,summary:summaryFor(rows,ca3?3:2),teacherComment:'',headTeacherComment:'',principalComment:'',signatures:{teacherName:'',principalName:'',teacherImage:null,principalImage:null},student:{...base.student,photoUrl:null},development:developmentFor(index===0||index===2?'comingKings':'citadelDemo',true)},ca3,photo:false};
+    return {designId,file:'fake-school-'+designId+'-missing-comments-signatures-fees.pdf',data:{...base,fees:{JSS:{amount:null,note:''}},subjects:rows,summary:summaryFor(rows,ca3?3:2),teacherComment:'',headTeacherComment:'',principalComment:'',signatures:{teacherName:'',principalName:'',teacherImage:null,principalImage:null},student:{...base.student,photoUrl:null},development:developmentFor(index===0||index===2?'comingKings':'citadelDemo',true)},ca3,photo:false};
   }),
 ];
 for(const item of cases){
@@ -89,6 +96,7 @@ for(const item of cases){
   execFileSync('pdftoppm',['-f','1','-l',String(Math.min(pages,2)),'-png','-r','120',pdfPath,prefix]);
   if(!pages||!sizeBytes)throw new Error('Empty sample PDF: '+item.file);
   if(item.designId==='citadel-original-sample'&&(item.file.endsWith('-photo.pdf')||item.file.endsWith('-no-photo.pdf'))&&pages!==1)throw new Error('Citadel 12-subject normal report must fit on one A4 page: '+item.file+' ('+pages+' pages)');
+  if(item.file.includes('-14-subjects.pdf')&&pages!==1)throw new Error('All sample templates must fit 14 subjects on one A4 page: '+item.file+' ('+pages+' pages)');
   if(item.designId==='citadel-original-sample'&&item.file.includes('-edge-cases.pdf')&&pages!==2)throw new Error('Citadel 18-subject report must use exactly two pages: '+item.file+' ('+pages+' pages)');
   if(item.file.includes('-edge-cases.pdf')&&pages<2)throw new Error('18-subject edge case must continue onto a second page: '+item.file);
   if(item.designId==='citadel-original-sample'&&item.file.includes('-edge-cases.pdf')){
@@ -100,7 +108,9 @@ for(const item of cases){
   const pdfText=execFileSync('pdftotext',[pdfPath,'-'],{encoding:'utf8'}).replace(/\s+/g,' ').toLowerCase();
   if(pdfText.includes('cumulative average'))throw new Error('Cumulative average must remain hidden: '+item.file);
   if(settings.show.verificationQr&&!pdfText.includes('scan to verify authenticity'))throw new Error('Enabled QR caption missing: '+item.file);
-  if(item.file.includes('missing-comments-signatures')&&(!pdfText.includes('principal comment')||!pdfText.includes('class teacher comment')))throw new Error('Empty comment panels are missing: '+item.file);
+  if(item.designId&&(!pdfText.includes('school summary')||!pdfText.includes('term closes')||!pdfText.includes('next term begins')||!pdfText.includes('next term fees')))throw new Error('School summary is missing a required date or fee cell: '+item.file);
+  if(!item.file.includes('missing-comments-signatures-fees')&&!pdfText.includes('25000'))throw new Error('Fixture fee settings did not reach the school summary: '+item.file);
+  if(item.file.includes('missing-comments-signatures-fees')&&(!pdfText.includes('principal comment')||!pdfText.includes('class teacher comment')||pdfText.includes('25000')))throw new Error('Missing comment/signature/fee fixture was not rendered correctly: '+item.file);
   console.log(item.file+': '+pages+' page(s), '+sizeBytes+' bytes');
 }
 await vite.close();
