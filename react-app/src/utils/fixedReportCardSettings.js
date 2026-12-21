@@ -59,6 +59,7 @@ export function buildReportTemplate(settings, level) {
     footer:{id:'footer',type:'footer',visible:true,locked:true,options:{keepEmpty:true}},
   };
   const sections=(design.defaultSections||[])
+    .map(id=>id==='results-with-sidebar'?'results':id)
     .filter(id=>{
       if(!definitions[id])return false;
       const toggle=sectionToggle[id];
