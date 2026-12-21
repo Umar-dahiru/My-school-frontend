@@ -440,8 +440,8 @@ function ReportCard({template,data,logo,assets={},components}) {
       {modernStatItems.map(([label,value])=><View key={label} style={{flexGrow:1,alignItems:'center'}}><Text style={{fontSize:7,color:theme.muted}}>{label}</Text><Text style={{fontSize:10,fontWeight:'bold',color:theme.accent}}>{textValue(value)}</Text></View>)}
     </View> : null}</>},
     {rank:sectionRank(['student-info'],1),key:'student-info',node:design.sample?<View wrap={false} style={[styles.section,{width:'100%',padding:4,borderWidth:0.5,borderColor:theme.border,backgroundColor:'#FFFFFF'}]}>
-      <Text style={{fontSize:8,color:theme.ink,lineHeight:11}}>{(infoRowGroups[0]||[]).map(([label,value])=>label+': '+(value==null||value===''?DASH:String(value))).join('  |  ')}</Text>
-      <Text style={{fontSize:8,color:theme.ink,lineHeight:11}}>{(infoRowGroups[1]||[]).map(([label,value])=>label+': '+(value==null||value===''?DASH:String(value))).join('  |  ')}</Text>
+      <Text style={{fontSize:8,color:theme.ink,lineHeight:1.15}}>{(infoRowGroups[0]||[]).map(([label,value])=>label+': '+(value==null||value===''?DASH:String(value))).join('  |  ')}</Text>
+      <Text style={{fontSize:8,color:theme.ink,lineHeight:1.15}}>{(infoRowGroups[1]||[]).map(([label,value])=>label+': '+(value==null||value===''?DASH:String(value))).join('  |  ')}</Text>
     </View>:<><View style={styles.section}>
       <View style={styles.grid}>{infoRowGroups.map((rows,rowIndex)=><View key={'info-row-'+rowIndex} style={styles.infoRow}>{rows.map((row,cellIndex)=>{const width=longStudentName?(rowIndex===0?(cellIndex===0?'50%':'25%'):(rows.length===3?'33.333%':'50%')):rows.some(item=>item[0]==='Admission No.')?(row[0]==='Admission No.'?'32%':'22.666%'):'25%';return <View key={row[0]} style={[styles.infoCell,{width}]}><Text style={{fontSize:8.5,color:theme.ink}}>{String(row[0]).replace(/[–—-]$/,'')}: {row[1]==null||row[1]===''?DASH:String(row[1]).replace(/^\\s*[-–—]\\s*(?=\\S)/,'')}</Text></View>;})}</View>)}</View>
     </View></>},
