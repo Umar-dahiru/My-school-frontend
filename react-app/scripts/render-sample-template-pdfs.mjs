@@ -108,9 +108,11 @@ for(const item of cases){
   const pdfText=execFileSync('pdftotext',[pdfPath,'-'],{encoding:'utf8'}).replace(/\s+/g,' ').toLowerCase();
   if(pdfText.includes('cumulative average'))throw new Error('Cumulative average must remain hidden: '+item.file);
   if(settings.show.verificationQr&&!pdfText.includes('scan to verify authenticity'))throw new Error('Enabled QR caption missing: '+item.file);
-  if(item.designId&&(!pdfText.includes('school summary')||!pdfText.includes('term closes')||!pdfText.includes('next term begins')||!pdfText.includes('next term fees')))throw new Error('School summary is missing a required date or fee cell: '+item.file);
-  if(!item.file.includes('missing-comments-signatures-fees')&&!pdfText.includes('25,000'))throw new Error('Fixture fee settings did not reach the school summary: '+item.file);
-  if(item.file.includes('missing-comments-signatures-fees')&&(!pdfText.includes('principal comment')||!pdfText.includes('class teacher comment')||pdfText.includes('25,000')))throw new Error('Missing comment/signature/fee fixture was not rendered correctly: '+item.file);
+  if(!pdfText.includes('school summary')||!pdfText.includes('term closes')||!pdfText.includes('next term begins')||!pdfText.includes('next term fees'))throw new Error('School summary is missing a required date or fee cell: '+item.file);
+  if((pdfText.match(/next term begins/g)||[]).length!==1)throw new Error('Next term begins must appear only in School Summary, not the footer: '+item.file);
+  if(pdfText.indexOf('school summary')>pdfText.indexOf('principal comment'))throw new Error('School Summary must appear above the comment panels: '+item.file);
+  if(!item.file.includes('missing-comments-signatures-fees')&&(!pdfText.includes('25,000')||!pdfText.includes('fee notes')))throw new Error('Fixture fee amount and fee note did not reach the school summary: '+item.file);
+  if(item.file.includes('missing-comments-signatures-fees')&&(!pdfText.includes('principal comment')||!pdfText.includes('class teacher comment')||pdfText.includes('25,000')||pdfText.includes('fee notes')))throw new Error('Missing comment/signature/fee fixture was not rendered correctly: '+item.file);
   console.log(item.file+': '+pages+' page(s), '+sizeBytes+' bytes');
 }
 await vite.close();
