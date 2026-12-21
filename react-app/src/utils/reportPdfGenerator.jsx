@@ -201,7 +201,7 @@ function ReportCard({template,data,logo,assets={},components}) {
   ].filter(item=>item[1]);
   const styles=StyleSheet.create({
     page:{paddingTop:template.page?.margin || 28,paddingHorizontal:template.page?.margin || 28,paddingBottom:34,fontFamily,fontSize:template.page?.baseFont || 10,color:theme.ink,backgroundColor:theme.pageBg,borderWidth:(design.pageDecor?.border==='thin'||template.features?.showPageBorder)?0.6:0,borderColor:theme.border},
-    header:{height:74,flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:design.id==='modern-banner'?'#123F36':'transparent',borderRadius:design.id==='modern-banner'?8:0,paddingHorizontal:design.id==='modern-banner'?8:0},
+    header:{height:74,flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:['modern-banner','coming-kings-original-sample','citadel-original-sample'].includes(design.id)?theme.headerFill:'transparent',borderRadius:['modern-banner','coming-kings-original-sample','citadel-original-sample'].includes(design.id)?6:0,paddingHorizontal:['modern-banner','coming-kings-original-sample','citadel-original-sample'].includes(design.id)?8:0},
     logoSlot:{width:66,height:62,justifyContent:'center',alignItems:'flex-start'},
     logo:{width:56,height:56,objectFit:'contain'},
     headerText:{flexGrow:1,flexBasis:0,alignItems:'center',justifyContent:'center',paddingHorizontal:2},
@@ -210,9 +210,9 @@ function ReportCard({template,data,logo,assets={},components}) {
     photoPlaceholder:{width:design.photo?.size || 58,height:design.photo?.size || 58,borderWidth:1,borderStyle:'solid',borderColor:theme.border,backgroundColor:'#F1F5F9',alignItems:'center',justifyContent:'center'},
     qrImage:{width:38,height:38,objectFit:'contain',marginTop:3},
     qrCaption:{fontSize:5.5,color:theme.muted,textAlign:'center',maxWidth:68},
-    schoolName:{fontSize:design.id==='nigerian-dense'?13:12,fontWeight:'bold',color:design.id==='modern-banner'?'#FFFFFF':theme.accent,textAlign:design.id==='nursery-ratings'?'left':'center'},
-    motto:{fontSize:8.5,fontStyle:'italic',color:design.id==='modern-banner'?theme.accent2:theme.muted,textAlign:'center',marginTop:3},
-    headerLine:{fontSize:8,color:design.id==='modern-banner'?'#FFFFFF':theme.muted,textAlign:'center',marginTop:2},
+    schoolName:{fontSize:design.id==='nigerian-dense'?13:12,fontWeight:'bold',color:['modern-banner','coming-kings-original-sample','citadel-original-sample'].includes(design.id)?'#FFFFFF':theme.accent,textAlign:design.id==='nursery-ratings'?'left':'center'},
+    motto:{fontSize:8.5,fontStyle:'italic',color:['modern-banner','coming-kings-original-sample','citadel-original-sample'].includes(design.id)?'#FFFFFF':theme.muted,textAlign:'center',marginTop:3},
+    headerLine:{fontSize:8,color:['modern-banner','coming-kings-original-sample','citadel-original-sample'].includes(design.id)?'#FFFFFF':theme.muted,textAlign:'center',marginTop:2},
     reportBar:{marginTop:2,backgroundColor:theme.headerFill,borderRadius:tokens.radius ?? 6,paddingVertical:3,paddingHorizontal:8,alignItems:design.id==='nursery-ratings'?'flex-start':'center',justifyContent:'center'},
     reportTitle:{fontSize:design.id==='nigerian-dense'?9:10.5,fontWeight:'bold',color:design.id==='nursery-ratings'?theme.accent:'#ffffff',textAlign:design.id==='nursery-ratings'?'left':'center'},
     reportSub:{fontSize:8.5,color:design.id==='nursery-ratings'?theme.accent:design.id==='modern-banner'?theme.accent2:'#ffffff',marginTop:2},
