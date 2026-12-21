@@ -434,8 +434,8 @@ function ReportCard({template,data,logo,assets={},components}) {
       <Text style={styles.reportTitle}>{design.id==='nigerian-dense'?'PRIMARY / SECONDARY SCHOOL REPORT SHEET':(data.reportTitle || 'STUDENT ACADEMIC REPORT CARD')}</Text>
       <Text style={styles.reportSub}>{data.term} | {data.session} Session</Text>
       {design.sample ? <View style={{width:'100%',marginTop:2,backgroundColor:'#FFFFFF',borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border}}>
-        {infoRowGroups.map((rows,rowIndex)=><View key={'sample-info-row-'+rowIndex} style={{width:'100%',height:22,flexDirection:'row'}}>
-          {rows.map(([label,value])=><View key={label} style={{flexGrow:1,flexBasis:0,minWidth:0,height:22,paddingHorizontal:3,paddingVertical:1,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,justifyContent:'center',alignItems:'flex-start'}}>
+        {infoRowGroups.map((rows,rowIndex)=><View key={'sample-info-row-'+rowIndex} style={{width:'100%',minHeight:22,flexDirection:'row',alignItems:'stretch'}}>
+          {rows.map(([label,value])=><View key={label} style={{flexGrow:1,flexBasis:0,minWidth:0,minHeight:22,paddingHorizontal:3,paddingVertical:1,borderRightWidth:0.5,borderBottomWidth:0.5,borderColor:theme.border,justifyContent:'center',alignItems:'flex-start'}}>
             <Text style={{fontSize:6.5,color:theme.muted,lineHeight:7.5}}>{label}</Text>
             <Text style={{fontSize:8.5,color:theme.ink,lineHeight:10}}>{value==null||value===''?DASH:String(value)}</Text>
           </View>)}
