@@ -439,7 +439,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     {rank:sectionRank(['student-info'],1)+0.1,key:'modern-stats',node:<>{['modern-banner','coming-kings-original-sample'].includes(design.id) && sectionEnabled('student-info') && modernStatItems.length ? <View style={{flexDirection:'row',justifyContent:'space-between',backgroundColor:'#EEF5F2',borderRadius:6,padding:6,marginTop:5}}>
       {modernStatItems.map(([label,value])=><View key={label} style={{flexGrow:1,alignItems:'center'}}><Text style={{fontSize:7,color:theme.muted}}>{label}</Text><Text style={{fontSize:10,fontWeight:'bold',color:theme.accent}}>{textValue(value)}</Text></View>)}
     </View> : null}</>},
-    {rank:sectionRank(['student-info'],1),key:'student-info',node:design.sample?<View style={[styles.section,{width:'100%',padding:3,borderWidth:0.5,borderColor:theme.border,backgroundColor:'#FFFFFF'}]}>
+    {rank:sectionRank(['student-info'],1),key:'student-info',node:design.sample?<View style={[styles.section,{width:'100%',height:48,flexGrow:0,flexShrink:0,padding:3,borderWidth:0.5,borderColor:theme.border,backgroundColor:'#FFFFFF'}]}>
       <Text style={{fontSize:6.5,color:theme.muted,lineHeight:8,textAlign:'left'}}>{(infoRowGroups[0]||[]).map(([label])=>label).join('  |  ')}</Text>
       <Text style={{fontSize:8.5,color:theme.ink,lineHeight:10,textAlign:'left',marginBottom:2}}>{(infoRowGroups[0]||[]).map(([,value])=>value==null||value===''?DASH:String(value)).join('  |  ')}</Text>
       <Text style={{fontSize:6.5,color:theme.muted,lineHeight:8,textAlign:'left'}}>{(infoRowGroups[1]||[]).map(([label])=>label).join('  |  ')}</Text>
