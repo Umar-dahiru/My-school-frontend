@@ -167,11 +167,12 @@ function ReportCard({template,data,logo,assets={},components}) {
   const development=data.development || data.developmentAssessment || {};
   const ratings=development.ratings || data.ratings || {};
   const devSettings=development.settings || data.developmentSettings || {};
-  const sampleTraits=SAMPLE_TEMPLATE_TRAITS[design.id==='coming-kings-sample'?'comingKings':design.id==='citadel-sample'?'citadelDemo':''] || null;
+  const sampleTraitKey=({'classic-green-sample':'comingKings','classic-blue-sample':'citadelDemo','coming-kings-original-sample':'comingKingsOriginal','citadel-original-sample':'citadelOriginal'})[design.id];
+  const sampleTraits=sampleTraitKey?SAMPLE_TEMPLATE_TRAITS[sampleTraitKey]:null;
   const allAffective=devSettings.affectiveTraits || development.affectiveTraits || data.affectiveTraits || [];
   const allPsychomotor=devSettings.psychomotorTraits || development.psychomotorTraits || data.psychomotorTraits || [];
   const affectiveTraits=sampleTraits ? sampleTraits.affective.map(id=>allAffective.find(item=>item.id===id)||({id,label:({punctuality:'Punctuality',neatness:'Neatness',honesty:'Honesty',cooperation:'Cooperation',self_control:'Self-control',reliability:'Reliability',politeness:'Politeness',responsibility:'Responsibility'})[id]})) : allAffective;
-  const psychomotorTraits=sampleTraits ? sampleTraits.psychomotor.map(id=>allPsychomotor.find(item=>item.id===id)||({id,label:({handwriting:'Handwriting',drawing:'Drawing and painting',crafts:'Crafts',sports:design.id==='coming-kings-sample'?'Sports':'Games/Sports',communication:'Communication',creativity:'Creativity'})[id]})) : allPsychomotor;
+  const psychomotorTraits=sampleTraits ? sampleTraits.psychomotor.map(id=>allPsychomotor.find(item=>item.id===id)||({id,label:({handwriting:'Handwriting',drawing:'Drawing and painting',crafts:'Crafts',sports:['classic-green-sample','coming-kings-original-sample'].includes(design.id)?'Sports':'Games/Sports',communication:'Communication',creativity:'Creativity'})[id]})) : allPsychomotor;
   const affectiveValues=ratings.affective || data.affective || {};
   const psychomotorValues=ratings.psychomotor || data.psychomotor || {};
   const ratingScale=devSettings.ratingScale || development.ratingScale || data.ratingScale || [];
