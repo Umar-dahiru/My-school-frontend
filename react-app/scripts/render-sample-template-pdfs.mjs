@@ -91,7 +91,7 @@ for(const item of cases){
   if(item.file.includes('-edge-cases.pdf')&&pages<2)throw new Error('18-subject edge case must continue onto a second page: '+item.file);
   if(item.designId==='citadel-original-sample'&&item.file.includes('-edge-cases.pdf')){
     const secondPage=execFileSync('pdftotext',['-f','2','-l','2',pdfPath,'-'],{encoding:'utf8'}).replace(/\s+/g,' ');
-    if(!secondPage.includes('English Language and Literature 18'))throw new Error('Citadel page two is missing the final subject row: '+item.file);
+    if(!secondPage.includes('English Language and Literature 18'))throw new Error('Citadel page two is missing the final subject row: '+item.file+'; extracted page two: '+secondPage.slice(0,2600));
     if(!secondPage.includes('PSYCHOMOTOR DOMAIN')||!secondPage.includes('AFFECTIVE DOMAIN'))throw new Error('Citadel page two is missing the development tables: '+item.file);
   }
   const pdfText=execFileSync('pdftotext',[pdfPath,'-'],{encoding:'utf8'}).replace(/\s+/g,' ').toLowerCase();
