@@ -286,7 +286,9 @@ function ReportCard({template,data,logo,assets={},components}) {
     ['level','Education Level',student.level || student.educationLevel],['position','Class Position',positionText],
     ['promotion','Promotion',data.promotion],['classSize','Total Students in Class',data.classSize],
   ];
-  const visibleBaseFields=baseFieldRows.filter(([id])=>infoFields.has(id));
+  const visibleBaseFields=design.sample
+    ? baseFieldRows.filter(([id])=>id!=='classSize')
+    : baseFieldRows.filter(([id])=>infoFields.has(id));
   const fieldRows=design.id==='nigerian-dense'
     ? [['name','Name',student.name],['class','Class',student.className || student.class],['classSize','No. in class',data.classSize],['gender','Sex',student.gender],['position','Position',positionText],['promotion','Promotion',data.promotion],['term','Term',data.term],['session','Session',data.session],['attendance','Days opened',attendance.opened],['attendance','Days present',attendance.present],['attendance','Days absent',attendance.absent],['nextTermAndFees','Next term begins',resumeDate]]
       .filter(([id,,value])=>id==='term'||id==='session'||(id==='attendance'?reportShow.attendance!==false:id==='nextTermAndFees'?reportShow.nextTermAndFees!==false:infoFields.has(id))&&value!==null&&value!==undefined&&value!=='')
