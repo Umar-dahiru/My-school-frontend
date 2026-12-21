@@ -394,6 +394,7 @@ function ReportCard({template,data,logo,assets={},components}) {
         {subjects.map((subject,index)=>{
           const subjectName=subject.subject || subject.subjectName || subject.learningArea || subject.name || '';
           const rowHeight=Math.max(layout.rowHeight,subjectName.length>28?28:layout.rowHeight);
+          if(index===0)console.log('report-pdf-subject-debug',{designId:design.id,subjectName,subjectKeys:Object.keys(subject||{}),columns:tableColumns.map(column=>({id:column.id,width:column.width}))});
           const remarkColor=subject.gradeColor || subject.color || gradeKey.find(item=>item.grade===subject.grade)?.color || theme.accent;
           return <View key={subject.id || subject.subject || index} wrap={false} style={[styles.tr,{height:rowHeight,backgroundColor:index%2===0?theme.stripe:'#ffffff'}]}>
             {tableColumns.map(column=>{
