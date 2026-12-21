@@ -443,7 +443,7 @@ function ReportCard({template,data,logo,assets={},components}) {
       <View style={styles.grid}>{infoRowGroups.map((rows,rowIndex)=><View key={'info-row-'+rowIndex} style={styles.infoRow}>
         {rows.map(([label,value])=><View key={label} style={[styles.infoCell,{width:'25%',alignItems:'flex-start'}]}>
           <Text style={{fontSize:8.5,color:theme.ink,lineHeight:9}}>
-            <Text style={{fontSize:6.5,color:theme.muted}}>{label}</Text>{'\\n'}<Text style={{fontSize:8.5,color:theme.ink}}>{value==null||value===''?DASH:String(value).replace(/^\\s*[-–—]\\s*(?=\\S)/,'')}</Text>
+            <Text style={{fontSize:6.5,color:theme.muted}}>{label}</Text>{'\n'}<Text style={{fontSize:8.5,color:theme.ink}}>{value==null||value===''?DASH:String(value).replace(/^\\s*[-–—]\\s*(?=\\S)/,'')}</Text>
           </Text>
         </View>)}
         {rows.length<4?<View style={[styles.infoCell,{width:'25%'}]}/>:null}
