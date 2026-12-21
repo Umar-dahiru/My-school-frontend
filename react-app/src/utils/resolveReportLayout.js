@@ -61,10 +61,7 @@ function resolveSection(section, data, narrow, width) {
     const total = weights.reduce((sum,value)=>sum+value,0) || 1;
     copy.columns = copy.columns.map((column,index)=>({...column,width:width*weights[index]/total}));
   }
-  if (section.type === 'comments' && !keepEmpty && !template.sample &&
-    !(data.teacherComment || data.headTeacherComment || data.principalComment ||
-      (section.fields || []).some(field => field === 'teacherSignature' ? data.signatures?.teacherImage :
-        field === 'principalSignature' ? data.signatures?.principalImage : false))) return null;
+
   if (section.type === 'gradeKey' && !(data.gradeKey || []).length && !keepEmpty) return null;
   return copy;
 }
