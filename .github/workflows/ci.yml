@@ -1,5 +1,6 @@
 name: Frontend CI
 # Step 6: validate all four sample report templates and generated PDFs.
+# Keep the CI run active until PDF fixtures, sample PDFs, screenshots and build finish.
 
 on:
   workflow_dispatch:
