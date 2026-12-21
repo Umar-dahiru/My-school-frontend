@@ -1,7 +1,7 @@
 export default {
   id:'citadel-original-sample',
   name:'Citadel Demo Academy',
-  description:'Original-school recreation: dark navy header and logo, top-right photo, right-side attendance and development tables, grade scale, performance summary, remarks and QR footer.',
+  description:'Dark navy sample: two-column results with sidebar, summary row, domain tables, principal and class teacher comments, QR bottom right.',
   sample:true,
   footerText:'This report is an official school record. Please keep it safe.',
   levels:['nursery','primary','jss','sss'],
@@ -9,8 +9,8 @@ export default {
   thumbnail:null,
   fontFamily:'Helvetica',
   theme:{accent:'#142B4F',accent2:'#C9A45C',headerFill:'#142B4F',zebra:'#F1F4F8',border:'#C4CEDB',ink:'#1C293A',muted:'#5B6878',pageBg:'#FFFFFF',radius:3,density:'compact'},
-  blockVariants:{header:'banner',info:'photo-card',summary:'tables',table:'zebra',ratings:'numeric',comments:'boxed',signatures:'line',footer:'rule'},
-  pageDecor:{border:'thin',watermark:false,bottomBand:true},
+  layout:'results-with-sidebar',
+  blockVariants:{header:'banner-compact',info:'photo-card',summary:'row',table:'zebra',grade:'pill',ratings:'numeric',comments:'two-column-boxed',signatures:'line',footer:'rule-qr-right'},
   photo:{size:58},
-  defaultSections:['header','student-info','results','attendance','summary','grade-key','affective-assessment','psychomotor-assessment','comments','footer'],
+  defaultSections:['header','student-info','results-with-sidebar','attendance','grade-key','summary','psychomotor-assessment','affective-assessment','comments','footer'],
 };
