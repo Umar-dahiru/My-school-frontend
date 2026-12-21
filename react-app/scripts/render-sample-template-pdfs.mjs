@@ -49,8 +49,9 @@ const summaryFor=(rows,caCount)=>{
 };
 const twoCaSubjects=subjects.map(({ca3,...item})=>({...item,total:item.ca1+item.ca2+item.exam}));
 const makeEdgeSubjects=()=>Array.from({length:18},(_,i)=>({...subjects[i%subjects.length],id:'edge-'+i,subject:['Advanced Mathematics and Quantitative Reasoning','English Language and Literature','Basic Science and Technology','Civic and Social Responsibility'][i%4]+' '+(i+1)}));
+const sampleIds=['classic-green-sample','classic-blue-sample','coming-kings-original-sample','citadel-original-sample'];
 const cases=[
-  ...['classic-green-sample','classic-blue-sample','coming-kings-original-sample','citadel-original-sample'].flatMap((designId,index)=>{
+  ...sampleIds.flatMap((designId,index)=>{
     const ca3=index%2===1;
     const photoData={...base,summary:summaryFor(ca3?subjects:twoCaSubjects,ca3?3:2),subjects:ca3?subjects:twoCaSubjects,development:developmentFor(index===0?'comingKings':index===1?'citadelDemo':index===2?'comingKingsOriginal':'citadelOriginal')};
     return [
@@ -58,10 +59,15 @@ const cases=[
       {designId,file:'fake-school-'+designId+'-no-photo.pdf',data:{...photoData,student:{...base.student,photoUrl:null}},ca3,photo:false},
     ];
   }),
-  ...['classic-green-sample','classic-blue-sample','coming-kings-original-sample','citadel-original-sample'].map((designId,index)=>{
+  ...sampleIds.map((designId,index)=>{
     const ca3=index%2===1;
     const rows=makeEdgeSubjects().map((item)=>({...item,total:item.ca1+item.ca2+(ca3?item.ca3:0)+item.exam}));
     return {designId,file:'fake-school-'+designId+'-edge-cases.pdf',data:{...base,summary:summaryFor(rows,ca3?3:2),student:{...base.student,name:'A Very Long Student Name That Tests Report Card Width And Wrapping',photoUrl:null},subjects:rows.map(item=>ca3?item:(({ca3:ignored,...rest})=>rest)(item)),development:developmentFor(index===0||index===2?'comingKings':'citadelDemo',true)},ca3,photo:false};
+  }),
+  ...sampleIds.map((designId,index)=>{
+    const ca3=index%2===1;
+    const rows=ca3?subjects:twoCaSubjects;
+    return {designId,file:'fake-school-'+designId+'-missing-comments-signatures.pdf',data:{...base,subjects:rows,summary:summaryFor(rows,ca3?3:2),teacherComment:'',headTeacherComment:'',principalComment:'',signatures:{teacherName:'',principalName:'',teacherImage:null,principalImage:null},student:{...base.student,photoUrl:null},development:developmentFor(index===0||index===2?'comingKings':'citadelDemo',true)},ca3,photo:false};
   }),
 ];
 for(const item of cases){
