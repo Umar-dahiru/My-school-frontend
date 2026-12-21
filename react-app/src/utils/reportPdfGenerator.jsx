@@ -298,6 +298,7 @@ function ReportCard({template,data,logo,assets={},components}) {
       ? [fieldRows.slice(0,3),fieldRows.slice(3,6),fieldRows.slice(6)]
       : Array.from({length:Math.ceil(fieldRows.length/4)},(_,rowIndex)=>fieldRows.slice(rowIndex*4,rowIndex*4+4));
   const titleBar=title=><View style={styles.sectionBar}><Text style={styles.sectionTitle}>{title}</Text></View>;
+  if(design.sample)console.log('SAMPLE_INFO_DIAG',JSON.stringify({id:design.id,fields:fieldRows,groups:infoRowGroups,templateSections:flatSections.map(section=>section.id),resolvedSections:resolvedFlatSections.map(section=>section.id),enabled:sectionEnabled('student-info')}));
   const pairTable=(title,rows,width)=> <View style={[styles.summaryTable,{width,flexGrow:design.id==='citadel-original-sample'?0:1,flexBasis:design.id==='citadel-original-sample'?'auto':0}]}>{titleBar(title)}<View style={styles.table}>{rows.map((row,index)=><View key={title+index} style={[styles.keyRow,{height:rows.length?Math.max(10,78/rows.length):10,minHeight:rows.length?Math.max(10,78/rows.length):10}]}><View style={styles.keyCell}><Text style={styles.kvLabel}>{row[0]}</Text></View><View style={[styles.keyCell,{borderRightWidth:0}]}><Text style={styles.kvValue}>{textValue(row[1])}</Text></View></View>)}</View></View>;
   const performanceRows=[
     ['Total subjects',summary.subjectsOffered ?? subjects.length],['Subjects passed',summary.passed],['Subjects failed',summary.failed],
