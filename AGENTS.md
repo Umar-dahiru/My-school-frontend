@@ -55,7 +55,7 @@
 ## Result sheet layout upgrade (approved scope, Step 6 continuation)
 - Apply the shared grade-pill, plain-text remark, slim section bars, seven-cell horizontal performance summary, paired principal/class-teacher comment panels, and bottom-right QR treatment to all four sample IDs only.
 - The Citadel Demo Academy sample uses `layout:'results-with-sidebar'`; its renderer variant names are `banner-compact`, `row`, `pill`, `two-column-boxed`, and `rule-qr-right`. Keep the subject results at left, attendance and grade key at right, then performance summary, side-by-side Psychomotor/Affective tables, paired comment/signature panels, and footer.
-- Principal name and signature are read from existing per-section report settings (`reportSettings.levels[section].principalName` and `signature`); do not add schema fields. Class teacher name/signature and designation use existing report/staff data.
+- Principal name and signature are read from existing per-section report settings (`reportSettings.levels[section].principalName` and `signature`); do not add schema fields. Class teacher name/signature use existing report/staff data; staff designation is read from the selected section's existing report settings, with existing report/staff data as fallback.
 - Sample comment panels remain visible when comment text or signature images are absent; missing values render as a dash or an empty comment box/signature line.
 - Do not print cumulative averages. Grade letters use grading-band colours; remarks remain plain text. QR remains controlled by the existing Tier 3 verification QR toggle.
 - Keep all report data and calculations template-neutral; no new database fields, dependencies, Workers, databases, or Step 7 work.
