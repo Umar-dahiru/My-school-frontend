@@ -478,6 +478,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     {rank:sectionRank(['comments'],5),key:'comments',node:!layout.continuationRequired ? <>{commentsBlock}</> : null},
     {rank:sectionRank(['footer'],6),key:'footer',node:sectionEnabled('footer')&&(!design.sample||!layout.continuationRequired)?footerContent:null},
   ].sort((a,b)=>a.rank-b.rank);
+  if(design.sample)console.log('SAMPLE_BLOCK_ORDER',JSON.stringify(orderedPrimaryBlocks.map(block=>({key:block.key,rank:block.rank,hasNode:Boolean(block.node)}))));
   return <><Page size="A4" style={styles.page} wrap>
     {template.features?.showWatermark && design.pageDecor?.watermark && logo ? <Image fixed src={logo} style={{position:'absolute',top:245,left:205,width:150,height:150,opacity:0.06,objectFit:'contain'}}/> : null}
     {orderedPrimaryBlocks.map(block=><React.Fragment key={block.key}>{block.node}</React.Fragment>)}
