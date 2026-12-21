@@ -43,7 +43,6 @@ export function buildReportTemplate(settings, level) {
     'affective-assessment':'affective',
     'psychomotor-assessment':'psychomotor',
     comments:'comments',
-    footer:'nextTermAndFees',
   };
   const definitions={
     header:{id:'header',type:'header',visible:true,locked:true},
