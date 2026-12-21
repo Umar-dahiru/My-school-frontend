@@ -76,3 +76,22 @@ test('nursery fixture uses learning-area data and has no numeric subject scores'
   assert.equal(fixtures.missingImages.school.logo,null);
   assert.equal(fixtures.incompleteResults.summary.overallTotal,'Pending');
 });
+
+
+test('Citadel sample declares the supported sidebar and block variants',()=>{
+  const citadel=REPORT_DESIGNS.find(item=>item.id==='citadel-original-sample');
+  assert.equal(citadel.layout,'results-with-sidebar');
+  assert.equal(citadel.blockVariants.header,'banner-compact');
+  assert.equal(citadel.blockVariants.summary,'row');
+  assert.equal(citadel.blockVariants.grade,'pill');
+  assert.equal(citadel.blockVariants.comments,'two-column-boxed');
+  assert.equal(citadel.blockVariants.footer,'rule-qr-right');
+  assert.equal(citadel.defaultSections.includes('results-with-sidebar'),true);
+});
+
+test('sample fixtures include 18 subjects and missing comments/signatures',()=>{
+  const fixtures=createReportDesignFixtures();
+  assert.equal(fixtures.eighteenSubjects.subjects.length,18);
+  assert.equal(fixtures.missingCommentsAndSignatures.principalComment,'');
+  assert.equal(fixtures.missingCommentsAndSignatures.signatures.principalImage,null);
+});
