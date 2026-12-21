@@ -441,10 +441,9 @@ function ReportCard({template,data,logo,assets={},components}) {
       {modernStatItems.map(([label,value])=><View key={label} style={{flexGrow:1,alignItems:'center'}}><Text style={{fontSize:7,color:theme.muted}}>{label}</Text><Text style={{fontSize:10,fontWeight:'bold',color:theme.accent}}>{textValue(value)}</Text></View>)}
     </View> : null}</>},
     {rank:sectionRank(['student-info'],1),key:'student-info',node:design.sample?<View wrap={false} style={[styles.section,styles.grid,{width:'100%',backgroundColor:'#FFFFFF'}]}>
-      {infoRowGroups.map((rows,rowIndex)=><View key={'sample-info-row-'+rowIndex} style={{height:22,flexDirection:'row'}}>
-        {rows.map(([label,value],cellIndex)=><View key={label} style={[styles.infoCell,{width:(100/Math.max(1,rows.length))+'%',height:22,borderRightWidth:cellIndex===rows.length-1?0:0.5}]}>
-          <Text style={styles.infoLabel}>{label}</Text>
-          <Text style={styles.infoValue}>{value==null||value===''?DASH:String(value)}</Text>
+      {infoRowGroups.map((rows,rowIndex)=><View key={'sample-info-row-'+rowIndex} style={{height:30,flexDirection:'row'}}>
+        {rows.map(([label,value],cellIndex)=><View key={label} style={[styles.infoCell,{width:(100/Math.max(1,rows.length))+'%',height:30,borderRightWidth:cellIndex===rows.length-1?0:0.5}]}>
+          <Text style={{fontSize:6.5,color:theme.muted,lineHeight:8}}>{label}{'\\n'}<Text style={{fontSize:8.5,color:theme.ink,lineHeight:10}}>{value==null||value===''?DASH:String(value)}</Text></Text>
         </View>)}
       </View>)}
     </View>:<><View style={styles.section}>
