@@ -297,7 +297,6 @@ function ReportCard({template,data,logo,assets={},components}) {
     : longStudentName
       ? [fieldRows.slice(0,3),fieldRows.slice(3,6),fieldRows.slice(6)]
       : Array.from({length:Math.ceil(fieldRows.length/4)},(_,rowIndex)=>fieldRows.slice(rowIndex*4,rowIndex*4+4));
-  if(design.sample)console.log('SAMPLE_LAYOUT_DIAG',JSON.stringify({id:design.id,layout:design.layout,studentInfo:sectionEnabled('student-info'),header:sectionEnabled('header'),summary:sectionEnabled('summary'),rows:infoRowGroups.length}));
   const sampleStudentDetailsBlock=design.sample ? <View style={styles.section}><Text style={{fontSize:8,color:theme.ink}}>SAMPLE DETAILS {student.name}</Text>
     <View style={{width:'100%',borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border}}>
       {infoRowGroups.map((rows,rowIndex)=><View key={'sample-info-row-'+rowIndex} style={{width:'100%',height:22,flexDirection:'row'}}>
@@ -451,7 +450,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     {rank:sectionRank(['student-info'],1),key:'student-info',node:!design.sample?<><View style={styles.section}>
       <View style={styles.grid}>{infoRowGroups.map((rows,rowIndex)=><View key={'info-row-'+rowIndex} style={styles.infoRow}>{rows.map((row,cellIndex)=>{const width=longStudentName?(rowIndex===0?(cellIndex===0?'50%':'25%'):(rows.length===3?'33.333%':'50%')):rows.some(item=>item[0]==='Admission No.')?(row[0]==='Admission No.'?'32%':'22.666%'):'25%';return <View key={row[0]} style={[styles.infoCell,{width}]}><Text style={{fontSize:8.5,color:theme.ink}}>{String(row[0]).replace(/[–—-]$/,'')}: {row[1]==null||row[1]===''?DASH:String(row[1]).replace(/^\s*[-–—]\s*(?=\S)/,'')}</Text></View>;})}</View>)}</View>
     </View></>:null},
-    {rank:sectionRank(['results'],2),key:'results',node:design.layout==='results-with-sidebar'?null:<>{sampleStudentDetailsBlock}<View style={styles.section}>
+    {rank:sectionRank(['results'],2),key:'results',node:design.layout==='results-with-sidebar'?null:<><View style={styles.section}>
       {titleBar(design.id==='nursery-ratings'?'LEARNING AREAS':'SUBJECT RESULTS')}
       <View style={styles.table}>
         <View fixed style={styles.tableHead}>
@@ -480,7 +479,7 @@ function ReportCard({template,data,logo,assets={},components}) {
       </View>
       {summary.subjectsWithResults < summary.subjectsOffered ? <Text style={{fontSize:7.5,color:theme.muted,marginTop:2}}>Some results are incomplete. Overall results are pending.</Text> : null}
     </View></>},
-    {rank:sectionRank(['summary','attendance','grade-key'],3),key:'summary-group',node:<>{design.id==='nursery-ratings' ? (sectionEnabled('grade-key')&&gradeRows.length ? <View style={{flexDirection:'row',flexWrap:'wrap',marginTop:5,padding:5,backgroundColor:theme.stripe,borderRadius:5}}>{gradeRows.map((row,index)=><Text key={'nursery-grade-'+index} style={{fontSize:7,color:theme.ink,marginRight:8}}>{row[0]} · {row[1]}</Text>)}</View>:null) : design.layout==='results-with-sidebar' ? <>{sampleStudentDetailsBlock}{citadelLayoutBlock}{sectionEnabled('summary')?performanceSummaryBlock:null}</> : design.sample ? <>{sectionEnabled('summary')?performanceSummaryBlock:null}<View style={[styles.section,styles.summaryRow]} wrap={false}>{summaryParts.filter(item=>item.key!=='summary').map(item=><React.Fragment key={item.key}>{item.node}</React.Fragment>)}</View></> : summaryParts.length ? <View style={[styles.section,styles.summaryRow]} wrap={false}>{summaryParts.map(item=><React.Fragment key={item.key}>{item.node}</React.Fragment>)}</View> : null}</>},
+    {rank:sectionRank(['summary','attendance','grade-key'],3),key:'summary-group',node:<>{design.id==='nursery-ratings' ? (sectionEnabled('grade-key')&&gradeRows.length ? <View style={{flexDirection:'row',flexWrap:'wrap',marginTop:5,padding:5,backgroundColor:theme.stripe,borderRadius:5}}>{gradeRows.map((row,index)=><Text key={'nursery-grade-'+index} style={{fontSize:7,color:theme.ink,marginRight:8}}>{row[0]} · {row[1]}</Text>)}</View>:null) : design.layout==='results-with-sidebar' ? <>{citadelLayoutBlock}{sectionEnabled('summary')?performanceSummaryBlock:null}</> : design.sample ? <>{sectionEnabled('summary')?performanceSummaryBlock:null}<View style={[styles.section,styles.summaryRow]} wrap={false}>{summaryParts.filter(item=>item.key!=='summary').map(item=><React.Fragment key={item.key}>{item.node}</React.Fragment>)}</View></> : summaryParts.length ? <View style={[styles.section,styles.summaryRow]} wrap={false}>{summaryParts.map(item=><React.Fragment key={item.key}>{item.node}</React.Fragment>)}</View> : null}</>},
     {rank:sectionRank(['school-summary','affective-assessment','psychomotor-assessment'],4),key:'school-domains',node:!layout.continuationRequired ? <>{design.layout==='results-with-sidebar'?citadelDomainsBlock:schoolDomainBlock}</> : null},
     {rank:sectionRank(['school-summary'],4.8),key:'school-summary',node:!layout.continuationRequired?schoolSummaryBlock:null},
     {rank:sectionRank(['comments'],5),key:'comments',node:!layout.continuationRequired ? <>{commentsBlock}</> : null},
@@ -488,7 +487,9 @@ function ReportCard({template,data,logo,assets={},components}) {
   ].sort((a,b)=>a.rank-b.rank);
   return <><Page size="A4" style={styles.page} wrap>
     {template.features?.showWatermark && design.pageDecor?.watermark && logo ? <Image fixed src={logo} style={{position:'absolute',top:245,left:205,width:150,height:150,opacity:0.06,objectFit:'contain'}}/> : null}
-    {orderedPrimaryBlocks.map(block=><React.Fragment key={block.key}>{block.node}</React.Fragment>)}
+    {orderedPrimaryBlocks.filter(block=>block.key==='header').map(block=><React.Fragment key={block.key}>{block.node}</React.Fragment>)}
+    {design.sample?sampleStudentDetailsBlock:null}
+    {orderedPrimaryBlocks.filter(block=>block.key!=='header').map(block=><React.Fragment key={block.key}>{block.node}</React.Fragment>)}
   </Page>
   {layout.continuationRequired ? <Page size="A4" style={styles.page} wrap>
     <View style={{height:38,justifyContent:'center',borderBottomWidth:0.7,borderColor:theme.border,marginBottom:8}}>
