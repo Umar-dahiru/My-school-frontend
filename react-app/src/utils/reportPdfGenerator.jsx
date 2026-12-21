@@ -244,7 +244,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     schoolTable:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
     domainTable:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border,flexGrow:1},
     commentRow:{flexDirection:'row',gap:8,alignItems:'flex-start'},
-    commentBox:{minHeight:40,borderWidth:0.5,borderColor:theme.border,backgroundColor:['modern-banner','nursery-ratings'].includes(design.id)?theme.stripe:'#FFFFFF',padding:5,justifyContent:'center'},
+    commentBox:{height:76,minHeight:76,flexGrow:0,flexShrink:0,borderWidth:0.5,borderColor:theme.border,backgroundColor:['modern-banner','nursery-ratings'].includes(design.id)?theme.stripe:'#FFFFFF',padding:5,justifyContent:'flex-start'},
     commentText:{fontSize:8,lineHeight:10,color:theme.ink},
     signatureRow:{height:24,flexDirection:'row',marginTop:3,borderWidth:0.5,borderColor:theme.border},
     signatureCell:{flexGrow:1,borderRightWidth:0.5,borderColor:theme.border,justifyContent:'center',paddingHorizontal:5},
