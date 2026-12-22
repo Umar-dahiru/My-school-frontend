@@ -1,6 +1,6 @@
 export default {
   id:'citadel-original-sample',
-  name:'Citadel Demo Academy',
+  name:'Navy Sidebar',
   description:'Dark navy sample: two-column results with sidebar, summary row, domain tables, principal and class teacher comments, QR bottom right.',
   sample:true,
   footerText:'This report is an official school record. Please keep it safe.',
