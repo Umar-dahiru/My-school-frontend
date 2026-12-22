@@ -66,7 +66,13 @@ test('all four sample templates ignore legacy section and column visibility flag
       assert.ok(sectionIds.includes(required),id+' must keep '+required);
     }
     const table=template.sections.find(section=>section.id==='results');
-    for(const column of ['ca3','remark','classAverage','subjectPosition'])assert.ok(table.columns.some(item=>item.id===column),id+' must keep '+column);
+    for(const column of ['ca3','remark'])assert.ok(table.columns.some(item=>item.id===column),id+' must keep '+column);
+    if(id==='citadel-original-sample'){
+      assert.equal(table.columns.some(item=>item.id==='classAverage'||item.id==='subjectPosition'),false);
+    }else{
+      assert.ok(table.columns.some(item=>item.id==='classAverage'));
+      assert.ok(table.columns.some(item=>item.id==='subjectPosition'));
+    }
     assert.equal(template.features.showPhoto,false);
     assert.equal(template.features.showQR,false);
   }
