@@ -50,7 +50,7 @@ try{
   await page.screenshot({path:output+'/report-settings-jss-360.png'});
   await jssSection.getByRole('button',{name:'Browse template'}).click();
   await page.getByRole('dialog',{name:'Browse report templates'}).waitFor();
-  await page.getByRole('heading',{name:'Classic Blue'}).waitFor();
+  await page.getByRole('heading',{name:'Modern Blue'}).waitFor();
   await page.waitForFunction(()=>document.querySelectorAll('img[data-testid="report-design-thumbnail"]').length===4,{timeout:60000});
   await page.screenshot({path:output+'/report-template-browser-360.png'});
   await page.getByRole('button',{name:'Choose template'}).nth(1).click();
