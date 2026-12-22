@@ -104,7 +104,7 @@ for(const design of REPORT_DESIGNS){
     }
     if(design.sample&&caseName==='14-subjects-3-incomplete'){
       if(pages!==1)throw new Error('Fourteen subjects must fit on one A4 page for '+design.id+'; generated '+pages+' pages.');
-      const pageOne=execFileSync('pdftotext',['-f','1','-l','1',pdfPath,'-'],{encoding:'utf8'}).replace(/\\s+/g,' ').trim();
+      const pageOne=execFileSync('pdftotext',['-f','1','-l','1',pdfPath,'-'],{encoding:'utf8'}).replace(/\s+/g,' ').trim();
       if(!pageOne.includes('PRINCIPAL COMMENT')||!pageOne.includes('CLASS TEACHER COMMENT'))throw new Error('Fourteen-subject report comments/signatures must remain on page one for '+design.id);
       if(!pageOne.includes('—'))throw new Error('Missing subject/development values must render as dashes for '+design.id);
     }
