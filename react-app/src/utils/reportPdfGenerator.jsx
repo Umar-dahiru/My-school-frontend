@@ -382,10 +382,14 @@ function ReportCard({template,data,logo,assets={},components}) {
   ];
   const schoolSummaryBlock=design.sample&&sectionEnabled('school-summary') ? <View style={styles.section} wrap={false}>
     {titleBar('SCHOOL SUMMARY')}
-    <View style={{width:'100%',flexDirection:'row',borderWidth:0.5,borderColor:theme.border}}>
-      {schoolSummaryItems.map(([label,value,isMoney],index)=><View key={label} style={{flexGrow:1,flexBasis:0,minWidth:0,paddingHorizontal:5,paddingVertical:2,borderRightWidth:index===schoolSummaryItems.length-1?0:0.5,borderColor:theme.border}}>
-        <Text style={{fontSize:6.5,color:theme.muted,marginBottom:1}}>{label}</Text>
-        <Text style={{fontSize:8,color:theme.ink,fontWeight:'bold'}}>{value==null||value===''?DASH:isMoney?money(value):textValue(value)}</Text>
+    <View style={{width:'100%',borderWidth:0.5,borderColor:theme.border}}>
+      <View style={{flexDirection:'row',backgroundColor:theme.stripe,borderBottomWidth:0.5,borderColor:theme.border}}>
+        <View style={{width:'46%',paddingHorizontal:3,paddingVertical:2,borderRightWidth:0.5,borderColor:theme.border}}><Text style={{fontSize:6,color:theme.muted,fontWeight:'bold'}}>ITEM</Text></View>
+        <View style={{width:'54%',paddingHorizontal:3,paddingVertical:2}}><Text style={{fontSize:6,color:theme.muted,fontWeight:'bold'}}>DETAILS</Text></View>
+      </View>
+      {schoolSummaryItems.map(([label,value,isMoney],index)=><View key={label} style={{flexDirection:'row',borderBottomWidth:index===schoolSummaryItems.length-1?0:0.5,borderColor:theme.border}}>
+        <View style={{width:'46%',paddingHorizontal:3,paddingVertical:3,borderRightWidth:0.5,borderColor:theme.border}}><Text style={{fontSize:6.2,color:theme.muted}}>{label}</Text></View>
+        <View style={{width:'54%',paddingHorizontal:3,paddingVertical:3}}><Text style={{fontSize:7,color:theme.ink,fontWeight:'bold'}}>{value==null||value===''?DASH:isMoney?money(value):textValue(value)}</Text></View>
       </View>)}
     </View>
   </View> : null;
