@@ -27,6 +27,7 @@ test('nursery design disables score columns and class position it cannot render'
   assert.equal(nursery.supports.includes('ca3Column'),false);
   assert.equal(nursery.supports.includes('position'),false);
   const settings=defaultReportCardSettings(['Nursery','Primary']);
+  settings.designByLevel.nursery='nursery-ratings';
   const template=buildReportTemplate(settings,'Nursery');
   assert.equal(template.sections.some(section=>section.id==='attendance'),false);
   const table=template.sections.find(section=>section.type==='table');
@@ -168,8 +169,8 @@ test('sample QR footer remains available when next-term fees are hidden',()=>{
   assert.ok(template.sections.some(section=>section.id==='footer'));
 });
 
-test('legacy or missing design IDs resolve to the non-blank sample default',()=>{
-  for(const id of ['classic-green','modern-banner','missing-design',undefined]){
+test('missing and unsupported design IDs resolve to the non-blank sample default',()=>{
+  for(const id of ['missing-design',undefined]){
     const settings=defaultReportCardSettings(['Primary']);
     if(id)settings.designByLevel.primary=id; else delete settings.designByLevel.primary;
     const template=buildReportTemplate(settings,'Primary');
