@@ -123,7 +123,8 @@ export default function ReportsPage() {
       ]);
       const JSZip = zipModule.default;
       const zip = new JSZip();
-      const issueSettings=settingsResult.period?.settingsSnapshot || settingsResult.reportCardSettings;
+      // Current per-section choices are authoritative; the period snapshot is historical only.
+      const issueSettings=settingsResult.reportCardSettings || settingsResult.period?.settingsSnapshot;
       if(!settingsResult.period?.settingsSnapshot && issueSettings){
         await put('/report-settings/snapshot',{year,term,settingsVersion:issueSettings.version||1,designId:'per-level',settingsSnapshot:issueSettings});
       }
