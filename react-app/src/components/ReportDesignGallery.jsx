@@ -63,7 +63,7 @@ async function renderThumbnail(design,schoolLogo) {
   return image;
 }
 
-export default function ReportDesignGallery({selectedId,availableLevels=[],schoolLogo=null,onPreview,onUse,onCustomize,onSetDefault,fixed=false}) {
+export default function ReportDesignGallery({selectedId,availableLevels=[],schoolLogo=null,onPreview,onUse,onSelect,onCustomize,onSetDefault,fixed=false,designs=REPORT_DESIGNS}) {
   const [thumbnails,setThumbnails]=useState({});
   const [errors,setErrors]=useState({});
   const [generating,setGenerating]=useState(true);
@@ -71,7 +71,7 @@ export default function ReportDesignGallery({selectedId,availableLevels=[],schoo
   useEffect(()=>{
     let active=true;
     async function load() {
-      for(const design of REPORT_DESIGNS) {
+      for(const design of designs) {
         const logoKey=schoolLogo?String(schoolLogo.length)+':'+String(schoolLogo).slice(0,24)+':'+String(schoolLogo).slice(-24):'no-logo';
         const cacheKey=CACHE_PREFIX+design.id+':'+logoKey+':'+JSON.stringify([design.theme,design.blockVariants,design.defaultSections]);
         let cached=null;
@@ -89,12 +89,12 @@ export default function ReportDesignGallery({selectedId,availableLevels=[],schoo
     }
     load();
     return()=>{active=false;};
-  },[schoolLogo]);
+  },[schoolLogo,designs]);
 
   return <section className="mb-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" id="report-design-gallery">
     <div className="mb-4"><h2 className="text-lg font-bold">Report Card Designs</h2><p className="mt-1 text-sm text-slate-500">Choose from the report designs available for your school sections.</p></div>
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      {REPORT_DESIGNS.map(design=><article key={design.id} className={'overflow-hidden rounded-xl border '+(selectedId===design.id?'border-emerald-500 ring-2 ring-emerald-100':'border-slate-200')}>
+      {designs.map(design=><article key={design.id} className={'overflow-hidden rounded-xl border '+(selectedId===design.id?'border-emerald-500 ring-2 ring-emerald-100':'border-slate-200')}>
         <div className="flex min-h-48 items-center justify-center bg-slate-100 p-3">
           {thumbnails[design.id]?<img data-testid="report-design-thumbnail" src={thumbnails[design.id]} alt={design.name+' report-card thumbnail'} className="max-h-56 w-auto rounded bg-white shadow"/>:
             <div className="w-full max-w-[190px] rounded border bg-white p-3 shadow-sm"><div className="h-4 rounded" style={{backgroundColor:design.theme.headerFill}}/><div className="mt-2 h-2 w-3/4 rounded" style={{backgroundColor:design.theme.accent}}/><div className="mt-2 h-16 border" style={{borderColor:design.theme.border,backgroundColor:design.theme.zebra}}/><div className="mt-2 h-3 rounded" style={{backgroundColor:design.theme.accent2}}/>{errors[design.id]?<p className="mt-2 text-center text-[10px] text-slate-500">Preview unavailable</p>:<p className="mt-2 text-center text-[10px] text-slate-400">{generating?'Generating preview…':'Preview'}</p>}</div>}
@@ -104,7 +104,7 @@ export default function ReportDesignGallery({selectedId,availableLevels=[],schoo
           <div className="mt-2 flex flex-wrap gap-1">{design.levels.map(level=><span key={level} className="rounded-full bg-slate-100 px-2 py-1 text-[10px] capitalize text-slate-600">{level}</span>)}</div>
           <div className={fixed?'mt-3':'mt-3 grid grid-cols-3 gap-1'}>
             <button type="button" onClick={()=>onPreview?.(design)} className="min-h-11 w-full rounded-lg border border-slate-300 px-2 text-[11px] font-semibold">Preview</button>
-            {!fixed&&<><button type="button" onClick={()=>onUse?.(design)} className="min-h-11 rounded-lg bg-emerald-700 px-2 text-[11px] font-semibold text-white">Use</button><button type="button" onClick={()=>onCustomize?.(design)} className="min-h-11 rounded-lg border border-slate-300 px-2 text-[11px] font-semibold">Customize</button></>}
+            {onSelect&&<button type="button" onClick={()=>onSelect?.(design)} className="min-h-11 rounded-lg bg-blue-700 px-2 text-[11px] font-semibold text-white">{selectedId===design.id?'Selected':'Choose template'}</button>}{!fixed&&!onSelect&&<><button type="button" onClick={()=>onUse?.(design)} className="min-h-11 rounded-lg bg-emerald-700 px-2 text-[11px] font-semibold text-white">Use</button><button type="button" onClick={()=>onCustomize?.(design)} className="min-h-11 rounded-lg border border-slate-300 px-2 text-[11px] font-semibold">Customize</button></>}
           </div>
           {!fixed&&<div className="mt-2 grid grid-cols-3 gap-1">{availableLevels.filter(level=>design.levels.includes(levelKey(level))).map(level=><button type="button" key={level} onClick={()=>onSetDefault?.(design,level)} className="min-h-11 rounded-lg border border-slate-200 px-1 text-[10px] font-medium text-slate-600">Default: {level}</button>)}</div>}
         </div>
