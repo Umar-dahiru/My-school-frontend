@@ -262,7 +262,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     signatureCell:{flexGrow:1,borderRightWidth:0.5,borderColor:theme.border,justifyContent:'center',paddingHorizontal:5},
     signatureLabel:{fontSize:7.5,color:theme.muted},
     signatureValue:{fontSize:8,fontWeight:'bold'},
-    footer:{position:'absolute',left:design.sample?20:28,right:design.sample?20:28,bottom:8,alignItems:'stretch'},
+    footer:{position:'absolute',left:design.sample?20:28,right:design.sample?20:28,bottom:design.id==='coming-kings-original-sample'?2:8,alignItems:'stretch'},
     footerRule:{height:1,backgroundColor:theme.accent,width:'100%',marginBottom:3},
     footerText:{fontSize:8,fontStyle:'italic',color:theme.accent,textAlign:'center'},
   });
