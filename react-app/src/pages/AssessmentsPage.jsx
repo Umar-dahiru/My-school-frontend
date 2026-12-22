@@ -4,8 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { get, post, put, token, savedUser } from '../../../js/api.js';
 import { useConfirmDialog } from '../components/ConfirmDialog.jsx';
-import { getDevelopmentTraitsForDesign } from '../report-designs/development-trait-mapping.js';
-import { levelKey } from '../utils/fixedReportCardSettings.js';
 import { downloadA4Pdf } from '../utils/a4PdfExport.js';
 import ToggleSwitch from '../components/ToggleSwitch.jsx';
 
@@ -203,19 +201,16 @@ export default function AssessmentsPage() {
     setDevelopmentLoading(true);
     setError('');
     try {
-      const [studentResult, development, reportSettings] = await Promise.all([
+      const [studentResult, development] = await Promise.all([
         get('/reports/class/' + classId + '/students', { year }),
         get('/reports/class/' + classId + '/development', { year, term }),
-        get('/report-settings', { year, term }),
       ]);
       const roster = studentResult.data || [];
       const saved = Object.fromEntries((development.records || []).map(row => [row.studentId, row]));
-      const section = levelKey(selectedClass?.level);
-      const designId = reportSettings?.reportCardSettings?.designByLevel?.[section] || 'classic-green-sample';
-      const settings = development.settings || {};
-      const mappedTraits = getDevelopmentTraitsForDesign(settings, designId);
+      // The class-development endpoint already applies the selected report template's
+      // trait mapping using the teacher's class access. Do not call admin-only /report-settings.
       setDevelopmentStudents(roster);
-      setDevelopmentData({ ...development, settings: mappedTraits });
+      setDevelopmentData(development);
       setDevelopmentRecords(Object.fromEntries(roster.map(student => [student.id, {
         ratings: {
           affective: { ...(saved[student.id]?.ratings?.affective || {}) },
