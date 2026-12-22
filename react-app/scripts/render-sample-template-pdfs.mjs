@@ -116,10 +116,17 @@ for(const item of cases){
   execFileSync('pdftoppm',['-gray','-f','1','-l',String(Math.min(grayscalePages,2)),'-png','-r','120',grayscalePath,prefix+'-grayscale']);
   if(item.file.includes('-edge-cases.pdf')){
     if(pages!==2)throw new Error('18-subject sample report must use exactly two pages: '+item.file+' ('+pages+' pages)');
-    const secondPage=execFileSync('pdftotext',['-f','2','-l','2',pdfPath,'-'],{encoding:'utf8'}).replace(/\s+/g,' ');
+    const firstPage=execFileSync('pdftotext',['-f','1','-l','1',pdfPath,'-'],{encoding:'utf8'}).replace(/\\s+/g,' ');
+    const secondPage=execFileSync('pdftotext',['-f','2','-l','2',pdfPath,'-'],{encoding:'utf8'}).replace(/\\s+/g,' ');
     if(!secondPage.includes('English Language and Literature 18'))throw new Error('Page two is missing the final subject row: '+item.file+'; extracted page two: '+secondPage.slice(0,2600));
     if(!secondPage.toLowerCase().includes('subject results')||!secondPage.toLowerCase().includes('ca1')||!secondPage.toLowerCase().includes('grade'))throw new Error('Page two is missing the repeated subject-table header: '+item.file+'; extracted page two: '+secondPage.slice(0,3000));
-    if(!secondPage.includes('PSYCHOMOTOR DOMAIN')||!secondPage.includes('AFFECTIVE DOMAIN')||!secondPage.includes('SCHOOL SUMMARY')||!secondPage.includes('PRINCIPAL COMMENT')||!secondPage.includes('CLASS TEACHER COMMENT'))throw new Error('Page two is missing development, school summary or comments: '+item.file);
+    const schoolSummaryOnPageOne=item.designId==='citadel-original-sample';
+    if(schoolSummaryOnPageOne){
+      if(!firstPage.includes('SCHOOL SUMMARY')||secondPage.includes('SCHOOL SUMMARY'))throw new Error('Navy Sidebar must place School Summary on page one below Key to Grades, not page two: '+item.file);
+    }else if(!secondPage.includes('SCHOOL SUMMARY')){
+      throw new Error('Page two is missing School Summary for this template: '+item.file);
+    }
+    if(!secondPage.includes('PSYCHOMOTOR DOMAIN')||!secondPage.includes('AFFECTIVE DOMAIN')||!secondPage.includes('PRINCIPAL COMMENT')||!secondPage.includes('CLASS TEACHER COMMENT'))throw new Error('Page two is missing development tables or comments: '+item.file);
   }
   const pdfText=execFileSync('pdftotext',[pdfPath,'-'],{encoding:'utf8'}).replace(/\s+/g,' ').toLowerCase();
   const layoutText=execFileSync('pdftotext',['-layout',pdfPath,'-'],{encoding:'utf8'});
