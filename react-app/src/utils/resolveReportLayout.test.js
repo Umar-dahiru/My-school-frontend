@@ -288,5 +288,7 @@ test('fixed sample layouts ignore legacy visibility flags and keep empty section
   }
   const table=result.sections.find(section=>section.id==='results');
   assert.deepEqual(table.columns.map(column=>column.id),['no','subject','ca1','ca2','ca3','exam','total','grade','remark']);
+  assert.ok(table.columns.every(column=>Number.isFinite(column.width)&&column.width>0));
+  assert.ok(Math.abs(table.columns.reduce((sum,column)=>sum+column.width,0)-539)<0.001);
   assert.equal(result.domains,2);
 });
