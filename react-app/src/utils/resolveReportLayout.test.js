@@ -264,3 +264,29 @@ test('dense Nigerian design reserves domains, comments, and signatures for one c
   assert.equal(result.continuationRequired,true);
   assert.equal(result.fitMode,'continuation');
 });
+
+test('fixed sample layouts ignore legacy visibility flags and keep empty sections and columns',()=>{
+  const template=createTestTemplate();
+  template.designId='citadel-original-sample';
+  template.sections=template.sections.map(section=>({
+    ...section,
+    visible:false,
+    ...(section.type==='table'?{columns:section.columns.map(column=>({...column,required:false}))}:{}),
+  }));
+  const data={
+    ...base,
+    subjects:[{subject:'Mathematics',ca1:null,ca2:null,ca3:null,exam:null,total:null,grade:null,remark:null}],
+    attendance:{opened:null,present:null,late:null,absent:null,percent:null,status:null},
+    gradeKey:[],
+    reportSettings:{layouts:{Junior:{affectiveAssessment:false,psychomotorAssessment:false,attendanceSummary:false,gradeKey:false}}},
+    development:{settings:{affectiveTraits:[],psychomotorTraits:[]},ratings:{affective:{},psychomotor:{}}},
+  };
+  const result=resolveLayout(template,data);
+  const ids=result.sections.map(section=>section.id);
+  for(const required of ['header','student-info','results','attendance','summary','grade-key','school-summary','affective-assessment','psychomotor-assessment','comments','footer']){
+    assert.ok(ids.includes(required),required+' must remain visible');
+  }
+  const table=result.sections.find(section=>section.id==='results');
+  assert.deepEqual(table.columns.map(column=>column.id),['no','subject','ca1','ca2','ca3','exam','total','grade','remark']);
+  assert.equal(result.domains,2);
+});
