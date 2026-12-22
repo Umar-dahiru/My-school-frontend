@@ -1,6 +1,6 @@
 import { PDFDocument } from 'pdf-lib';
 import { groupReportCardsByLevel } from './reportCardLevelGroups.js';
-export { groupReportCardsByLevel } from './reportCardLevelGroups.js';
+export { groupReportCardsByLevel, resolveReportCardSettings } from './reportCardLevelGroups.js';
 import { generatePdfBlob } from './reportPdfGenerator.jsx';
 
 export async function generateReportCardsPdfBlob(settings, records, meta, options={}) {
