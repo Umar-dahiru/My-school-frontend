@@ -18,6 +18,18 @@ test('mixed-level class generation selects one fixed design for each student lev
   assert.deepEqual(groups.map(group=>group.records.map(record=>record.student.id)),[['n1','n2'],['p1'],['j1'],['s1']]);
 });
 
+test('each section uses its own saved sample design in the real PDF pipeline',()=>{
+  const settings=defaultReportCardSettings(['Primary','SSS']);
+  settings.designByLevel.primary='classic-blue-sample';
+  settings.designByLevel.sss='citadel-original-sample';
+  const records=[
+    {student:{id:'p1',name:'Primary learner',level:'Primary'}},
+    {student:{id:'s1',name:'Senior learner',level:'SSS'}},
+  ];
+  const groups=groupReportCardsByLevel(settings,records,{class:{level:'Primary'}});
+  assert.deepEqual(groups.map(group=>group.template.designId),['classic-blue-sample','citadel-original-sample']);
+});
+
 test('students without an explicit level inherit the class level',()=>{
   const settings=defaultReportCardSettings(['Nursery','Primary']);
   const groups=groupReportCardsByLevel(settings,[{student:{id:'1',name:'Learner'}}],{class:{level:'Nursery'}});
