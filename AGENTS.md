@@ -69,6 +69,7 @@
 
 ## School summary and compact sample layouts (approved Step 6 continuation)
 - All four sample templates render through the shared PDF renderer and include a full-width School Summary table immediately above the paired principal/class-teacher comments. Read Term closes and Next term begins from existing term/report settings; Next term fees and Fee notes come from the existing per-section fee settings. Show a dash for missing values and omit Fee notes when none exist. Do not add database fields.
+- Fresh Green Cards (`coming-kings-original-sample`) keeps its paired signature names clear of the fixed footer rule on one-page 14-subject sheets; retain its compact comment/signature spacing and verify the generated PDF visually.
 - For all four sample templates, student details use compact two-row label/value cells. Labels are small muted gray; values remain dark and readable. Subject rows and padding may be reduced to fit up to 14 subjects on one portrait A4 page, but do not reduce text below readable size. More than 14 subjects may continue to page two with the subject header repeated.
 - Sample comment text starts at the top of compact boxes and wraps normally. Keep grade box, performance summary, signatures, and QR. For sample templates, the QR caption sits centered directly below the QR at bottom-right, inside the page margin and clear of signatures and the standard footer sentence. The footer must not repeat Next term begins or fee details because those belong in School Summary.
 
