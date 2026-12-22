@@ -81,7 +81,7 @@ test('info grid uses at most four columns and two on narrow layouts',()=>{
   assert.equal(wide.columnCount,4);
   assert.equal(narrow.columnCount,2);
 });
-test('fixed settings adapter always preserves locked report identity and result fields',()=>{
+test('fixed settings adapter preserves all sample sections and columns when legacy switches are off',()=>{
   const settings=defaultReportCardSettings(['Nursery','Primary','JSS','SSS']);
   settings.show.attendance=false;
   settings.show.ca3Column=false;
@@ -93,8 +93,8 @@ test('fixed settings adapter always preserves locked report identity and result 
   assert.ok(table.columns.some(column=>column.id==='subject'));
   assert.ok(table.columns.some(column=>column.id==='total'));
   assert.ok(table.columns.some(column=>column.id==='grade'));
-  assert.equal(table.columns.some(column=>column.id==='ca3'),false);
-  assert.equal(template.sections.some(section=>section.id==='attendance'),false);
+  assert.equal(table.columns.some(column=>column.id==='ca3'),true);
+  assert.equal(template.sections.some(section=>section.id==='attendance'),true);
 });
 
 
