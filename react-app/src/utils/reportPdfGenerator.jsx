@@ -444,7 +444,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     {layout.psychomotor?domain('PSYCHOMOTOR',psychomotorTraits,psychomotorValues,'49%'):null}
     {layout.affective?domain('AFFECTIVE',affectiveTraits,affectiveValues,'49%'):null}
   </View>;
-  const footerContent=sectionEnabled('footer') && ((!design.sample&&nextTermRows.length>0) || Boolean(template.footerText)) ? <View fixed style={styles.footer}>
+  const footerContent=sectionEnabled('footer') && ((!design.sample&&nextTermRows.length>0) || Boolean(template.footerText) || (design.sample&&assets.qr)) ? <View fixed style={styles.footer}>
     <View style={styles.footerRule}/>
     <View style={{width:'100%',flexDirection:'row',alignItems:'flex-end',justifyContent:'space-between'}}>
       <View style={{flexGrow:1,flexBasis:0,paddingRight:design.sample&&assets.qr?8:0}}>
