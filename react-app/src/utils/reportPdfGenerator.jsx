@@ -457,7 +457,7 @@ function ReportCard({template,data,logo,assets={},components}) {
       {titleBar(design.id==='nursery-ratings'?'LEARNING AREAS':'SUBJECT RESULTS')}
       <View style={styles.table}>
         <View fixed style={styles.tableHead}>
-          {tableColumns.map(column=><View key={column.id} style={[styles.th,{width:column.width}]}><Text style={styles.thText}>{({no:'No.',subject:design.id==='nursery-ratings'?'Learning area':'Subject',ca1:'CA1',ca2:'CA2',ca3:'CA3',exam:'Exam',total:'Total',grade:'Grade',remark:'Remark',classAverage:'Class Avg.',subjectPosition:'Position',teacherInitials:'Teacher',highest:'Highest',lowest:'Lowest'})[column.id]}</Text></View>)}
+          {tableColumns.map(column=><View key={column.id} style={[styles.th,{width:column.width}]}><Text style={styles.thText}>{({no:'No.',subject:design.id==='nursery-ratings'?'Learning area':'Subject',ca1:'CA1',ca2:'CA2',ca3:'CA3',exam:'Exam',total:'Total',grade:'Grade',remark:'Remark',classAverage:'C. Avg.',subjectPosition:'Position',teacherInitials:'Teacher',highest:'Highest',lowest:'Lowest'})[column.id]}</Text></View>)}
         </View>
         {(design.sample && subjects.length>14 ? subjects.slice(0,14) : subjects).map((subject,index)=>{
           const subjectName=subject.subject || subject.subjectName || subject.learningArea || subject.name || '';
