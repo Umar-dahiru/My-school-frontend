@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { groupReportCardsByLevel } from './reportCardLevelGroups.js';
+import { groupReportCardsByLevel, resolveReportCardSettings } from './reportCardLevelGroups.js';
 import { defaultReportCardSettings } from './fixedReportCardSettings.js';
 
 test('mixed-level class generation selects one fixed design for each student level',()=>{
@@ -43,4 +43,15 @@ test('each grouped student keeps its own report metadata when present',()=>{
   const ownMeta={class:{level:'JSS'},custom:true};
   const groups=groupReportCardsByLevel(settings,[{student:{id:'1',level:'JSS'},meta:ownMeta}],{class:{level:'Primary'}});
   assert.equal(groups[0].records[0].meta,ownMeta);
+});
+
+test('current report settings override a historical period snapshot for every PDF flow',()=>{
+  const current=defaultReportCardSettings(['SSS']);
+  current.designByLevel.sss='citadel-original-sample';
+  const historical={...defaultReportCardSettings(['SSS']),designByLevel:{sss:'modern-banner'}};
+  const selected=resolveReportCardSettings({
+    reportCardSettings:current,
+    period:{settingsSnapshot:historical},
+  });
+  assert.equal(selected.designByLevel.sss,'citadel-original-sample');
 });
