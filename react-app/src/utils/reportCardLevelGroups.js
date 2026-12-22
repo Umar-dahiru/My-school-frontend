@@ -1,3 +1,7 @@
+export function resolveReportCardSettings(response) {
+  return response?.reportCardSettings || response?.period?.settingsSnapshot || null;
+}
+
 import { buildReportTemplate, levelKey } from './fixedReportCardSettings.js';
 import { REPORT_DESIGNS } from '../report-designs/registry.js';
 
