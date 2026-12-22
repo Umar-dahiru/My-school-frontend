@@ -1,4 +1,6 @@
 const EMPTY = value => value === null || value === undefined || value === '';
+const FIXED_SAMPLE_IDS = new Set(['classic-green-sample','classic-blue-sample','coming-kings-original-sample','citadel-original-sample']);
+const isFixedSample = template => FIXED_SAMPLE_IDS.has(template?.designId);
 
 export function getSectionOrderRank(sectionOrder, ids, fallback=0) {
   const ranks=(ids || []).map(id=>(sectionOrder || []).indexOf(id)).filter(index=>index>=0);
@@ -21,39 +23,38 @@ const FIELD_VALUES = (field, data) => ({
   principalComment:data.principalComment,
 }[field]);
 
-const flatten = sections => (sections || []).flatMap(section =>
-  section.type === 'row' ? (section.visible === false ? [] : section.children || []) : [section]
+const flatten = (sections, fixedLayout = false) => (sections || []).flatMap(section =>
+  section.type === 'row' ? (fixedLayout || section.visible !== false ? section.children || [] : []) : [section]
 );
 
 function hasDomain(template, data, domain) {
-  const sections = flatten(template.sections);
+  const fixedLayout = isFixedSample(template);
+  const sections = flatten(template.sections, fixedLayout);
   const matching = sections.filter(section => (section.id || '').toLowerCase().includes(domain));
   const level = data.student?.level || data.meta?.class?.level || '';
   const layoutEnabled = data.reportSettings?.layouts?.[level]?.[domain + 'Assessment'];
-  // Either the design template or the legacy per-level report setting may enable a domain.
-  const configured = matching.length
+  // Fixed sample templates own their sections; legacy per-level flags cannot hide them.
+  const configured = fixedLayout ? matching.length > 0 : matching.length
     ? matching.some(section => section.visible !== false) || layoutEnabled === true
     : layoutEnabled === true;
   const development = data.development || data.developmentAssessment || {};
   const traits = development.settings?.[domain + 'Traits'] || development[domain + 'Traits'] || data[domain + 'Traits'] || [];
-  // A configured domain must remain visible even before the student has ratings.
-  // The PDF renderer labels each blank value as "Not assessed".
-  const fixedSample = ['classic-green-sample','classic-blue-sample','coming-kings-original-sample','citadel-original-sample'].includes(template.designId);
-  return configured && (traits.length > 0 || fixedSample);
+  // Fixed sample domains remain visible even when no ratings have been entered.
+  return configured && (traits.length > 0 || fixedLayout);
 }
 
-function resolveSection(section, data, narrow, width) {
-  if (section.visible === false) return null;
-  const keepEmpty = Boolean(section.options?.keepEmpty) || Boolean(section.locked) ||
+function resolveSection(section, data, narrow, width, fixedLayout = false) {
+  if (section.visible === false && !fixedLayout) return null;
+  const keepEmpty = fixedLayout || Boolean(section.options?.keepEmpty) || Boolean(section.locked) ||
     (section.type === 'footer' && Boolean(section.options?.footerText));
   const copy = {...section};
-  if (Array.isArray(section.fields)) {
+  if (Array.isArray(section.fields) && !fixedLayout) {
     const required = section.locked && section.type === 'infoGrid' ? ['name','admissionNo'] : [];
     copy.fields = section.fields.filter(field => required.includes(field) || !EMPTY(FIELD_VALUES(field,data)));
     if (!copy.fields.length && !keepEmpty) return null;
     if (section.type === 'infoGrid') copy.columnCount = Math.min(copy.fields.length || 1,narrow ? 2 : 4);
   }
-  if (section.type === 'table') {
+  if (section.type === 'table' && !fixedLayout) {
     copy.columns = (section.columns || []).filter(column => column.required ||
       (data.subjects || []).some(subject => !EMPTY(subject[column.id])));
     if (!copy.columns.some(column => column.id === 'subject')) copy.columns.unshift({id:'subject',required:true});
@@ -69,6 +70,7 @@ function resolveSection(section, data, narrow, width) {
 export function resolveLayout(template, data, options = {}) {
   const design = options.design || null;
   const designId = template.designId || design?.id || 'classic-green';
+  const fixedLayout = Boolean(design?.sample) || FIXED_SAMPLE_IDS.has(designId);
   const contentWidth = options.availableWidth || 539;
   const subjectCount = (data.subjects || []).filter(subject => subject && [subject.subject,subject.subjectName,subject.name,subject.learningArea].some(value=>typeof value==='string'&&value.trim())).length;
   const affective = hasDomain(template,data,'affective');
@@ -88,8 +90,8 @@ export function resolveLayout(template, data, options = {}) {
   const source=template.sections || [];
   const sections=source.map(section=>{
     if(section.type==='row'){
-      if(section.visible===false)return null;
-      const children=(section.children || []).map(child=>resolveSection(child,data,Boolean(options.narrow),contentWidth)).filter(Boolean);
+      if(section.visible===false&&!fixedLayout)return null;
+      const children=(section.children || []).map(child=>resolveSection(child,data,Boolean(options.narrow),contentWidth,fixedLayout)).filter(Boolean);
       if(!children.length)return null;
       const childWidth=100/children.length;
       const fitted=children.map(child=>child.type==='table'
@@ -97,7 +99,7 @@ export function resolveLayout(template, data, options = {}) {
         : child);
       return {...section,children:fitted,childWidth};
     }
-    return resolveSection(section,data,Boolean(options.narrow),contentWidth);
+    return resolveSection(section,data,Boolean(options.narrow),contentWidth,fixedLayout);
   }).filter(Boolean);
   const table=flatten(sections).find(section=>section.type==='table');
   // Preserve the authored template order as a stable, flat sequence for the PDF
