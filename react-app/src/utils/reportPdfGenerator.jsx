@@ -256,7 +256,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     schoolTable:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
     domainTable:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border,flexGrow:1},
     commentRow:{flexDirection:'row',gap:8,alignItems:design.sample?'stretch':'flex-start'},
-    commentBox:{minHeight:design.sample?38:design.layout==='results-with-sidebar'?24:40,flexGrow:0,borderWidth:0.5,borderColor:theme.border,backgroundColor:['modern-banner','nursery-ratings'].includes(design.id)?theme.stripe:'#FFFFFF',padding:design.sample?4:design.layout==='results-with-sidebar'?3:5,justifyContent:'flex-start'},
+    commentBox:{minHeight:design.id==='coming-kings-original-sample'?34:design.sample?38:design.layout==='results-with-sidebar'?24:40,flexGrow:0,borderWidth:0.5,borderColor:theme.border,backgroundColor:['modern-banner','nursery-ratings'].includes(design.id)?theme.stripe:'#FFFFFF',padding:design.sample?4:design.layout==='results-with-sidebar'?3:5,justifyContent:'flex-start'},
     commentText:{fontSize:design.sample?8.5:design.layout==='results-with-sidebar'?7.5:8,lineHeight:1.2,color:theme.ink},
     signatureRow:{height:design.sample?22:24,flexDirection:'row',marginTop:3,borderWidth:0.5,borderColor:theme.border},
     signatureCell:{flexGrow:1,borderRightWidth:0.5,borderColor:theme.border,justifyContent:'center',paddingHorizontal:5},
@@ -360,15 +360,15 @@ function ReportCard({template,data,logo,assets={},components}) {
     <View style={styles.commentRow}>
       <View style={{flexGrow:1,flexBasis:0}}>
         {titleBar('PRINCIPAL COMMENT')}<View style={styles.commentBox}><Text style={styles.commentText}>{principalComment}</Text></View>
-        <View style={{alignItems:'center',marginTop:design.sample?1:3}}>
-          {assets.principalSignature?<Image src={assets.principalSignature} style={{width:82,height:18,objectFit:'contain'}}/>:<View style={{height:design.sample?8:12,borderBottomWidth:0.7,borderColor:theme.ink,width:82}}/>}
+        <View style={{alignItems:'center',marginTop:design.id==='coming-kings-original-sample'?0:design.sample?1:3}}>
+          {assets.principalSignature?<Image src={assets.principalSignature} style={{width:82,height:design.id==='coming-kings-original-sample'?14:18,objectFit:'contain'}}/>:<View style={{height:design.sample?8:12,borderBottomWidth:0.7,borderColor:theme.ink,width:82}}/>}
           {principalName?<Text style={styles.signatureValue}>{principalName}</Text>:null}<Text style={styles.signatureLabel}>{data.principalDesignation || 'Principal'}</Text>
         </View>
       </View>
       <View style={{flexGrow:1,flexBasis:0}}>
         {titleBar('CLASS TEACHER COMMENT')}<View style={styles.commentBox}><Text style={styles.commentText}>{classTeacherComment}</Text></View>
-        <View style={{alignItems:'center',marginTop:design.sample?1:3}}>
-          {assets.teacherSignature?<Image src={assets.teacherSignature} style={{width:82,height:18,objectFit:'contain'}}/>:<View style={{height:design.sample?8:12,borderBottomWidth:0.7,borderColor:theme.ink,width:82}}/>}
+        <View style={{alignItems:'center',marginTop:design.id==='coming-kings-original-sample'?0:design.sample?1:3}}>
+          {assets.teacherSignature?<Image src={assets.teacherSignature} style={{width:82,height:design.id==='coming-kings-original-sample'?14:18,objectFit:'contain'}}/>:<View style={{height:design.sample?8:12,borderBottomWidth:0.7,borderColor:theme.ink,width:82}}/>}
           {teacherName?<Text style={styles.signatureValue}>{teacherName}</Text>:null}<Text style={styles.signatureLabel}>{data.staffDesignation || data.teacherDesignation || 'Class Teacher'}</Text>
         </View>
       </View>
