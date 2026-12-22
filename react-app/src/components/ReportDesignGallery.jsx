@@ -7,7 +7,7 @@ import { generatePdfBlob } from '../utils/reportPdfGenerator.jsx';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc=workerUrl;
 function levelKey(level){const value=String(level||'').toLowerCase();return value.includes('nursery')?'nursery':value.includes('primary')?'primary':/jss|junior/.test(value)?'jss':/sss|senior/.test(value)?'sss':null;}
-const CACHE_PREFIX='nextech-report-design-thumb-v1:';
+const CACHE_PREFIX='nextech-report-design-thumb-v2:';
 
 export function createDesignSampleData(design,schoolLogo=null) {
   const nursery=design.id==='nursery-ratings';
