@@ -1,6 +1,6 @@
 export default {
   id:'classic-green-sample',
-  name:"Classic Green",
+  name:"Classic Serif Green",
   description:'Agent-designed green report template.',
   sample:true,
   footerText:'This report is an official school record. Please keep it safe.',
