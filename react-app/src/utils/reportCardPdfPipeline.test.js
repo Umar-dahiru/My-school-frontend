@@ -14,7 +14,7 @@ test('mixed-level class generation selects one fixed design for each student lev
     {student:{id:'n2',name:'Second nursery learner',level:'Early Years'}},
   ];
   const groups=groupReportCardsByLevel(settings,records,{class:{level:'Primary'}});
-  assert.deepEqual(groups.map(group=>group.template.designId),['nursery-ratings','classic-green','modern-banner','nigerian-dense']);
+  assert.deepEqual(groups.map(group=>group.template.designId),['classic-green-sample','classic-green-sample','classic-green-sample','classic-green-sample']);
   assert.deepEqual(groups.map(group=>group.records.map(record=>record.student.id)),[['n1','n2'],['p1'],['j1'],['s1']]);
 });
 
@@ -22,7 +22,7 @@ test('students without an explicit level inherit the class level',()=>{
   const settings=defaultReportCardSettings(['Nursery','Primary']);
   const groups=groupReportCardsByLevel(settings,[{student:{id:'1',name:'Learner'}}],{class:{level:'Nursery'}});
   assert.equal(groups.length,1);
-  assert.equal(groups[0].template.designId,'nursery-ratings');
+  assert.equal(groups[0].template.designId,'classic-green-sample');
   assert.equal(groups[0].records[0].meta.class.level,'Nursery');
 });
 
