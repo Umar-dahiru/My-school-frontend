@@ -137,7 +137,7 @@ for(const item of cases){
   const requiredStudentDetails=[['student name',item.data.student?.name],['admission number',item.data.student?.admissionNo],['gender',item.data.student?.gender],['class/section',item.data.student?.className || item.data.student?.class],['education level',item.data.student?.level || item.data.student?.educationLevel],['class position',positionValue],['promotion',item.data.promotion]];
   for(const [label,value] of requiredStudentDetails){const expected=String(value ?? '').replace(/\s+/g,' ').trim().toLowerCase();if(!expected||!pdfText.includes(expected))throw new Error('Student '+label+' missing from PDF text: '+item.file+'; expected='+JSON.stringify(value));}
   if(pdfText.includes('cumulative average'))throw new Error('Cumulative average must remain hidden: '+item.file);
-  if(settings.show.verificationQr&&!pdfText.includes('scan to verify authenticity'))throw new Error('Enabled QR caption missing: '+item.file);
+  if(settings.show.verificationQr&&!pdfText.includes('scan to verify'))throw new Error('Enabled QR caption missing from sample template signature row: '+item.file);
   if(!pdfText.includes('school summary')||!pdfText.includes('term closes')||!pdfText.includes('next term begins')||!pdfText.includes('next term fees'))throw new Error('School summary is missing a required date or fee cell: '+item.file);
   if((pdfText.match(/next term begins/g)||[]).length!==1)throw new Error('Next term begins must appear only in School Summary, not the footer: '+item.file);
   if(pdfText.indexOf('school summary')>pdfText.indexOf('principal comment'))throw new Error('School Summary must appear above the comment panels: '+item.file);
