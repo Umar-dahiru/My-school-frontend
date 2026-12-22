@@ -8,9 +8,9 @@ import comingKingsOriginal from './coming-kings-original-sample.js';
 import citadelOriginal from './citadel-original-sample.js';
 
 export const REPORT_DESIGNS = [classicGreen,modernBanner,nurseryRatings,nigerianDense,classicGreenSample,classicBlueSample,comingKingsOriginal,citadelOriginal];
-export const DEFAULT_REPORT_DESIGN_ID = 'classic-green';
+export const DEFAULT_REPORT_DESIGN_ID = 'classic-green-sample';
 export function getReportDesign(id) {
-  return REPORT_DESIGNS.find(design => design.id === id) || REPORT_DESIGNS[0];
+  return REPORT_DESIGNS.find(design => design.id === id) || REPORT_DESIGNS.find(design => design.id === DEFAULT_REPORT_DESIGN_ID);
 }
 export function validateReportDesignRegistry() {
   const ids = REPORT_DESIGNS.map(design => design.id);
