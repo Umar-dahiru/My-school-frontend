@@ -4,20 +4,6 @@ import { esc, $, $$, toast, safe, field } from './utils.js';
 // The database stores the senior level as "SSS".
 const LEVELS = ['Nursery', 'Primary', 'JSS', 'SSS'];
 
-const SECTION_OPTIONS = [
-  ['header', 'School header'], ['studentInfo', 'Student information'],
-  ['subjectResults', 'Subject results table'], ['subjectSummary', 'Subject performance summary'],
-  ['attendanceSummary', 'Attendance summary'], ['gradeKey', 'Key to grades'],
-  ['affectiveAssessment', 'Affective / behavioural assessment'],
-  ['psychomotorAssessment', 'Psychomotor / practical skills assessment'],
-  ['developmentComment', 'Development teacher comment'],
-  ['schoolSummary', 'School summary (closing date, resumption, fees and notice)'],
-  ['classTeacherComment', "Class teacher's comment"],
-  ['headTeacherComment', "Head Teacher's comment and signature"],
-  ['principalComment', "Principal's comment"],
-  ['principalSignature', "Principal's signature"],
-];
-
 const LEVEL_NAMES = {
   Nursery: 'Nursery',
   Primary: 'Primary',
@@ -142,7 +128,7 @@ export function setupReportSettings(box, getPeriod) {
 
         <div class="rs-section">
           <h4>3. Settings by education level</h4>
-          <p class="mu small">Each level has its own next-term fees, principal name and signature, and report-card section visibility. Save all settings for that level together.</p>
+          <p class="mu small">Each level has its own next-term fees, principal name and signature. Report templates use fixed layouts.</p>
           ${LEVELS.map((level) => `
             <div class="rs-layout-level">
               <h5>${esc(LEVEL_NAMES[level])}</h5>
@@ -153,12 +139,6 @@ export function setupReportSettings(box, getPeriod) {
                 </div>
               </div>
               ${signatureRow(level)}
-              <h6>Report-card sections</h6>
-              <div class="rs-layout-grid">
-                ${SECTION_OPTIONS.map(([key, label]) => `
-                  <label class="rs-layout-option"><input type="checkbox" data-layout-level="${level}" data-layout-key="${key}"${data.layouts?.[level]?.[key] !== false ? " checked" : ""}> ${esc(label)}</label>
-                `).join("")}
-              </div>
               <h6>Additional report-card information</h6>
               <p class="mu small">Configure up to 8 extra items such as tuition, examination fee, PTA levy, development levy, books/materials or a school notice. Leave the value blank to omit it.</p>
               <label>Staff designation
@@ -224,8 +204,8 @@ export function setupReportSettings(box, getPeriod) {
           if (pending[level] !== undefined) body.signature = pending[level];
           const savedSignature = await put(`/report-settings/signature/${level}`, body);
           completed = "report-card layout";
-          const sections = {};
-          $$(`[data-layout-level="${level}"]`, box).forEach((input) => { sections[input.dataset.layoutKey] = input.checked; });
+          // Preserve legacy saved visibility flags without exposing or rewriting them.
+          const sections = { ...(data.layouts?.[level] || {}) };
           sections.staffTitle = $(`[data-staff-title="${level}"]`, box).value;
           sections.customFields = $(`[data-custom-fields="${level}"]`, box).value.split(/\r?\n/).map((line, index) => { const parts = line.split("|"); return { id: `${level.toLowerCase()}-${index + 1}`, label: (parts.shift() || "").trim(), value: parts.join("|").trim(), visible: true }; }).filter((item) => item.label);
           if (sections.customFields.length > 8) throw new Error("A maximum of 8 additional fields is allowed.");
