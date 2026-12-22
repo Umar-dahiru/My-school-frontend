@@ -54,9 +54,11 @@ function resolveSection(section, data, narrow, width, fixedLayout = false) {
     if (!copy.fields.length && !keepEmpty) return null;
     if (section.type === 'infoGrid') copy.columnCount = Math.min(copy.fields.length || 1,narrow ? 2 : 4);
   }
-  if (section.type === 'table' && !fixedLayout) {
-    copy.columns = (section.columns || []).filter(column => column.required ||
-      (data.subjects || []).some(subject => !EMPTY(subject[column.id])));
+  if (section.type === 'table') {
+    copy.columns = fixedLayout
+      ? [...(section.columns || [])]
+      : (section.columns || []).filter(column => column.required ||
+        (data.subjects || []).some(subject => !EMPTY(subject[column.id])));
     if (!copy.columns.some(column => column.id === 'subject')) copy.columns.unshift({id:'subject',required:true});
     const weights = copy.columns.map(column => Number(column.weight) > 0 ? Number(column.weight) : (column.id === 'subject' ? 2.5 : 1));
     const total = weights.reduce((sum,value)=>sum+value,0) || 1;
