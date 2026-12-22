@@ -9,13 +9,14 @@ test('school section aliases resolve to canonical education levels',()=>{
   assert.equal(levelKey('Senior Secondary'),'sss');
 });
 
-test('defaults select nursery and Coming Kings sample designs by education level',()=>{
+test('sections without a saved choice default to Classic Serif Green',()=>{
   const settings=defaultReportCardSettings(['Early Years','Primary','JSS','SSS']);
-  assert.deepEqual(settings.designByLevel,{nursery:'nursery-ratings',primary:'classic-green-sample',jss:'classic-green-sample',sss:'classic-green-sample'});
+  assert.deepEqual(settings.designByLevel,{nursery:'classic-green-sample',primary:'classic-green-sample',jss:'classic-green-sample',sss:'classic-green-sample'});
 });
 
 test('nursery template omits unsupported sections and subject columns',()=>{
   const settings=defaultReportCardSettings(['Nursery']);
+  settings.designByLevel.nursery='nursery-ratings';
   const template=buildReportTemplate(settings,'Nursery');
   const ids=template.sections.map(section=>section.id);
   assert.equal(ids.includes('attendance'),false);
@@ -41,7 +42,7 @@ test('sample template palettes remain distinct and fixed',()=>{
   settings.designByLevel.primary='classic-blue-sample';
   settings.look.accent='#2f7a5f';
   const template=buildReportTemplate(settings,'Primary');
-  assert.equal(template.name,'Classic Blue');
+  assert.equal(template.name,'Modern Blue');
   assert.equal(template.theme.accent,'#174EA6');
   assert.equal(template.page.fontFamily,'Helvetica');
 });
