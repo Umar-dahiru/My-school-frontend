@@ -144,7 +144,7 @@ for(const item of cases){
   if(!item.file.includes('missing-fees')&&(!pdfText.includes('25,000')||!pdfText.includes('fee notes')))throw new Error('Fixture fee amount and fee note did not reach the school summary: '+item.file);
   if(item.file.includes('missing-comments')&&(!pdfText.includes('principal comment')||!pdfText.includes('class teacher comment')||pdfText.includes('excellent effort. continue to aim higher.')||pdfText.includes('aisha is a diligent learner')||!pdfText.includes('mrs. amina yusuf')||!pdfText.includes('mr. musa bello')))throw new Error('Missing-comments fixture did not preserve signatures or still contains comment text: '+item.file);
   if(item.file.includes('missing-signatures')&&(!pdfText.includes('excellent effort. continue to aim higher.')||!pdfText.includes('aisha is a diligent learner')||pdfText.includes('mrs. amina yusuf')||pdfText.includes('mr. musa bello')))throw new Error('Missing-signatures fixture did not preserve comments or still contains signature names: '+item.file);
-  if(item.file.includes('missing-fees')&&(pdfText.includes('25,000')||pdfText.includes('fee notes')||!feeValueLine.includes('—')))throw new Error('Missing-fees fixture did not show a dash in the next-term-fees cell: '+item.file);
+  if(item.file.includes('missing-fees')){const feeCellLine=item.file.includes('citadel-original-sample')?layoutLines.find(line=>/next term fees/i.test(line))||'':feeValueLine;if(pdfText.includes('25,000')||pdfText.includes('fee notes')||!feeCellLine.includes('—'))throw new Error('Missing-fees fixture did not show a dash in the next-term-fees cell: '+item.file);}
   console.log(item.file+': '+pages+' page(s), '+sizeBytes+' bytes');
 }
 await vite.close();
