@@ -103,7 +103,7 @@ export default function ReportDesignGallery({selectedId,availableLevels=[],schoo
           <p className="mt-1 min-h-10 text-xs text-slate-500">{design.description}</p>
           <div className="mt-2 flex flex-wrap gap-1">{design.levels.map(level=><span key={level} className="rounded-full bg-slate-100 px-2 py-1 text-[10px] capitalize text-slate-600">{level}</span>)}</div>
           <div className={fixed?'mt-3':'mt-3 grid grid-cols-3 gap-1'}>
-            <button type="button" onClick={()=>onPreview?.(design)} className="min-h-11 w-full rounded-lg border border-slate-300 px-2 text-[11px] font-semibold">Preview</button>
+            {onPreview&&<button type="button" onClick={()=>onPreview(design)} className="min-h-11 w-full rounded-lg border border-slate-300 px-2 text-[11px] font-semibold">Preview</button>}
             {onSelect&&<button type="button" onClick={()=>onSelect?.(design)} className="min-h-11 rounded-lg bg-blue-700 px-2 text-[11px] font-semibold text-white">{selectedId===design.id?'Selected':'Choose template'}</button>}{!fixed&&!onSelect&&<><button type="button" onClick={()=>onUse?.(design)} className="min-h-11 rounded-lg bg-emerald-700 px-2 text-[11px] font-semibold text-white">Use</button><button type="button" onClick={()=>onCustomize?.(design)} className="min-h-11 rounded-lg border border-slate-300 px-2 text-[11px] font-semibold">Customize</button></>}
           </div>
           {!fixed&&<div className="mt-2 grid grid-cols-3 gap-1">{availableLevels.filter(level=>design.levels.includes(levelKey(level))).map(level=><button type="button" key={level} onClick={()=>onSetDefault?.(design,level)} className="min-h-11 rounded-lg border border-slate-200 px-1 text-[10px] font-medium text-slate-600">Default: {level}</button>)}</div>}
