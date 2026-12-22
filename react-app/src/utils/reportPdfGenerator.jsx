@@ -378,7 +378,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     ['Term closes',closeDate,false],
     ['Next term begins',resumeDate,false],
     ['Next term fees',!design.sample&&reportShow.nextTermAndFees===false?null:(feeConfig.amount ?? data.nextTermFees ?? data.schoolFees),true],
-    ...(design.sample?[['Fee notes',feeConfig.note,false]]:(feeConfig.note?[['Fee notes',feeConfig.note,false]]:[])),
+    ...(feeConfig.note?[['Fee notes',feeConfig.note,false]]:[]),
   ];
   const schoolSummaryBlock=design.sample&&sectionEnabled('school-summary') ? <View style={styles.section} wrap={false}>
     {titleBar('SCHOOL SUMMARY')}
