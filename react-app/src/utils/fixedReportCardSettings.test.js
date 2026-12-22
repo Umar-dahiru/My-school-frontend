@@ -46,3 +46,28 @@ test('sample template palettes remain distinct and fixed',()=>{
   assert.equal(template.theme.accent,'#174EA6');
   assert.equal(template.page.fontFamily,'Helvetica');
 });
+
+test('all four sample templates ignore legacy section and column visibility flags',()=>{
+  const ids=['classic-green-sample','classic-blue-sample','coming-kings-original-sample','citadel-original-sample'];
+  for(const id of ids){
+    const settings=defaultReportCardSettings(['Nursery','Primary','JSS','SSS']);
+    settings.designByLevel.sss=id;
+    settings.show={
+      ...settings.show,
+      attendance:false,resultSummary:false,gradeKey:false,schoolSummary:false,
+      affective:false,psychomotor:false,comments:false,nextTermAndFees:false,
+      position:false,promotion:false,classSize:false,classAverage:false,
+      subjectPosition:false,remarkColumn:false,ca3Column:false,
+      photo:false,verificationQr:false,
+    };
+    const template=buildReportTemplate(settings,'SSS');
+    const sectionIds=template.sections.map(section=>section.id);
+    for(const required of ['header','student-info','results','attendance','summary','grade-key','school-summary','affective-assessment','psychomotor-assessment','comments','footer']){
+      assert.ok(sectionIds.includes(required),id+' must keep '+required);
+    }
+    const table=template.sections.find(section=>section.id==='results');
+    for(const column of ['ca3','remark','classAverage','subjectPosition'])assert.ok(table.columns.some(item=>item.id===column),id+' must keep '+column);
+    assert.equal(template.features.showPhoto,false);
+    assert.equal(template.features.showQR,false);
+  }
+});
