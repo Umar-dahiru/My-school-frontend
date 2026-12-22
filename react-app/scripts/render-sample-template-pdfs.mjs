@@ -126,8 +126,9 @@ for(const item of cases){
   const layoutLines=layoutText.split(/\r?\n/);
   const feeLabelIndex=layoutLines.findIndex(line=>/next term fees/i.test(line));
   const feeValueLine=feeLabelIndex>=0?layoutLines.slice(feeLabelIndex+1).find(line=>line.trim()):'';
-  const requiredStudentDetails=[['student name',item.data.student?.name],['admission number',item.data.student?.admissionNo],['class',item.data.student?.className || item.data.student?.class],['gender',item.data.student?.gender]];
-  for(const [label,value] of requiredStudentDetails){const expected=String(value ?? '').replace(/\s+/g,' ').trim().toLowerCase();if(expected&&!pdfText.includes(expected))throw new Error('Student '+label+' missing from PDF text: '+item.file+'; expected='+JSON.stringify(value));}
+  const positionValue=item.data.classPosition==null?'':(typeof item.data.classPosition==='string'&&/out of|of \\d/i.test(item.data.classPosition)?item.data.classPosition:(()=>{const number=Number(item.data.classPosition);const suffix=number%100>=11&&number%100<=13?'th':({1:'st',2:'nd',3:'rd'}[number%10]||'th');return number+suffix+' out of '+(item.data.classSize||'—')+' students';})());
+  const requiredStudentDetails=[['student name',item.data.student?.name],['admission number',item.data.student?.admissionNo],['gender',item.data.student?.gender],['class/section',item.data.student?.className || item.data.student?.class],['education level',item.data.student?.level || item.data.student?.educationLevel],['class position',positionValue],['promotion',item.data.promotion]];
+  for(const [label,value] of requiredStudentDetails){const expected=String(value ?? '').replace(/\\s+/g,' ').trim().toLowerCase();if(!expected||!pdfText.includes(expected))throw new Error('Student '+label+' missing from PDF text: '+item.file+'; expected='+JSON.stringify(value));}
   if(pdfText.includes('cumulative average'))throw new Error('Cumulative average must remain hidden: '+item.file);
   if(settings.show.verificationQr&&!pdfText.includes('scan to verify authenticity'))throw new Error('Enabled QR caption missing: '+item.file);
   if(!pdfText.includes('school summary')||!pdfText.includes('term closes')||!pdfText.includes('next term begins')||!pdfText.includes('next term fees'))throw new Error('School summary is missing a required date or fee cell: '+item.file);
