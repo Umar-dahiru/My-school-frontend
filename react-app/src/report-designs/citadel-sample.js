@@ -1,6 +1,6 @@
 export default {
   id:'classic-blue-sample',
-  name:'Classic Blue',
+  name:'Modern Blue',
   description:'Agent-designed blue report template.',
   sample:true,
   footerText:'This report is an official school record. Please keep it safe.',
