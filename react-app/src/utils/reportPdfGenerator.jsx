@@ -213,7 +213,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     ['PRINCIPAL\'S COMMENT',data.principalComment],
   ].filter(item=>item[1]);
   const styles=StyleSheet.create({
-    page:{paddingTop:design.sample?14:(design.layout==='results-with-sidebar'?20:(template.page?.margin || 28)),paddingHorizontal:design.sample?20:(design.layout==='results-with-sidebar'?20:(template.page?.margin || 28)),paddingBottom:design.sample?20:(design.layout==='results-with-sidebar'?28:34),fontFamily,fontSize:template.page?.baseFont || 10,color:theme.ink,backgroundColor:theme.pageBg,borderWidth:(design.pageDecor?.border==='thin'||template.features?.showPageBorder)?0.6:0,borderColor:theme.border},
+    page:{paddingTop:design.sample?14:(design.layout==='results-with-sidebar'?20:(template.page?.margin || 28)),paddingHorizontal:design.sample?20:(design.layout==='results-with-sidebar'?20:(template.page?.margin || 28)),paddingBottom:design.sample?34:(design.layout==='results-with-sidebar'?28:34),fontFamily,fontSize:template.page?.baseFont || 10,color:theme.ink,backgroundColor:theme.pageBg,borderWidth:(design.pageDecor?.border==='thin'||template.features?.showPageBorder)?0.6:0,borderColor:theme.border},
     header:{height:design.id==='citadel-original-sample'?52:design.sample?58:design.blockVariants.header==='banner-compact'?58:74,flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:design.sample?'#FFFFFF':['modern-banner'].includes(design.id)?theme.headerFill:'transparent',borderBottomWidth:design.sample?1:0,borderColor:theme.accent,borderRadius:0,paddingHorizontal:design.sample?2:['modern-banner'].includes(design.id)?6:0},
     logoSlot:{width:66,height:62,justifyContent:'center',alignItems:'flex-start'},
     logo:{width:56,height:56,objectFit:'contain'},
@@ -326,10 +326,10 @@ function ReportCard({template,data,logo,assets={},components}) {
     const score=Number(values[trait.id]);
     const rating=ratingScale.find(item=>Number(item.score)===score)?.label || (values[trait.id]==null?DASH:String(values[trait.id]));
     return <View key={trait.id || trait.label || index} style={[styles.keyRow,{height:design.layout==='results-with-sidebar'?11:design.sample?12:14,minHeight:design.layout==='results-with-sidebar'?11:design.sample?12:14}]}>
-      <View style={[styles.keyCell,{width:design.blockVariants.ratings==='dots'?'48%':'62%'}]}><Text style={styles.kvLabel}>{filler?(design.sample?DASH:''):(trait.label || trait.name || trait.id)}</Text></View>
+      <View style={[styles.keyCell,{width:design.blockVariants.ratings==='dots'?'48%':'62%'}]}><Text style={styles.kvLabel}>{filler?'':(trait.label || trait.name || trait.id)}</Text></View>
       {design.blockVariants.ratings==='dots'
-        ? <View style={{width:'52%',flexDirection:'row',alignItems:'center',justifyContent:'space-around',paddingHorizontal:3}}>{[1,2,3,4,5].map(dot=><View key={dot} style={{width:7,height:7,borderRadius:4,borderWidth:0.7,borderColor:theme.accent,backgroundColor:score>=dot?theme.accent:'#FFFFFF'}}/>)}</View>
-        : <View style={[styles.keyCell,{width:'38%',borderRightWidth:0,alignItems:'center'}]}><Text style={styles.kvValue}>{filler?(design.sample?DASH:''):(design.blockVariants.ratings==='numeric'?textValue(values[trait.id]):rating)}</Text></View>}
+        ? (filler?null:<View style={{width:'52%',flexDirection:'row',alignItems:'center',justifyContent:'space-around',paddingHorizontal:3}}>{[1,2,3,4,5].map(dot=><View key={dot} style={{width:7,height:7,borderRadius:4,borderWidth:0.7,borderColor:theme.accent,backgroundColor:score>=dot?theme.accent:'#FFFFFF'}}/>)}</View>)
+        : <View style={[styles.keyCell,{width:'38%',borderRightWidth:0,alignItems:'center'}]}><Text style={styles.kvValue}>{filler?'':(design.blockVariants.ratings==='numeric'?textValue(values[trait.id]):rating)}</Text></View>}
     </View>;
   })}</View>{scaleNote?<Text style={{fontSize:6.5,color:theme.muted,marginTop:2}}>Rating key: {scaleNote}</Text>:null}</View>;
   const hasSchoolSummaryData=sectionEnabled('school-summary')&&schoolRows.length>0;
