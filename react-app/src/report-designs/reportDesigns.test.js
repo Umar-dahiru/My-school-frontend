@@ -58,7 +58,7 @@ test('15 subjects plus both domain tables use the planned continuation page',()=
 });
 
 test('four sample designs have unique IDs, fixed palettes and one font each',()=>{
-  const expected=[['classic-green-sample','Classic Green','Times-Roman'],['classic-blue-sample','Classic Blue','Helvetica'],["coming-kings-original-sample","Coming King's Academy",'Helvetica'],['citadel-original-sample','Citadel Demo Academy','Helvetica']];
+  const expected=[['classic-green-sample','Classic Serif Green','Times-Roman'],['classic-blue-sample','Modern Blue','Helvetica'],['coming-kings-original-sample','Fresh Green Cards','Helvetica'],['citadel-original-sample','Navy Sidebar','Helvetica']];
   for(const [id,name,font] of expected){
     const design=REPORT_DESIGNS.find(item=>item.id===id);
     assert.ok(design, id+' must be registered');
@@ -168,12 +168,13 @@ test('sample QR footer remains available when next-term fees are hidden',()=>{
   assert.ok(template.sections.some(section=>section.id==='footer'));
 });
 
-test('legacy templates still hide the footer when next-term fees are disabled',()=>{
-  const settings=defaultReportCardSettings(['Primary']);
-  settings.designByLevel.primary='classic-green';
-  settings.show.nextTermAndFees=false;
-  const template=buildReportTemplate(settings,'Primary');
-  assert.equal(template.sections.some(section=>section.id==='footer'),false);
+test('legacy or missing design IDs resolve to the non-blank sample default',()=>{
+  for(const id of ['classic-green','modern-banner','missing-design',undefined]){
+    const settings=defaultReportCardSettings(['Primary']);
+    if(id)settings.designByLevel.primary=id; else delete settings.designByLevel.primary;
+    const template=buildReportTemplate(settings,'Primary');
+    assert.equal(template.designId,'classic-green-sample');
+  }
 });
 
 test('sample templates always retain the four required student identity fields',()=>{
