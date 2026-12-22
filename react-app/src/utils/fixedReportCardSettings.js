@@ -33,8 +33,7 @@ export function toggleSupportHint(design,key) {
 
 export function buildReportTemplate(settings, level) {
   const key=levelKey(level);
-  const requestedDesign=getReportDesign(settings.designByLevel?.[key]);
-  const design=requestedDesign.sample ? requestedDesign : getReportDesign('classic-green-sample');
+  const design=getReportDesign(settings.designByLevel?.[key] || 'classic-green-sample');
   const show=settings.show||{};
   const sectionToggle={
     attendance:'attendance',
