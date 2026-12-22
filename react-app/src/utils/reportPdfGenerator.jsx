@@ -256,7 +256,7 @@ function ReportCard({template,data,logo,assets={},components}) {
     schoolTable:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border},
     domainTable:{borderTopWidth:0.5,borderLeftWidth:0.5,borderColor:theme.border,flexGrow:1},
     commentRow:{flexDirection:'row',gap:8,alignItems:design.sample?'stretch':'flex-start'},
-    commentBox:{minHeight:design.id==='coming-kings-original-sample'?34:design.sample?38:design.layout==='results-with-sidebar'?24:40,flexGrow:0,borderWidth:0.5,borderColor:theme.border,backgroundColor:['modern-banner','nursery-ratings'].includes(design.id)?theme.stripe:'#FFFFFF',padding:design.sample?4:design.layout==='results-with-sidebar'?3:5,justifyContent:'flex-start'},
+    commentBox:{minHeight:design.id==='coming-kings-original-sample'?26:design.sample?28:design.layout==='results-with-sidebar'?24:40,flexGrow:0,borderWidth:0.5,borderColor:theme.border,backgroundColor:['modern-banner','nursery-ratings'].includes(design.id)?theme.stripe:'#FFFFFF',padding:design.sample?4:design.layout==='results-with-sidebar'?3:5,justifyContent:'flex-start'},
     commentText:{fontSize:design.sample?8.5:design.layout==='results-with-sidebar'?7.5:8,lineHeight:1.2,color:theme.ink},
     signatureRow:{height:design.sample?22:24,flexDirection:'row',marginTop:3,borderWidth:0.5,borderColor:theme.border},
     signatureCell:{flexGrow:1,borderRightWidth:0.5,borderColor:theme.border,justifyContent:'center',paddingHorizontal:5},
@@ -360,19 +360,34 @@ function ReportCard({template,data,logo,assets={},components}) {
     <View style={styles.commentRow}>
       <View style={{flexGrow:1,flexBasis:0}}>
         {titleBar('PRINCIPAL COMMENT')}<View style={styles.commentBox}><Text style={styles.commentText}>{principalComment}</Text></View>
-        <View style={{alignItems:'center',marginTop:design.id==='coming-kings-original-sample'?0:design.sample?1:3}}>
-          {assets.principalSignature?<Image src={assets.principalSignature} style={{width:82,height:design.id==='coming-kings-original-sample'?14:18,objectFit:'contain'}}/>:<View style={{height:design.sample?8:12,borderBottomWidth:0.7,borderColor:theme.ink,width:82}}/>}
-          {principalName?<Text style={styles.signatureValue}>{principalName}</Text>:null}<Text style={styles.signatureLabel}>{data.principalDesignation || 'Principal'}</Text>
-        </View>
       </View>
       <View style={{flexGrow:1,flexBasis:0}}>
         {titleBar('CLASS TEACHER COMMENT')}<View style={styles.commentBox}><Text style={styles.commentText}>{classTeacherComment}</Text></View>
-        <View style={{alignItems:'center',marginTop:design.id==='coming-kings-original-sample'?0:design.sample?1:3}}>
-          {assets.teacherSignature?<Image src={assets.teacherSignature} style={{width:82,height:design.id==='coming-kings-original-sample'?14:18,objectFit:'contain'}}/>:<View style={{height:design.sample?8:12,borderBottomWidth:0.7,borderColor:theme.ink,width:82}}/>}
-          {teacherName?<Text style={styles.signatureValue}>{teacherName}</Text>:null}<Text style={styles.signatureLabel}>{data.staffDesignation || data.teacherDesignation || 'Class Teacher'}</Text>
-        </View>
       </View>
     </View>
+    {design.sample ? <View style={{flexDirection:'row',alignItems:'flex-end',marginTop:2,gap:8}}>
+      <View style={{flex:1,alignItems:'center'}}>
+        {assets.principalSignature?<Image src={assets.principalSignature} style={{width:82,height:design.id==='coming-kings-original-sample'?14:18,objectFit:'contain'}}/>:<View style={{height:8,borderBottomWidth:0.7,borderColor:theme.ink,width:82}}/>}
+        {principalName?<Text style={styles.signatureValue}>{principalName}</Text>:null}<Text style={styles.signatureLabel}>{data.principalDesignation || 'Principal'}</Text>
+      </View>
+      <View style={{flex:1,alignItems:'center'}}>
+        {assets.teacherSignature?<Image src={assets.teacherSignature} style={{width:82,height:design.id==='coming-kings-original-sample'?14:18,objectFit:'contain'}}/>:<View style={{height:8,borderBottomWidth:0.7,borderColor:theme.ink,width:82}}/>}
+        {teacherName?<Text style={styles.signatureValue}>{teacherName}</Text>:null}<Text style={styles.signatureLabel}>{data.staffDesignation || data.teacherDesignation || 'Class Teacher'}</Text>
+      </View>
+      {assets.qr?<View style={{width:58,alignItems:'center',justifyContent:'flex-end'}}>
+        <Image src={assets.qr} style={{width:38,height:38}}/>
+        <Text wrap={false} style={{fontSize:5.8,color:'#4B5563',textAlign:'center',width:58}}>Scan to verify</Text>
+      </View>:null}
+    </View> : <View style={styles.commentRow}>
+      <View style={{flexGrow:1,flexBasis:0,alignItems:'center',marginTop:3}}>
+        {assets.principalSignature?<Image src={assets.principalSignature} style={{width:82,height:18,objectFit:'contain'}}/>:<View style={{height:12,borderBottomWidth:0.7,borderColor:theme.ink,width:82}}/>}
+        {principalName?<Text style={styles.signatureValue}>{principalName}</Text>:null}<Text style={styles.signatureLabel}>{data.principalDesignation || 'Principal'}</Text>
+      </View>
+      <View style={{flexGrow:1,flexBasis:0,alignItems:'center',marginTop:3}}>
+        {assets.teacherSignature?<Image src={assets.teacherSignature} style={{width:82,height:18,objectFit:'contain'}}/>:<View style={{height:12,borderBottomWidth:0.7,borderColor:theme.ink,width:82}}/>}
+        {teacherName?<Text style={styles.signatureValue}>{teacherName}</Text>:null}<Text style={styles.signatureLabel}>{data.staffDesignation || data.teacherDesignation || 'Class Teacher'}</Text>
+      </View>
+    </View>}
   </View> : null;
   const schoolSummaryItems=[
     ['Term closes',closeDate,false],
@@ -429,14 +444,14 @@ function ReportCard({template,data,logo,assets={},components}) {
     {layout.psychomotor?domain('PSYCHOMOTOR',psychomotorTraits,psychomotorValues,'49%'):null}
     {layout.affective?domain('AFFECTIVE',affectiveTraits,affectiveValues,'49%'):null}
   </View>;
-  const footerContent=sectionEnabled('footer') && ((!design.sample&&nextTermRows.length>0) || Boolean(template.footerText) || (design.sample&&assets.qr)) ? <View fixed style={styles.footer}>
+  const footerContent=sectionEnabled('footer') && ((!design.sample&&nextTermRows.length>0) || Boolean(template.footerText)) ? <View fixed style={styles.footer}>
     <View style={styles.footerRule}/>
     <View style={{width:'100%',flexDirection:'row',alignItems:'flex-end',justifyContent:'space-between'}}>
       <View style={{flexGrow:1,flexBasis:0,paddingRight:design.sample&&assets.qr?8:0}}>
         {!design.sample&&reportShow.nextTermAndFees!==false&&nextTermRows.length?<Text style={styles.footerText}>{nextTermRows.map(row=>row[0]+': '+(row[0].toLowerCase().includes('fees')?money(row[1]):textValue(row[1]))).join(' · ')}</Text>:null}
         {template.footerText?<Text style={[styles.footerText,{textAlign:design.sample?'left':'center'}]}>{template.footerText}</Text>:null}
       </View>
-      {design.sample&&assets.qr?<View style={{width:92,alignItems:'center'}}><Image src={assets.qr} style={{width:38,height:38}}/><Text wrap={false} style={{fontSize:6.5,color:'#4B5563',textAlign:'center',width:92}}>Scan to verify authenticity</Text></View>:null}
+
     </View>
   </View>:null;
   const orderedPrimaryBlocks=[
