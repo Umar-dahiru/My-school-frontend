@@ -11,7 +11,7 @@ const lightTint = color => {
   const channels=[0,2,4].map(index=>parseInt(match[1].slice(index,index+2),16));
   return '#'+channels.map(value=>Math.round(value*0.12+255*0.88).toString(16).padStart(2,'0')).join('').toUpperCase();
 };
-const textValue = value => value === null || value === undefined || value === '' ? DASH : String(value);
+const textValue = value => value === null || value === undefined || value === '' || (typeof value === 'string' && value.trim().toLowerCase() === 'pending') ? DASH : String(value);
 const money = value => {
   if (value === null || value === undefined || value === '') return DASH;
   const numeric = Number(value);
@@ -205,8 +205,8 @@ function ReportCard({template,data,logo,assets={},components}) {
   const subjects=(design.id==='nursery-ratings' && Array.isArray(data.learningAreas) && data.learningAreas.length
     ? data.learningAreas.map(item=>({...item,subject:item.learningArea || item.name || item.subject,remark:item.remark || item.comment}))
     : sourceSubjects).filter(isRealSubject);
-  const classTeacherComment=['modern-banner','nursery-ratings','nigerian-dense'].includes(design.id) ? (data.teacherComment || data.principalComment || data.headTeacherComment || '') : (level.includes('primary') || level.includes('nursery')) ? (data.headTeacherComment || data.teacherComment || '') : (data.teacherComment || development.teacherComment || '');
-  const principalComment=data.principalComment || '';
+  const classTeacherComment=['modern-banner','nursery-ratings','nigerian-dense'].includes(design.id) ? (data.teacherComment || data.principalComment || data.headTeacherComment || (design.sample?DASH:'')) : (level.includes('primary') || level.includes('nursery')) ? (data.headTeacherComment || data.teacherComment || (design.sample?DASH:'')) : (data.teacherComment || development.teacherComment || (design.sample?DASH:''));
+  const principalComment=data.principalComment || (design.sample?DASH:'');
   const commentFields=[['CLASS TEACHER\'S COMMENT',classTeacherComment],['PRINCIPAL\'S COMMENT',principalComment]];
   const secondaryComments=[
     ['CLASS TEACHER\'S COMMENT',data.teacherComment || development.teacherComment],
