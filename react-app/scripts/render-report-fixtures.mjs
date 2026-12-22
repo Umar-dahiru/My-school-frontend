@@ -102,6 +102,12 @@ for(const design of REPORT_DESIGNS){
       if(pageOne.includes('AFFECTIVE DOMAIN')||pageOne.includes('CLASS TEACHER'))throw new Error('Dense bottom panels split across pages: '+filename);
       if(!pageTwo.includes('AFFECTIVE DOMAIN')||!pageTwo.includes('CLASS TEACHER'))throw new Error('Dense continuation page is missing domains or comments: '+filename);
     }
+    if(design.sample&&caseName==='14-subjects-3-incomplete'){
+      if(pages!==1)throw new Error('Fourteen subjects must fit on one A4 page for '+design.id+'; generated '+pages+' pages.');
+      const pageOne=execFileSync('pdftotext',['-f','1','-l','1',pdfPath,'-'],{encoding:'utf8'}).replace(/\\s+/g,' ').trim();
+      if(!pageOne.includes('PRINCIPAL COMMENT')||!pageOne.includes('CLASS TEACHER COMMENT'))throw new Error('Fourteen-subject report comments/signatures must remain on page one for '+design.id);
+      if(!pageOne.includes('—'))throw new Error('Missing subject/development values must render as dashes for '+design.id);
+    }
     const sizeBytes=(await stat(pdfPath)).size;
     if(!pages||!sizeBytes)throw new Error('The renderer produced an empty PDF for '+filename);
     const imagePrefix=join(outputDir,filename);
