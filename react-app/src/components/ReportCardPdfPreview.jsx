@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { generateReportCardsPdfBlob } from '../utils/reportCardPdfPipeline.js';
+import { generateReportCardsPdfBlob, resolveReportCardSettings } from '../utils/reportCardPdfPipeline.js';
 import * as pdfjsLib from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { get, put } from '../../../js/api.js';
@@ -105,7 +105,7 @@ export default function ReportCardPdfPreview({
     reportSettingsRef.current=initialSettings;
     // Current per-section selections are authoritative for previews and downloads.
     // A historical report-period snapshot must not override a newer template choice.
-    const reportCardSettings=initialSettings.reportCardSettings || initialSettings.period?.settingsSnapshot;
+    const reportCardSettings=resolveReportCardSettings(initialSettings);
     const shouldVerify=Boolean(reportCardSettings?.show?.verificationQr);
     const verifyParams=shouldVerify?{verify:'1'}:{};
     const params = { year, term, offset: 0, limit: 50, ...verifyParams };
