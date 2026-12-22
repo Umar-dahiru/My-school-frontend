@@ -33,7 +33,9 @@ export function toggleSupportHint(design,key) {
 
 export function buildReportTemplate(settings, level) {
   const key=levelKey(level);
-  const design=getReportDesign(settings.designByLevel?.[key] || 'classic-green-sample');
+  const requestedDesign=getReportDesign(settings.designByLevel?.[key] || 'classic-green-sample');
+  const design=requestedDesign.sample===true?requestedDesign:getReportDesign('classic-green-sample');
+  const fixedLayout=design.sample===true;
   const show=settings.show||{};
   const sectionToggle={
     attendance:'attendance',
@@ -61,20 +63,21 @@ export function buildReportTemplate(settings, level) {
     .map(id=>id==='results-with-sidebar'?'results':id)
     .filter(id=>{
       if(!definitions[id])return false;
-      if(id==='footer'&&!design.sample&&show.nextTermAndFees===false)return false;
+      if(fixedLayout)return true;
+      if(id==='footer'&&show.nextTermAndFees===false)return false;
       const toggle=sectionToggle[id];
       return !toggle || ((design.supports||[]).includes(toggle) && show[toggle]!==false);
     })
     .map(id=>({...definitions[id]}));
   const info=sections.find(section=>section.id==='student-info');
-  if(info) info.fields=info.fields.filter(field=>{
+  if(info&&!fixedLayout) info.fields=info.fields.filter(field=>{
     if(field==='position')return show.position!==false&&(design.supports||[]).includes('position');
     if(field==='promotion')return show.promotion!==false&&(design.supports||[]).includes('promotion');
     if(field==='classSize')return show.classSize!==false&&(design.supports||[]).includes('classSize');
     return true;
   });
   const table=sections.find(section=>section.id==='results');
-  if(table)table.columns=table.columns.filter(column=>{
+  if(table&&!fixedLayout)table.columns=table.columns.filter(column=>{
     const setting={ca3:'ca3Column',remark:'remarkColumn',classAverage:'classAverage',subjectPosition:'subjectPosition'}[column.id];
     return !setting || (show[setting]!==false&&(design.supports||[]).includes(setting));
   });
@@ -91,9 +94,9 @@ export function buildReportTemplate(settings, level) {
       showPhoto:show.photo!==false&&(design.supports||[]).includes('photo'),
       showQR:show.verificationQr===true&&(design.supports||[]).includes('verificationQr'),
       showPhotoPlaceholder:show.photo!==false&&(design.supports||[]).includes('photo'),
-      showStamp:show.stamp===true&&(design.supports||[]).includes('stamp'),
-      showWatermark:show.watermark===true&&(design.supports||[]).includes('watermark'),
-      showPageBorder:show.pageBorder===true&&(design.supports||[]).includes('pageBorder'),
+      showStamp:false,
+      showWatermark:false,
+      showPageBorder:false,
     },
     sections,
     footerText:settings.footerText || design.footerText || '',
