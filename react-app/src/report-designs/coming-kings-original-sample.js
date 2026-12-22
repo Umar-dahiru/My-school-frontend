@@ -1,6 +1,6 @@
 export default {
   id:'coming-kings-original-sample',
-  name:"Coming King's Academy",
+  name:'Fresh Green Cards',
   description:'Original-school recreation: green banner, top-right passport photo, summary cards, behavior and practical-skills tables, signatures and footer.',
   sample:true,
   footerText:'This report is an official school record. Please keep it safe.',
