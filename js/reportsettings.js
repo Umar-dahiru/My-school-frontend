@@ -102,11 +102,6 @@ export function setupReportSettings(box, getPeriod) {
             ${field('School motto (optional)', 'rs_motto', header.motto)}
             ${field('Phone number (optional)', 'rs_phone', header.phone)}
             ${field('Email address (optional)', 'rs_email', header.email)}
-            <div class="full">
-              <label style="flex-direction:row;align-items:center;gap:10px">
-                <input type="checkbox" name="rs_showLogo"${header.showLogo ? ' checked' : ''}> Show the school logo
-              </label>
-            </div>
           </div>
         </div>
 
@@ -177,14 +172,14 @@ export function setupReportSettings(box, getPeriod) {
       const { year, term } = getPeriod();
       await put("/report-settings/header", {
         title: val("rs_title"), motto: val("rs_motto"), phone: val("rs_phone"),
-        email: val("rs_email"), showLogo: $(`[name="rs_showLogo"]`, box).checked,
+        email: val("rs_email"), showLogo: header.showLogo !== false,
       });
       await put("/report-settings/period", {
         year, term, termBegins: val("rs_termBegins") || null,
         schoolCloses: val("rs_schoolCloses") || null,
         nextTermBegins: val("rs_nextTermBegins") || null, notice: val("rs_notice"),
       });
-      data.header = { title: val("rs_title"), motto: val("rs_motto"), phone: val("rs_phone"), email: val("rs_email"), showLogo: $(`[name="rs_showLogo"]`, box).checked };
+      data.header = { title: val("rs_title"), motto: val("rs_motto"), phone: val("rs_phone"), email: val("rs_email"), showLogo: header.showLogo !== false };
       data.period = { ...(data.period || {}), year, term, termBegins: val("rs_termBegins"), schoolCloses: val("rs_schoolCloses"), nextTermBegins: val("rs_nextTermBegins"), notice: val("rs_notice") };
       toast(`General settings saved for ${term} ${year}.`);
     });
