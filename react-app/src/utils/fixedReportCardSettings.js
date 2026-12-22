@@ -80,6 +80,7 @@ export function buildReportTemplate(settings, level) {
     const setting={ca3:'ca3Column',remark:'remarkColumn',classAverage:'classAverage',subjectPosition:'subjectPosition'}[column.id];
     return !setting || (show[setting]!==false&&(design.supports||[]).includes(setting));
   });
+  if(table&&design.id==='citadel-original-sample')table.columns=table.columns.filter(column=>!['classAverage','subjectPosition'].includes(column.id));
   const accent=design.sample?design.theme.accent:(settings.look?.accent||design.theme.accent);
   const theme={...design.theme,accent};
   if(design.id!=='nursery-ratings')theme.headerFill=accent;
