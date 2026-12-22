@@ -116,8 +116,8 @@ for(const item of cases){
   execFileSync('pdftoppm',['-gray','-f','1','-l',String(Math.min(grayscalePages,2)),'-png','-r','120',grayscalePath,prefix+'-grayscale']);
   if(item.file.includes('-edge-cases.pdf')){
     if(pages!==2)throw new Error('18-subject sample report must use exactly two pages: '+item.file+' ('+pages+' pages)');
-    const firstPage=execFileSync('pdftotext',['-f','1','-l','1',pdfPath,'-'],{encoding:'utf8'}).replace(/\\s+/g,' ');
-    const secondPage=execFileSync('pdftotext',['-f','2','-l','2',pdfPath,'-'],{encoding:'utf8'}).replace(/\\s+/g,' ');
+    const firstPage=execFileSync('pdftotext',['-f','1','-l','1',pdfPath,'-'],{encoding:'utf8'}).replace(/\s+/g,' ');
+    const secondPage=execFileSync('pdftotext',['-f','2','-l','2',pdfPath,'-'],{encoding:'utf8'}).replace(/\s+/g,' ');
     if(!secondPage.includes('English Language and Literature 18'))throw new Error('Page two is missing the final subject row: '+item.file+'; extracted page two: '+secondPage.slice(0,2600));
     if(!secondPage.toLowerCase().includes('subject results')||!secondPage.toLowerCase().includes('ca1')||!secondPage.toLowerCase().includes('grade'))throw new Error('Page two is missing the repeated subject-table header: '+item.file+'; extracted page two: '+secondPage.slice(0,3000));
     const schoolSummaryOnPageOne=item.designId==='citadel-original-sample';
