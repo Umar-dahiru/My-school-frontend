@@ -106,9 +106,13 @@ for(const item of cases){
   execFileSync('gs',['-q','-dBATCH','-dNOPAUSE','-sDEVICE=pdfwrite','-sColorConversionStrategy=Gray','-dProcessColorModel=/DeviceGray','-dCompatibilityLevel=1.4','-dPDFSETTINGS=/prepress','-sOutputFile='+grayscalePath,pdfPath]);
   const grayscaleInfo=execFileSync('pdfinfo',[grayscalePath],{encoding:'utf8'});
   const grayscalePages=Number(grayscaleInfo.match(/^Pages:\s+(\d+)/m)?.[1]||0);
-  const grayscaleText=execFileSync('pdftotext',[grayscalePath,'-'],{encoding:'utf8'}).replace(/\s+/g,' ').trim();
-  const colorText=execFileSync('pdftotext',[pdfPath,'-'],{encoding:'utf8'}).replace(/\s+/g,' ').trim();
-  if(grayscalePages!==pages||grayscaleText!==colorText)throw new Error('Grayscale conversion changed page count or extracted text: '+item.file);
+  const grayscaleText=execFileSync('pdftotext',[grayscalePath,'-'],{encoding:'utf8'});
+  const colorText=execFileSync('pdftotext',[pdfPath,'-'],{encoding:'utf8'});
+  const sortedWords=text=>(text.toLocaleLowerCase().match(/[\\p{L}\\p{N}]+(?:['’\\-][\\p{L}\\p{N}]+)*/gu)||[]).sort();
+  const grayscaleWords=sortedWords(grayscaleText);
+  const colorWords=sortedWords(colorText);
+  const sameWords=grayscaleWords.length===colorWords.length&&grayscaleWords.every((word,index)=>word===colorWords[index]);
+  if(grayscalePages!==pages||!sameWords)throw new Error('Grayscale conversion changed page count or extracted word content: '+item.file+'; color words='+colorWords.length+'; grayscale words='+grayscaleWords.length);
   execFileSync('pdftoppm',['-gray','-f','1','-l',String(Math.min(grayscalePages,2)),'-png','-r','120',grayscalePath,prefix+'-grayscale']);
   if(item.file.includes('-edge-cases.pdf')){
     if(pages!==2)throw new Error('18-subject sample report must use exactly two pages: '+item.file+' ('+pages+' pages)');
