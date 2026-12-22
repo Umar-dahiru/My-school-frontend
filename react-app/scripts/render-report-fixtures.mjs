@@ -105,8 +105,10 @@ for(const design of REPORT_DESIGNS){
     if(design.sample&&caseName==='14-subjects-3-incomplete'){
       if(pages!==1)throw new Error('Fourteen subjects must fit on one A4 page for '+design.id+'; generated '+pages+' pages.');
       const pageOne=execFileSync('pdftotext',['-f','1','-l','1',pdfPath,'-'],{encoding:'utf8'}).replace(/\s+/g,' ').trim();
-      if(!pageOne.includes('PRINCIPAL COMMENT')||!pageOne.includes('CLASS TEACHER COMMENT'))throw new Error('Fourteen-subject report comments/signatures must remain on page one for '+design.id);
-      if(!pageOne.includes('—'))throw new Error('Missing subject/development values must render as dashes for '+design.id);
+      for(const heading of ['ATTENDANCE SUMMARY','PERFORMANCE SUMMARY','KEY TO GRADES','AFFECTIVE DOMAIN','PSYCHOMOTOR DOMAIN','SCHOOL SUMMARY','PRINCIPAL COMMENT','CLASS TEACHER COMMENT']){
+        if(!pageOne.toUpperCase().includes(heading))throw new Error('Fixed section '+heading+' is missing from the one-page report for '+design.id);
+      }
+      if(!pageOne.includes('—'))throw new Error('Missing subject, attendance, rating or comment values must render as dashes for '+design.id);
     }
     const sizeBytes=(await stat(pdfPath)).size;
     if(!pages||!sizeBytes)throw new Error('The renderer produced an empty PDF for '+filename);
