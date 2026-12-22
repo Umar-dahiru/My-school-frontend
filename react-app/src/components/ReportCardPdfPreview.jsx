@@ -103,7 +103,9 @@ export default function ReportCardPdfPreview({
     }
     const initialSettings=await get('/report-settings',{year,term});
     reportSettingsRef.current=initialSettings;
-    const reportCardSettings=initialSettings.period?.settingsSnapshot || initialSettings.reportCardSettings;
+    // Current per-section selections are authoritative for previews and downloads.
+    // A historical report-period snapshot must not override a newer template choice.
+    const reportCardSettings=initialSettings.reportCardSettings || initialSettings.period?.settingsSnapshot;
     const shouldVerify=Boolean(reportCardSettings?.show?.verificationQr);
     const verifyParams=shouldVerify?{verify:'1'}:{};
     const params = { year, term, offset: 0, limit: 50, ...verifyParams };
