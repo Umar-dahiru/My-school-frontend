@@ -141,7 +141,7 @@ export default function ReportsPage() {
         const reportStudents = [...(result.students || [])];
         let offset = reportStudents.length;
         while (result.meta?.hasMore) {
-          result = await get('/reports/class/' + encodeURIComponent(target.id) + '/data', { year, term, offset, limit: 50 });
+          result = await get('/reports/class/' + encodeURIComponent(target.id) + '/data', { year, term, offset, limit: 50, ...verifyParams });
           reportStudents.push(...(result.students || []));
           offset = reportStudents.length;
         }
