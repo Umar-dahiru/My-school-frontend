@@ -145,7 +145,6 @@ export default function ReportsPage() {
           reportStudents.push(...(result.students || []));
           offset = reportStudents.length;
         }
-        if (!issueSettings) throw new Error('Report-card settings are not available. Open School / Grading Settings and save them first.');
         for (const student of reportStudents) {
           const studentKey=String(student.student?.id || student.studentId || '');
           const enriched={...student,meta:result.meta,reportSettings:reportDetails,period:reportDetails.period,fees:reportDetails.fees,
