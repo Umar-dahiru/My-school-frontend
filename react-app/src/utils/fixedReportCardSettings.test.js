@@ -9,6 +9,14 @@ test('school section aliases resolve to canonical education levels',()=>{
   assert.equal(levelKey('Senior Secondary'),'sss');
 });
 
+test('public verification photo is disabled by default and can be independently enabled',()=>{
+  const settings=defaultReportCardSettings(['Primary']);
+  assert.equal(settings.show.verificationQr,true);
+  assert.equal(settings.show.verificationPhoto,false);
+  settings.show.verificationPhoto=true;
+  assert.equal(settings.show.verificationPhoto,true);
+});
+
 test('sections without a saved choice default to Classic Serif Green',()=>{
   const settings=defaultReportCardSettings(['Early Years','Primary','JSS','SSS']);
   assert.deepEqual(settings.designByLevel,{nursery:'classic-green-sample',primary:'classic-green-sample',jss:'classic-green-sample',sss:'classic-green-sample'});
