@@ -15,7 +15,7 @@ export const defaultReportCardSettings = levels => ({
   designByLevel:Object.fromEntries(levels.map(level=>[levelKey(level),'classic-green-sample'])),
   look:{accent:'#2f7a5f',textSize:'normal'},
   show:{
-    photo:true,verificationQr:false,stamp:false,watermark:false,pageBorder:false,
+    photo:true,verificationQr:true,stamp:false,watermark:false,pageBorder:false,
     attendance:true,resultSummary:true,gradeKey:true,schoolSummary:true,affective:true,psychomotor:true,
     comments:true,nextTermAndFees:true,position:true,promotion:true,classSize:true,classAverage:true,
     subjectPosition:true,remarkColumn:true,ca3Column:true,
