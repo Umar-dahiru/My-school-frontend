@@ -33,6 +33,7 @@ export default function ReportVerificationPage() {
       <div className="p-6">
         {loading?<p role="status" className="text-sm text-slate-600">Checking this report…</p>:error?<div role="alert" className="rounded-lg bg-rose-50 p-4 text-sm text-rose-800">Invalid or outdated report card</div>:record?.verified?<>
           <div className="flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800"><span aria-hidden="true">✓</span> Verified report card</div>
+          {record.photo&&<div className="mt-5 flex justify-center"><img src={record.photo} alt="Student passport photograph" className="h-32 w-24 rounded-lg border border-slate-200 object-cover" loading="eager"/></div>}
           <dl className="mt-5 divide-y divide-slate-100">{[['School',record.school],['Student',record.name],['Class',record.class],['Term',record.term],['Session',record.session],['Issue date',formatIssueDate(record.issuedAt)]].map(([label,value])=><div key={label} className="grid grid-cols-[110px_1fr] gap-3 py-3 text-sm"><dt className="text-slate-500">{label}</dt><dd className="font-medium text-slate-900">{value??'—'}</dd></div>)}</dl>
           <p className="mt-4 text-xs leading-5 text-slate-500">This page confirms that a report record with these details was issued by the school. It does not display academic marks or replace the original signed report card.</p>
         </>:<div role="alert" className="rounded-lg bg-rose-50 p-4 text-sm text-rose-800">Invalid or outdated report card</div>}
