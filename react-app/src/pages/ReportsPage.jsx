@@ -128,6 +128,8 @@ export default function ReportsPage() {
       if(!settingsResult.period?.settingsSnapshot && issueSettings){
         await put('/report-settings/snapshot',{year,term,settingsVersion:issueSettings.version||1,designId:'per-level',settingsSnapshot:issueSettings});
       }
+      if (!issueSettings) throw new Error('Report-card settings are not available. Open School / Grading Settings and save them first.');
+      const verifyParams = issueSettings.show?.verificationQr === true ? { verify: '1' } : {};
       let completed = 0;
       for (const target of targets) {
         const [developmentResult, reportDetails] = await Promise.all([
