@@ -137,7 +137,7 @@ export default function ReportsPage() {
           get('/report-settings', { year, term }),
         ]);
         const developmentRows = new Map((developmentResult.records || []).map(row => [String(row.studentId), row]));
-        let result = await get('/reports/class/' + encodeURIComponent(target.id) + '/data', { year, term, offset: 0, limit: 50 });
+        let result = await get('/reports/class/' + encodeURIComponent(target.id) + '/data', { year, term, offset: 0, limit: 50, ...verifyParams });
         const reportStudents = [...(result.students || [])];
         let offset = reportStudents.length;
         while (result.meta?.hasMore) {
