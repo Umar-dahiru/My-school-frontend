@@ -5,7 +5,7 @@ export const REPORT_SHOW_GROUPS = [
   { title:'Results table', items:[['ca3Column','CA3 column'],['remarkColumn','Remark column'],['classAverage','Class average'],['subjectPosition','Subject position']] },
   { title:'Summaries', items:[['attendance','Attendance summary'],['resultSummary','Result summary'],['gradeKey','Grading key'],['schoolSummary','School dates and fees'],['nextTermAndFees','Next term and fees']] },
   { title:'Behaviour', items:[['affective','Affective traits'],['psychomotor','Psychomotor skills'],['comments','Comments and signatures']] },
-  { title:'Extras', items:[['verificationQr','Verification QR'],['stamp','School stamp'],['watermark','Logo watermark'],['pageBorder','Page border']] },
+  { title:'Extras', items:[['verificationQr','Verification QR'],['verificationPhoto','Photo on verification page'],['stamp','School stamp'],['watermark','Logo watermark'],['pageBorder','Page border']] },
 ];
 
 export const REPORT_ACCENTS = ['#2f7a5f','#1d4ed8','#7c3aed','#be123c','#c2410c','#0f766e','#334155','#a16207'];
@@ -15,7 +15,7 @@ export const defaultReportCardSettings = levels => ({
   designByLevel:Object.fromEntries(levels.map(level=>[levelKey(level),'classic-green-sample'])),
   look:{accent:'#2f7a5f',textSize:'normal'},
   show:{
-    photo:true,verificationQr:true,stamp:false,watermark:false,pageBorder:false,
+    photo:true,verificationQr:true,verificationPhoto:false,stamp:false,watermark:false,pageBorder:false,
     attendance:true,resultSummary:true,gradeKey:true,schoolSummary:true,affective:true,psychomotor:true,
     comments:true,nextTermAndFees:true,position:true,promotion:true,classSize:true,classAverage:true,
     subjectPosition:true,remarkColumn:true,ca3Column:true,
