@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { get } from '../../../js/api.js';
+import { verificationBrandColor } from '../utils/reportVerificationBranding.js';
 
 function formatIssueDate(value) {
   if (!value) return '—';
@@ -13,9 +14,7 @@ export default function ReportVerificationPage() {
   const [record,setRecord]=useState(null);
   const [error,setError]=useState('');
   const [loading,setLoading]=useState(true);
-  const brandColor = /^#[0-9a-fA-F]{6}$/.test(record?.brandColor || '')
-    ? record.brandColor
-    : '#065f46';
+  const brandColor = verificationBrandColor(record?.brandColor);
 
   useEffect(()=>{
     let active=true;
