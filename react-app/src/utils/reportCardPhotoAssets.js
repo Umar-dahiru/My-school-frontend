@@ -1,0 +1,35 @@
+export async function hydrateReportCardPhotos(records, fetchPhoto, { signal, concurrency = 5 } = {}) {
+  if (!Array.isArray(records) || !records.length) return [];
+  if (typeof fetchPhoto !== 'function') throw new TypeError('A student photo loader is required.');
+
+  const hydrated = records.slice();
+  let cursor = 0;
+  const workerCount = Math.min(records.length, Math.max(1, Math.floor(concurrency) || 1));
+
+  async function worker() {
+    while (cursor < records.length) {
+      if (signal?.aborted) throw new DOMException('PDF generation cancelled.', 'AbortError');
+      const index = cursor++;
+      const record = records[index];
+      const student = record?.student;
+      if (!student?.id || student.hasPhoto !== true) continue;
+
+      try {
+        const result = await fetchPhoto(student.id);
+        if (typeof result?.dataUrl === 'string' && /^data:image\\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(result.dataUrl)) {
+          hydrated[index] = {
+            ...record,
+            student: { ...student, photoUrl: result.dataUrl },
+          };
+        }
+      } catch (error) {
+        if (signal?.aborted || /HTTP 401/.test(error?.message || '')) throw error;
+        // A missing or temporarily unavailable photo must not block the report.
+      }
+    }
+  }
+
+  await Promise.all(Array.from({ length: workerCount }, worker));
+  if (signal?.aborted) throw new DOMException('PDF generation cancelled.', 'AbortError');
+  return hydrated;
+}
