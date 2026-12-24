@@ -1,10 +1,28 @@
 import { PDFDocument } from 'pdf-lib';
+import { get } from '../../../js/api.js';
 import { groupReportCardsByLevel } from './reportCardLevelGroups.js';
+import { hydrateReportCardPhotos } from './reportCardPhotoAssets.js';
 export { groupReportCardsByLevel, resolveReportCardSettings } from './reportCardLevelGroups.js';
+export { hydrateReportCardPhotos } from './reportCardPhotoAssets.js';
 import { generatePdfBlob } from './reportPdfGenerator.jsx';
 
+export function assertVerificationLinks(groups) {
+  for (const group of groups || []) {
+    if (group.template?.features?.showQR && group.records.some(record => !record.verifyUrl)) {
+      throw new Error('Verification QR is enabled, but a verification link was not returned. Reload the report and try again.');
+    }
+  }
+  return true;
+}
+
 export async function generateReportCardsPdfBlob(settings, records, meta, options={}) {
-  const groups=groupReportCardsByLevel(settings,records,meta);
+  const photoReadyRecords = await hydrateReportCardPhotos(
+    records,
+    studentId => get('/students/' + encodeURIComponent(studentId) + '/photo'),
+    options,
+  );
+  const groups=groupReportCardsByLevel(settings,photoReadyRecords,meta);
+  assertVerificationLinks(groups);
   const merged=await PDFDocument.create();
   let done=0;
   const total=records?.length||0;
