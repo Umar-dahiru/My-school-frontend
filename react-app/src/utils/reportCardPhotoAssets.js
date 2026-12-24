@@ -17,7 +17,9 @@ export async function hydrateReportCardPhotos(records, fetchPhoto, { signal, con
 
       try {
         const result = await fetchPhoto(student.id);
-        if (typeof result?.dataUrl === 'string' && /^data:image\\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(result.dataUrl)) {
+        const photoPrefix = 'data:image/jpeg;base64,';
+        const photoPayload = typeof result?.dataUrl === 'string' ? result.dataUrl.slice(photoPrefix.length) : '';
+        if (typeof result?.dataUrl === 'string' && result.dataUrl.startsWith(photoPrefix) && /^[A-Za-z0-9+/=]+$/.test(photoPayload)) {
           hydrated[index] = {
             ...record,
             student: { ...student, photoUrl: result.dataUrl },
