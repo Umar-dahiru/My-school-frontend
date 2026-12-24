@@ -33,3 +33,12 @@ export async function hydrateReportCardPhotos(records, fetchPhoto, { signal, con
   if (signal?.aborted) throw new DOMException('PDF generation cancelled.', 'AbortError');
   return hydrated;
 }
+
+export function assertVerificationLinks(groups) {
+  for (const group of groups || []) {
+    if (group.template?.features?.showQR && group.records.some(record => !record.verifyUrl)) {
+      throw new Error('Verification QR is enabled, but a verification link was not returned. Reload the report and try again.');
+    }
+  }
+  return true;
+}
