@@ -48,3 +48,14 @@ test('verification QR requires a verification URL when enabled', () => {
     { template: { features: { showQR: false } }, records: [{ student: { id: '1' } }] },
   ]), true);
 });
+
+test('does not request photos when the school photo setting is disabled', async () => {
+  const records = [{ student: { id: 'private-photo', hasPhoto: true } }];
+  let calls = 0;
+  const result = await hydrateReportCardPhotos(records, async () => {
+    calls += 1;
+    return { dataUrl: photo };
+  }, { enabled: false });
+  assert.equal(calls, 0);
+  assert.equal(result, records);
+});
