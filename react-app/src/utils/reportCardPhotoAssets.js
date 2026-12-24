@@ -1,5 +1,6 @@
-export async function hydrateReportCardPhotos(records, fetchPhoto, { signal, concurrency = 5 } = {}) {
-  if (!Array.isArray(records) || !records.length) return [];
+export async function hydrateReportCardPhotos(records, fetchPhoto, { signal, concurrency = 5, enabled = true } = {}) {
+  if (!Array.isArray(records)) return [];
+  if (!records.length || enabled === false) return records;
   if (typeof fetchPhoto !== 'function') throw new TypeError('A student photo loader is required.');
 
   const hydrated = records.slice();
