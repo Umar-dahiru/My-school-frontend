@@ -27,7 +27,7 @@ async function fetchWithSession(url, options, path) {
  const send = accessToken => fetch(url, {
   ...options,
   credentials: USES_REFRESH_SESSIONS ? 'include' : 'same-origin',
-  headers: { ...(options.headers || {}), ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}), ...(path.endsWith('/auth/logout') ? { 'X-Nextech-Refresh': '1' } : {}) },
+  headers: { ...(options.headers || {}), ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}), ...(path.endsWith('auth/logout') ? { 'X-Nextech-Refresh': '1' } : {}) },
  });
  let response = await send(token());
  if (response.status === 401 && token() && USES_REFRESH_SESSIONS && !isLoginPath(path)) {
