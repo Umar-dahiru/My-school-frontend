@@ -373,7 +373,6 @@ html, body, #root {
 .workspace-toast-floating {
   pointer-events: auto;
   max-width: 100%;
-  padding-right: 42px !important;
   overflow: hidden;
   animation: workspace-toast-from-right .32s cubic-bezier(.2,.8,.2,1) both;
 }
@@ -407,24 +406,13 @@ html, body, #root {
 @keyframes workspace-toast-countdown-shrink { to { transform: scaleX(0); } }
 .workspace-progress-track { overflow: hidden; border-radius: 999px; background: #e2e8f0; }
 .workspace-progress-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg,#2563eb,#38bdf8); transition: width .25s ease; }
-.workspace-progress-estimated .workspace-progress-fill { animation: workspace-progress-estimate 60s linear forwards; }
-@keyframes workspace-progress-estimate { from { width: 0%; } to { width: 92%; } }
 .workspace-progress-indeterminate { width: 36%; animation: workspace-progress-slide 1.25s ease-in-out infinite; }
 @keyframes workspace-progress-slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(310%); } }
 html[data-theme="dark"] .workspace-toast-success { border-color: #166534; border-left-color: #22c55e; background: #123126; color: #bbf7d0; }
 html[data-theme="dark"] .workspace-toast-error { border-color: #7f1d1d; border-left-color: #f87171; background: #3a1c20; color: #fecaca; }
 html[data-theme="dark"] .workspace-toast-warning { border-color: #854d0e; border-left-color: #f59e0b; background: #3b3018; color: #fde68a; }
 html[data-theme="dark"] .workspace-toast-info { border-color: #1e40af; border-left-color: #60a5fa; background: #172f50; color: #bfdbfe; }
-@media (min-width: 640px) {
-  .workspace-toast-region { top: max(20px, env(safe-area-inset-top)); }
-  .workspace-toast { animation-name: workspace-toast-desktop-in; }
-}
-@keyframes workspace-toast-desktop-in {
-  from { opacity: 0; transform: translateY(-22px); }
-  to { opacity: 1; transform: translateY(0); }
-}
 @media (prefers-reduced-motion: reduce) {
-  .workspace-toast { animation: none; }
-  .workspace-toast-timer { animation-duration: 5s; }
+  .workspace-toast-floating { animation: none; }
   .workspace-progress-indeterminate { animation-duration: 2.5s; }
 }
