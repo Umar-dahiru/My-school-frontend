@@ -11,7 +11,7 @@ async function refreshAccessToken() {
   refreshInFlight = fetch(new URL(API_URL + '/auth/refresh'), {
    method: 'POST',
    credentials: 'include',
-   headers: { 'X-Nextech-Refresh': '1' },
+   headers: { 'X-Nextech-Refresh': '1', 'X-Nextech-Session-Type': 'school_member' },
   }).then(async response => {
    const data = await response.json().catch(() => ({}));
    if (!response.ok || !data.token) {
@@ -31,7 +31,7 @@ async function fetchWithSession(url, options, path) {
  const send = accessToken => fetch(url, {
   ...options,
   credentials: USES_REFRESH_SESSIONS ? 'include' : 'same-origin',
-  headers: { ...(options.headers || {}), ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}), ...(path.endsWith('auth/logout') ? { 'X-Nextech-Refresh': '1' } : {}) },
+  headers: { ...(options.headers || {}), ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}), ...(path.endsWith('auth/logout') ? { 'X-Nextech-Refresh': '1', 'X-Nextech-Session-Type': 'school_member' } : {}) },
  });
  let response = await send(token());
  if (response.status === 401 && token() && USES_REFRESH_SESSIONS && !isLoginPath(path)) {
