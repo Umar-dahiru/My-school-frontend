@@ -72,7 +72,7 @@ export default function SchoolWorkspaceLayout() {
     navigate('/login', { replace: true });
   }
 
-  return <div className="school-workspace min-h-screen w-full min-w-0 max-w-full overflow-x-hidden bg-slate-50 text-slate-900">
+  return <div className="school-workspace min-h-screen w-full min-w-0 max-w-full bg-slate-50 text-slate-900">
     {menuOpen && <button type="button" aria-label="Close navigation" onClick={() => setMenuOpen(false)} className="fixed inset-0 z-30 bg-slate-950/55 lg:hidden"/>}
     <aside className={'fixed inset-y-0 left-0 z-40 flex w-[272px] flex-col bg-[#0B2D6B] text-white shadow-xl transition-transform duration-300 ' + (menuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0')}>
       <div className="flex h-[76px] items-center gap-3 border-b border-white/10 px-5">
@@ -94,11 +94,19 @@ export default function SchoolWorkspaceLayout() {
         </div>
       </div>
     </aside>
-    <div className="workspace-main min-h-screen w-full min-w-0 max-w-full overflow-x-hidden lg:pl-[272px]">
-      <header className="sticky top-0 z-20 flex h-14 items-center border-b border-slate-200 bg-white/95 px-4 backdrop-blur lg:hidden">
-        <button type="button" onClick={() => setMenuOpen(true)} aria-label="Open navigation" className="rounded-xl border border-slate-200 p-2.5 text-slate-700 hover:bg-slate-50"><Icon name="menu"/></button>
+    <div className="workspace-main min-h-screen w-full min-w-0 max-w-full lg:pl-[272px]">
+      <header className="sticky top-0 z-40 flex h-14 items-center border-b border-slate-200 bg-white/95 px-4 shadow-sm backdrop-blur">
+        <button type="button" onClick={() => setMenuOpen(true)} aria-label="Open navigation" className="mr-3 rounded-xl border border-slate-200 p-2.5 text-slate-700 hover:bg-slate-50 lg:hidden"><Icon name="menu"/></button>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-bold text-slate-900">{user.schoolName || 'NEXTECH SMS'}</p>
+          <p className="hidden text-[11px] text-slate-500 sm:block">School workspace</p>
+        </div>
+        <div className="ml-auto flex min-w-0 items-center gap-2.5">
+          <ProfileAvatar person={user} role="self" size="sm"/>
+          <div className="hidden min-w-0 sm:block"><p className="max-w-48 truncate text-xs font-semibold text-slate-800">{user.name || 'User'}</p><p className="text-[11px] capitalize text-slate-500">{user.role || 'Member'}</p></div>
+        </div>
       </header>
-      <div className="workspace-outlet min-h-[calc(100vh-56px)] w-full min-w-0 max-w-full overflow-x-hidden lg:min-h-screen"><Outlet/></div>
+      <div className="workspace-outlet min-h-[calc(100vh-56px)] w-full min-w-0 max-w-full overflow-x-hidden"><Outlet/></div>
     </div>
   </div>;
 }
