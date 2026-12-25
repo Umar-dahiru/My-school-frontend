@@ -1,4 +1,4 @@
-import { API_URL } from '../../../js/config.js';
+import { API_URL, USES_REFRESH_SESSIONS } from '../../../js/config.js';
 
 const TOKEN_KEY = 'nextech_platform_token';
 const USER_KEY = 'nextech_platform_user';
@@ -20,7 +20,7 @@ async function refreshPlatformToken() {
   if (!refreshInFlight) {
     refreshInFlight = fetch(new URL('auth/refresh', API_URL.endsWith('/') ? API_URL : API_URL + '/'), {
       method: 'POST',
-      credentials: 'include',
+      credentials: USES_REFRESH_SESSIONS ? 'include' : 'same-origin',
       headers: { 'X-Nextech-Refresh': '1' },
     }).then(async response => {
       const data = await response.json().catch(() => ({}));
@@ -49,7 +49,7 @@ export async function platformRequest(path, { method = 'GET', body } = {}) {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     response = await send(platformToken());
-    if (response.status === 401 && platformToken() && !isPlatformLoginRequest(path)) {
+    if (response.status === 401 && platformToken() && USES_REFRESH_SESSIONS && !isPlatformLoginRequest(path)) {
       try {
         response = await send(await refreshPlatformToken());
       } catch {
