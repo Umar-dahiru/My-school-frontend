@@ -19,7 +19,6 @@ export default function WorkspaceToastHost() {
   useEffect(() => {
     const root = document.getElementById('root');
     if (!root) return undefined;
-    const timers = new WeakMap();
     let container = null;
     let currentToast = null;
 
@@ -41,8 +40,6 @@ export default function WorkspaceToastHost() {
       source.style.display = 'none';
 
       if (currentToast) {
-        const oldSource = currentToast._source;
-        if (oldSource && oldSource !== source) oldSource.style.display = '';
         currentToast.remove();
         if (currentToast._timer) window.clearTimeout(currentToast._timer);
       }
@@ -76,7 +73,6 @@ export default function WorkspaceToastHost() {
     function dismiss(toast) {
       if (!toast?.isConnected) return;
       if (toast._timer) window.clearTimeout(toast._timer);
-      if (toast._source?.isConnected) toast._source.style.display = '';
       toast.remove();
       if (currentToast === toast) currentToast = null;
       if (container && !container.childElementCount) {
