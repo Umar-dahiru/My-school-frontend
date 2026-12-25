@@ -1,4 +1,4 @@
-import { API_URL } from './config.js';
+import { API_URL, USES_REFRESH_SESSIONS } from './config.js';
 
 const TOKEN_KEY = 'nextech_platform_token';
 const USER_KEY = 'nextech_platform_user';
@@ -17,7 +17,7 @@ form.addEventListener('submit', async (event) => {
   try {
     const response = await fetch(new URL(API_URL.replace(/\/$/, '') + '/auth/platform-login'), {
       method: 'POST',
-      credentials: 'include',
+      ...(USES_REFRESH_SESSIONS ? { credentials: 'include' } : {}),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
     });
