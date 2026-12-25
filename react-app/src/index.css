@@ -405,6 +405,8 @@ html, body, #root {
 @keyframes workspace-toast-countdown { to { transform: scaleX(0); } }
 .workspace-progress-track { overflow: hidden; border-radius: 999px; background: #e2e8f0; }
 .workspace-progress-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg,#2563eb,#38bdf8); transition: width .25s ease; }
+.workspace-progress-estimated .workspace-progress-fill { animation: workspace-progress-estimate 60s linear forwards; }
+@keyframes workspace-progress-estimate { from { width: 0%; } to { width: 92%; } }
 .workspace-progress-indeterminate { width: 36%; animation: workspace-progress-slide 1.25s ease-in-out infinite; }
 @keyframes workspace-progress-slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(310%); } }
 html[data-theme="dark"] .workspace-toast-success { border-color: #166534; border-left-color: #22c55e; background: #123126; color: #bbf7d0; }
