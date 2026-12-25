@@ -6,7 +6,7 @@ async function refreshParentToken(session) {
     refreshInFlight = fetch(API_URL + '/auth/refresh', {
       method: 'POST',
       credentials: USES_REFRESH_SESSIONS ? 'include' : 'same-origin',
-      headers: { 'X-Nextech-Refresh': '1' },
+      headers: { 'X-Nextech-Refresh': '1', 'X-Nextech-Session-Type': 'parent' },
     }).then(async response => {
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.token) {
@@ -28,7 +28,7 @@ async function parentRequest(path, { method = 'GET', body } = {}) {
   const send = accessToken => fetch(API_URL + path, {
     method,
     credentials: USES_REFRESH_SESSIONS ? 'include' : 'same-origin',
-    headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}), ...(path.startsWith('/auth/logout') ? { 'X-Nextech-Refresh': '1' } : {}) },
+    headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}), ...(path.startsWith('/auth/logout') ? { 'X-Nextech-Refresh': '1', 'X-Nextech-Session-Type': 'parent' } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   let response = await send(session?.token);
