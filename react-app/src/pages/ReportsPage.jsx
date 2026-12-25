@@ -79,15 +79,7 @@ export default function ReportsPage() {
 
   useEffect(() => { if (classId && year && term) loadClassStudents(); else setStudents([]); }, [classId, year, term, loadClassStudents]);
 
-  useEffect(() => {
-    if (busy !== 'zip') {
-      setTaskElapsedMs(0);
-      return undefined;
-    }
-    const startedAt = Date.now();
-    const interval = window.setInterval(() => setTaskElapsedMs(Date.now() - startedAt), 250);
-    return () => window.clearInterval(interval);
-  }, [busy]);
+
 
   async function runTask(label, task) {
     setBusy(label); setError(''); setNotice(''); setTaskProgress(null);
