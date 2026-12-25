@@ -13,3 +13,4 @@ const isLegacySchoolHost =
 export const API_URL = isLegacySchoolHost
   ? "https://my-school-backend-q6cg.onrender.com/api"
   : "https://nextech-sms-api.umardahiru749.workers.dev/api";
+export const USES_REFRESH_SESSIONS = !isLegacySchoolHost;
