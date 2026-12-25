@@ -147,7 +147,7 @@ export async function apiUpload(path, file, params) {
       body: file,
     }, path);
   } catch (error) {
-    if (error?.name === 'SessionExpiredError') throw error;
+    if (['SessionExpiredError','RefreshUnavailableError'].includes(error?.name)) throw error;
     throw new Error('Cannot reach the server. Check that the API is running and API_URL in js/config.js is correct.');
   }
 
