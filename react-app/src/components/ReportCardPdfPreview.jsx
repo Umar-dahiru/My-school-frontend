@@ -388,7 +388,11 @@ export default function ReportCardPdfPreview({
     : (orderedStudents?.[pageNumber - 1]?.name || className || 'Class report');
   const totalPages = pdf?.numPages || 0;
   const pageCountLabel = pdf ? 'Page ' + pageNumber + ' / ' + pdf.numPages : 'Preparing pages…';
-  const progressLabel = 'Generating ' + generationProgress.done + ' / ' + (generationProgress.total || studentCount || students?.length || 0) + '…';
+  const progressTotal = generationProgress.total || studentCount || students?.length || 0;
+  const progressPercent = progressTotal > 0 ? Math.min(100, Math.round((generationProgress.done / progressTotal) * 100)) : 0;
+  const progressLabel = progressTotal
+    ? (generationProgress.done >= progressTotal ? 'Finalizing the PDF preview…' : 'Generating report cards · ' + generationProgress.done + ' of ' + progressTotal)
+    : 'Loading report data and preparing the PDF…';
 
   return (
     <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950 text-white min-[769px]:bg-slate-950/80 min-[769px]:p-4" role="dialog" aria-modal="true" aria-label="Report card PDF preview">
@@ -428,9 +432,18 @@ export default function ReportCardPdfPreview({
           className="min-h-0 flex-1 overflow-auto bg-slate-950 px-3 py-4 sm:px-5"
           style={{ touchAction: 'pan-x pan-y pinch-zoom', overscrollBehavior: 'contain' }}>
           {loading && (
-            <div className="flex min-h-56 flex-col items-center justify-center gap-3 text-sm text-slate-300" role="status">
-              <Spinner />
-              <span>{progressLabel}</span>
+            <div className="workspace-progress-status mx-auto flex min-h-64 w-full max-w-md flex-col items-center justify-center gap-5 rounded-2xl border border-slate-700 bg-slate-900 px-6 py-8 text-sm text-slate-200" role="status" aria-live="polite">
+              <div className="flex items-center gap-3"><Spinner/><span className="font-semibold">Preparing your report sheets</span></div>
+              <div className="w-full space-y-2">
+                <div className="flex items-center justify-between gap-3 text-xs text-slate-300">
+                  <span>{progressLabel}</span>
+                  {progressTotal > 0 && <strong className="tabular-nums text-white">{progressPercent}%</strong>}
+                </div>
+                <div className="workspace-progress-track h-2.5 w-full" role="progressbar" aria-label="Report generation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow={progressTotal > 0 ? progressPercent : undefined}>
+                  <div className={'workspace-progress-fill h-full ' + (progressTotal > 0 ? '' : 'workspace-progress-indeterminate')} style={{ width: progressTotal > 0 ? progressPercent + '%' : undefined }}/>
+                </div>
+                <p className="text-center text-xs text-slate-400">Please keep this window open while the PDF is being prepared.</p>
+              </div>
             </div>
           )}
           {error && !loading && (
