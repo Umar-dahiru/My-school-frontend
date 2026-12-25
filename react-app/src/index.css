@@ -357,52 +357,54 @@ html, body, #root {
   contain: inline-size;
 }
 
-/* Timed, fixed-position workspace notifications. */
+/* Floating notifications retain the original alert/status styling. */
 .workspace-toast-region {
   position: fixed;
-  top: max(14px, env(safe-area-inset-top));
-  left: 50%;
-  z-index: 2147483000;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 2147483647;
   display: flex;
-  width: min(560px, calc(100vw - 28px));
+  width: min(440px, calc(100vw - 32px));
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
+  gap: 10px;
   pointer-events: none;
-  transform: translateX(-50%);
 }
-.workspace-toast {
-  position: relative;
-  display: flex;
-  width: 100%;
-  min-height: 62px;
-  align-items: center;
-  gap: 12px;
-  overflow: hidden;
-  padding: 13px 44px 15px 15px;
-  border: 1px solid #bbf7d0;
-  border-left: 4px solid #16a34a;
-  border-radius: 14px;
-  background: #f0fdf4;
-  color: #166534;
-  box-shadow: 0 14px 38px rgba(15,23,42,.2);
+.workspace-toast-floating {
   pointer-events: auto;
-  animation: workspace-toast-mobile-in .38s cubic-bezier(.2,.8,.2,1) both;
+  max-width: 100%;
+  padding-right: 42px !important;
+  overflow: hidden;
+  animation: workspace-toast-from-right .32s cubic-bezier(.2,.8,.2,1) both;
 }
-.workspace-toast-error { border-color: #fecaca; border-left-color: #dc2626; background: #fff1f2; color: #9f1239; }
-.workspace-toast-warning { border-color: #fde68a; border-left-color: #d97706; background: #fffbeb; color: #92400e; }
-.workspace-toast-info { border-color: #bfdbfe; border-left-color: #2563eb; background: #eff6ff; color: #1e40af; }
-.workspace-toast-icon { display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; }
-.workspace-toast-icon svg { width: 25px; height: 25px; }
-.workspace-toast-copy { min-width: 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 600; line-height: 1.45; }
-.workspace-toast-close { position: absolute; top: 10px; right: 10px; display: grid; width: 28px; height: 28px; place-items: center; border: 0; border-radius: 8px; background: transparent; color: currentColor; opacity: .7; cursor: pointer; }
-.workspace-toast-close:hover { background: rgb(15 23 42 / .08); opacity: 1; }
-.workspace-toast-close svg { width: 17px; height: 17px; }
-.workspace-toast-timer { position: absolute; right: 0; bottom: 0; left: 0; height: 3px; background: currentColor; opacity: .6; transform: scaleX(1); transform-origin: left center; animation: workspace-toast-countdown 5s linear forwards; }
-@keyframes workspace-toast-mobile-in {
-  from { opacity: 0; transform: translateX(48px); }
+.workspace-toast-svg-icon {
+  display: inline-flex;
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
+  align-items: center;
+  justify-content: center;
+  margin-right: 10px;
+  vertical-align: middle;
+}
+.workspace-toast-svg-icon svg { display: block; width: 22px; height: 22px; }
+.workspace-toast-countdown {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: currentColor;
+  opacity: .55;
+  transform: scaleX(1);
+  transform-origin: left center;
+  animation: workspace-toast-countdown-shrink 5s linear forwards;
+}
+@keyframes workspace-toast-from-right {
+  from { opacity: 0; transform: translateX(42px); }
   to { opacity: 1; transform: translateX(0); }
 }
-@keyframes workspace-toast-countdown { to { transform: scaleX(0); } }
+@keyframes workspace-toast-countdown-shrink { to { transform: scaleX(0); } }
 .workspace-progress-track { overflow: hidden; border-radius: 999px; background: #e2e8f0; }
 .workspace-progress-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg,#2563eb,#38bdf8); transition: width .25s ease; }
 .workspace-progress-estimated .workspace-progress-fill { animation: workspace-progress-estimate 60s linear forwards; }
