@@ -45,7 +45,7 @@ export async function platformRequest(path, { method = 'GET', body } = {}) {
     const send = accessToken => fetch(url, {
       method,
       credentials: 'include',
-      headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}), ...(path.replace(/^\\/+/, '').replace(/\\/+$/, '') === 'auth/logout' ? { 'X-Nextech-Refresh': '1' } : {}) },
+      headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}), ...(path.endsWith('auth/logout') ? { 'X-Nextech-Refresh': '1' } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     response = await send(platformToken());
