@@ -54,11 +54,13 @@ export async function platformRequest(path, { method = 'GET', body } = {}) {
         response = await send(await refreshPlatformToken());
       } catch {
         clearPlatformSession();
-        throw new Error('Your platform session has expired. Please sign in again.');
+        const expired = new Error('Your platform session has expired. Please sign in again.');
+        expired.name = 'SessionExpiredError';
+        throw expired;
       }
     }
   } catch (error) {
-    if (error?.name === 'AbortError') throw error;
+    if (error?.name === 'AbortError' || error?.name === 'SessionExpiredError') throw error;
     throw new Error('Unable to reach the Nextech API. Check your internet connection and try again. If the problem continues, the API may be temporarily unavailable.');
   }
 
