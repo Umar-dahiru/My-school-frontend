@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
 
 const SVG = {
-  success: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m8 12 2.6 2.6L16.5 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  error: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5v5.3m0 3.7h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-  warning: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 4.6 2.9 17.4A1.8 1.8 0 0 0 4.5 20h15a1.8 1.8 0 0 0 1.6-2.6L13.7 4.6a2 2 0 0 0-3.4 0Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 9v4.5m0 3h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
-  info: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 10.8v5m0-8h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  success: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="m7.5 12.2 3 3 6-6.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  error: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="m9 9 6 6m0-6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  warning: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 4.7 2.9 17.5A1.8 1.8 0 0 0 4.5 20h15a1.8 1.8 0 0 0 1.6-2.5L13.7 4.7a2 2 0 0 0-3.4 0Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9v4.2m0 3h.01" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  info: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 10.5v5m0-8h.01" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
 };
 
 function getKind(source, message) {
@@ -19,65 +19,63 @@ export default function WorkspaceToastHost() {
   useEffect(() => {
     const root = document.getElementById('root');
     if (!root) return undefined;
-    let container = null;
-    let currentToast = null;
+    let region = null;
+    let activeToast = null;
 
-    function ensureContainer() {
-      if (container?.isConnected) return container;
-      container = document.createElement('div');
-      container.className = 'workspace-toast-region';
-      container.setAttribute('aria-label', 'Notifications');
-      document.body.append(container);
-      return container;
+    function getRegion() {
+      if (region?.isConnected) return region;
+      region = document.createElement('div');
+      region.className = 'workspace-toast-region';
+      region.setAttribute('aria-label', 'Notifications');
+      document.body.append(region);
+      return region;
+    }
+
+    function dismiss(toast) {
+      if (!toast?.isConnected) return;
+      window.clearTimeout(toast._timer);
+      toast.remove();
+      if (activeToast === toast) activeToast = null;
+      if (region && !region.childElementCount) {
+        region.remove();
+        region = null;
+      }
     }
 
     function show(source) {
       if (!(source instanceof HTMLElement) || source.classList.contains('workspace-progress-status')) return;
       const message = (source.innerText || source.textContent || '').trim();
-      if (!message || /^(loading|checking|preparing|generating|saving|downloading)\b/i.test(message)) return;
+      if (!message || /^(loading|checking|preparing|generating|saving|downloading)\\b/i.test(message)) return;
+      if (source.dataset.workspaceToastSource === 'true' && activeToast?._source === source && activeToast?._message === message) return;
+
       source.dataset.workspaceToastSource = 'true';
       source.style.display = 'none';
-
-      if (currentToast) {
-        currentToast.remove();
-        if (currentToast._timer) window.clearTimeout(currentToast._timer);
-      }
+      if (activeToast) dismiss(activeToast);
 
       const kind = getKind(source, message);
-      const toast = document.createElement('div');
-      toast.className = 'workspace-toast workspace-toast-' + kind;
+      const toast = source.cloneNode(true);
+      toast.removeAttribute('id');
+      toast.classList.add('workspace-toast-floating');
       toast.setAttribute('role', source.getAttribute('role') === 'alert' ? 'alert' : 'status');
       toast.setAttribute('aria-live', kind === 'error' ? 'assertive' : 'polite');
       toast._source = source;
-      const icon = document.createElement('span');
-      icon.className = 'workspace-toast-icon';
-      icon.innerHTML = SVG[kind] || SVG.info;
-      const text = document.createElement('span');
-      text.className = 'workspace-toast-copy';
-      text.textContent = message;
-      const close = document.createElement('button');
-      close.type = 'button';
-      close.className = 'workspace-toast-close';
-      close.setAttribute('aria-label', 'Dismiss notification');
-      close.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
-      close.addEventListener('click', () => dismiss(toast));
-      const timer = document.createElement('span');
-      timer.className = 'workspace-toast-timer';
-      toast.append(icon, text, close, timer);
-      ensureContainer().append(toast);
-      currentToast = toast;
-      toast._timer = window.setTimeout(() => dismiss(toast), 5000);
-    }
+      toast._message = message;
+      toast.style.position = 'relative';
 
-    function dismiss(toast) {
-      if (!toast?.isConnected) return;
-      if (toast._timer) window.clearTimeout(toast._timer);
-      toast.remove();
-      if (currentToast === toast) currentToast = null;
-      if (container && !container.childElementCount) {
-        container.remove();
-        container = null;
-      }
+      const icon = document.createElement('span');
+      icon.className = 'workspace-toast-svg-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.innerHTML = SVG[kind] || SVG.info;
+      toast.insertBefore(icon, toast.firstChild);
+
+      const timer = document.createElement('span');
+      timer.className = 'workspace-toast-countdown';
+      timer.setAttribute('aria-hidden', 'true');
+      toast.append(timer);
+
+      getRegion().append(toast);
+      activeToast = toast;
+      toast._timer = window.setTimeout(() => dismiss(toast), 5000);
     }
 
     function scan(node) {
@@ -96,8 +94,8 @@ export default function WorkspaceToastHost() {
     scan(root);
     return () => {
       observer.disconnect();
-      if (currentToast) dismiss(currentToast);
-      container?.remove();
+      if (activeToast) dismiss(activeToast);
+      region?.remove();
     };
   }, []);
 
