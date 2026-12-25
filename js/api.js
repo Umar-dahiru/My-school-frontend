@@ -8,20 +8,30 @@ export const clearSession=()=>{localStorage.removeItem(TK);localStorage.removeIt
 let refreshInFlight = null;
 async function refreshAccessToken() {
  if (!refreshInFlight) {
-  refreshInFlight = fetch(new URL(API_URL + '/auth/refresh'), {
-   method: 'POST',
-   credentials: 'include',
-   headers: { 'X-Nextech-Refresh': '1', 'X-Nextech-Session-Type': 'school_member' },
-  }).then(async response => {
-   const data = await response.json().catch(() => ({}));
-   if (!response.ok || !data.token) {
-    const error = new Error(data.error || 'Session expired.');
-    error.name = response.status >= 500 || response.status === 429 ? 'RefreshUnavailableError' : 'SessionExpiredError';
-    throw error;
+  refreshInFlight = (async () => {
+   for (let attempt = 0; attempt < 4; attempt += 1) {
+    const response = await fetch(new URL(API_URL + '/auth/refresh'), {
+     method: 'POST',
+     credentials: 'include',
+     headers: { 'X-Nextech-Refresh': '1', 'X-Nextech-Session-Type': 'school_member' },
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 409 && attempt < 3) {
+     await new Promise(resolve => setTimeout(resolve, 1000));
+     continue;
+    }
+    if (!response.ok || !data.token) {
+     const error = new Error(data.error || 'Session expired.');
+     error.name = response.status >= 500 || response.status === 429 || response.status === 409 ? 'RefreshUnavailableError' : 'SessionExpiredError';
+     throw error;
+    }
+    setSession(data.token, savedUser());
+    return data.token;
    }
-   setSession(data.token, savedUser());
-   return data.token;
-  }).finally(() => { refreshInFlight = null; });
+   const error = new Error('Another tab is renewing this session. Retry shortly.');
+   error.name = 'RefreshUnavailableError';
+   throw error;
+  })().finally(() => { refreshInFlight = null; });
  }
  return refreshInFlight;
 }
