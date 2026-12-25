@@ -60,7 +60,7 @@ const handleSessionExpiry=(message='Session expired.')=>{
  const loginPaths=[sessionExpiryRedirect,'login.html','/login'];
  const alreadyOnLogin=loginPaths.some(path=>currentPath===path||currentPath.endsWith('/'+path));
  if(!alreadyOnLogin) location.href=sessionExpiryRedirect;
- throw new Error(message);
+ const error=new Error(message); error.name='SessionExpiredError'; throw error;
 };
 
 export async function api(path,{method='GET',body,params}={}){
@@ -68,7 +68,7 @@ export async function api(path,{method='GET',body,params}={}){
  if(params)for(const [k,v] of Object.entries(params))if(v!==''&&v!=null)url.searchParams.set(k,v);
  let res;
  try{res=await fetchWithSession(url,{method,headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)},path)}
- catch(error){if(error instanceof Error && error.message==='Session expired.')throw error;throw new Error('Cannot reach the server. Check that the API is running and API_URL in js/config.js is correct.')}
+ catch(error){if(error instanceof Error && error.name==='SessionExpiredError')throw error;throw new Error('Cannot reach the server. Check that the API is running and API_URL in js/config.js is correct.')}
  const data=await res.json().catch(()=>({}));
  if(res.status===401&&token()&&!path.startsWith('/auth/login'))handleSessionExpiry(data.error||'Session expired.');
  if(!res.ok){
@@ -105,7 +105,8 @@ export async function apiBlob(path, params) {
 
   try {
     res = await fetchWithSession(url, { headers: {} }, path);
-  } catch {
+  } catch (error) {
+    if (error?.name === 'SessionExpiredError') throw error;
     throw new Error('Cannot reach the server. Check that the API is running and API_URL in js/config.js is correct.');
   }
 
@@ -140,7 +141,8 @@ export async function apiUpload(path, file, params) {
       headers: { 'Content-Type': file.type },
       body: file,
     }, path);
-  } catch {
+  } catch (error) {
+    if (error?.name === 'SessionExpiredError') throw error;
     throw new Error('Cannot reach the server. Check that the API is running and API_URL in js/config.js is correct.');
   }
 
