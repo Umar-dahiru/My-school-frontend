@@ -54,7 +54,7 @@ export default function Login() {
     if (!identifier || !form.password) {
       return setError(isParentAccount ? 'Enter your email address and password.' : 'Enter your email or phone number and password.');
     }
-    if (isParentAccount && !/^\\S+@\\S+\.\\S+$/.test(identifier)) {
+    if (isParentAccount && !/^\S+@\S+\.\S+$/.test(identifier)) {
       return setError('Enter a valid email address.');
     }
     setBusy(true);
