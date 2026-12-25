@@ -45,7 +45,7 @@ export default function WorkspaceToastHost() {
     function show(source) {
       if (!(source instanceof HTMLElement) || source.classList.contains('workspace-progress-status')) return;
       const message = (source.innerText || source.textContent || '').trim();
-      if (!message || /^(loading|checking|preparing|generating|saving|downloading)\\b/i.test(message)) return;
+      if (!message || /^(loading|checking|preparing|generating|saving|downloading)\b/i.test(message)) return;
       if (source.dataset.workspaceToastSource === 'true' && activeToast?._source === source && activeToast?._message === message) return;
 
       source.dataset.workspaceToastSource = 'true';
