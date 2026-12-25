@@ -35,7 +35,7 @@ function createProgressOverlay() {
   hint.textContent = 'Please keep this page open while the PDF is being prepared.';
   hint.style.cssText = 'margin:14px 0 0;text-align:center;color:#94a3b8;font-size:11px;line-height:1.5';
   const animation = document.createElement('style');
-  animation.textContent = '@keyframes nextech-pdf-progress { from { transform:translateX(-120%); } to { transform:translateX(320%); } }';
+  animation.textContent = '@keyframes nextech-pdf-progress-grow { from { width:12%; } to { width:88%; } }';
   overlay.append(animation);
   panel.append(icon, heading, detail, track, hint);
   overlay.append(panel);
@@ -45,9 +45,9 @@ function createProgressOverlay() {
     update(percent, message, indeterminate = false) {
       detail.textContent = message;
       if (indeterminate) {
-        track.removeAttribute('aria-valuenow');
-        fill.style.width = '35%';
-        fill.style.animation = 'nextech-pdf-progress 1.2s ease-in-out infinite';
+        track.setAttribute('aria-valuenow', String(Math.max(0, Math.min(88, Math.round(percent)))));
+        fill.style.width = Math.max(0, Math.min(88, percent)) + '%';
+        fill.style.animation = 'nextech-pdf-progress-grow 45s linear forwards';
       } else {
         const value = Math.max(0, Math.min(100, Math.round(percent)));
         track.setAttribute('aria-valuenow', String(value));
@@ -95,7 +95,7 @@ export async function downloadA4Pdf({ elements, filename, orientation = 'portrai
       }
       onProgress?.(index + 1, targets.length);
     }
-    progress.update(96, 'Saving the PDF file…', true);
+    progress.update(96, 'Saving the PDF file…');
     await nextFrame();
     pdf.save(filename);
     progress.update(100, 'Your download is starting.');
