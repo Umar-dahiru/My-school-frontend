@@ -77,8 +77,8 @@ export default function SchoolWorkspaceLayout() {
     {menuOpen && <button type="button" aria-label="Close navigation" onClick={() => setMenuOpen(false)} className="fixed inset-0 z-50 bg-slate-950/55 lg:hidden"/>}
     <aside className={'fixed inset-y-0 left-0 z-[60] flex w-[272px] flex-col bg-[#0B2D6B] text-white shadow-xl transition-transform duration-300 ' + (menuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0')}>
       <div className="flex h-[76px] items-center gap-3 border-b border-white/10 px-5">
-        <span className="grid h-11 w-11 place-items-center rounded-xl bg-white p-1.5 shadow-sm"><img src={NextechSymbol} alt="NEXTECH" className="h-full w-full object-contain"/></span>
-        <div className="min-w-0"><strong className="block truncate text-base tracking-wide">NEXTECH SMS</strong><span className="block truncate text-xs text-sky-200">{user.schoolName || 'School workspace'}</span></div>
+        <span className="grid h-11 w-11 place-items-center rounded-xl bg-white p-1.5 shadow-sm"><img src={user.schoolLogo || NextechSymbol} alt={user.schoolName || 'NEXTECH'} className="h-full w-full object-contain"/></span>
+        <div className="min-w-0"><strong className="block truncate text-base tracking-wide">{user.schoolShortName || user.schoolName || 'NEXTECH SMS'}</strong><span className="block truncate text-xs text-sky-200">School workspace</span></div>
         <button type="button" onClick={() => setMenuOpen(false)} className="ml-auto rounded-lg p-2 text-white/75 hover:bg-white/10 lg:hidden" aria-label="Close menu"><Icon name="close"/></button>
       </div>
       <nav aria-label="School navigation" className="min-h-0 flex-1 space-y-6 overflow-y-auto px-3 py-5">
