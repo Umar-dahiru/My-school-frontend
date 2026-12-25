@@ -317,7 +317,7 @@ boot('reports', ['admin', 'teacher'], async (main, user) => {
       </section>`;
 
     $('#cbCsv').onclick = () => {
-      const quote = (value) => '"' + String(value ?? '').replace(/"/g, '""') + '"';
+      const quote = (value) => { const text = String(value ?? ''); const safe = /^[\\u0000-\\u0020]*[=+\\-@]/.test(text) ? "'" + text : text; return '"' + safe.replace(/"/g, '""') + '"'; };
       const columns = ['#', 'Admission No.', 'Student'];
       report.subjects.forEach((subject) => columns.push(subject.name + ' T1', subject.name + ' T2', subject.name + ' T3', subject.name + ' Average'));
       columns.push('Annual Total', 'Annual Average', 'Grade', 'Position', 'Status');
