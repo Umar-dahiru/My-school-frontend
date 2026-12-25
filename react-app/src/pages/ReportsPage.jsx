@@ -167,12 +167,10 @@ export default function ReportsPage() {
           const enriched={...student,meta:result.meta,reportSettings:reportDetails,period:reportDetails.period,fees:reportDetails.fees,
             ...mergeDevelopmentAssessment(student,developmentRows.get(studentKey),developmentResult.settings)};
           const blob = await renderer.generateReportCardsPdfBlob(issueSettings, [enriched], result.meta, {
-            onProgress: (done, total) => setTaskProgress({
+            onProgress: () => setTaskProgress({
               done: completedStudents,
               total: estimatedStudentTotal,
               label: 'Rendering ' + (student.student?.name || 'student') + ' report…',
-              percent: Math.min(89, estimatedStudentTotal > 0 ? Math.round((completedStudents / estimatedStudentTotal) * 90) : Math.round(Math.min(89, (taskElapsedMs / 60000) * 89))),
-              studentProgress: total > 0 ? Math.round((done / total) * 100) : 0,
             }),
           });
           const safeName = String(student.student?.name || 'Student').replace(/[\\/:*?"<>|]+/g, '-');
