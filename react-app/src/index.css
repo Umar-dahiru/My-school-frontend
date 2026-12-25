@@ -357,85 +357,70 @@ html, body, #root {
   contain: inline-size;
 }
 
-/* Consistent, accessible inline feedback messages across the school workspace. */
-#root [role="alert"]:not(.workspace-progress-status),
-#root [role="status"]:not(.workspace-progress-status) {
-  position: relative !important;
-  z-index: auto !important;
-  top: auto !important;
-  left: auto !important;
-  right: auto !important;
+/* Timed, fixed-position workspace notifications. */
+.workspace-toast-region {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  left: 50%;
+  z-index: 2147483000;
   display: flex;
-  align-items: flex-start;
-  gap: .75rem;
-  width: auto !important;
-  max-width: none !important;
-  min-width: 0 !important;
-  margin: 0 0 1rem !important;
-  padding: .9rem 1rem !important;
-  border: 1px solid #bbf7d0 !important;
-  border-left: 4px solid #16a34a !important;
-  border-radius: .9rem !important;
-  background: #f0fdf4 !important;
-  color: #166534 !important;
-  box-shadow: 0 4px 14px rgba(15,23,42,.06) !important;
-  overflow-wrap: anywhere;
-  animation: workspace-feedback-enter .2s ease-out both;
+  width: min(560px, calc(100vw - 28px));
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  transform: translateX(-50%);
 }
-#root [role="status"]:not(.workspace-progress-status)::before {
-  content: "✓";
-  display: grid;
-  flex: 0 0 1.4rem;
-  width: 1.4rem;
-  height: 1.4rem;
-  place-items: center;
-  border-radius: 999px;
-  background: #dcfce7;
-  color: #15803d;
-  font-size: .85rem;
-  font-weight: 800;
+.workspace-toast {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 62px;
+  align-items: center;
+  gap: 12px;
+  overflow: hidden;
+  padding: 13px 44px 15px 15px;
+  border: 1px solid #bbf7d0;
+  border-left: 4px solid #16a34a;
+  border-radius: 14px;
+  background: #f0fdf4;
+  color: #166534;
+  box-shadow: 0 14px 38px rgba(15,23,42,.2);
+  pointer-events: auto;
+  animation: workspace-toast-mobile-in .38s cubic-bezier(.2,.8,.2,1) both;
 }
-#root [role="alert"]:not(.workspace-progress-status) {
-  border-color: #fecaca !important;
-  border-left-color: #dc2626 !important;
-  background: #fff1f2 !important;
-  color: #9f1239 !important;
+.workspace-toast-error { border-color: #fecaca; border-left-color: #dc2626; background: #fff1f2; color: #9f1239; }
+.workspace-toast-warning { border-color: #fde68a; border-left-color: #d97706; background: #fffbeb; color: #92400e; }
+.workspace-toast-info { border-color: #bfdbfe; border-left-color: #2563eb; background: #eff6ff; color: #1e40af; }
+.workspace-toast-icon { display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; }
+.workspace-toast-icon svg { width: 25px; height: 25px; }
+.workspace-toast-copy { min-width: 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 600; line-height: 1.45; }
+.workspace-toast-close { position: absolute; top: 10px; right: 10px; display: grid; width: 28px; height: 28px; place-items: center; border: 0; border-radius: 8px; background: transparent; color: currentColor; opacity: .7; cursor: pointer; }
+.workspace-toast-close:hover { background: rgb(15 23 42 / .08); opacity: 1; }
+.workspace-toast-close svg { width: 17px; height: 17px; }
+.workspace-toast-timer { position: absolute; right: 0; bottom: 0; left: 0; height: 3px; background: currentColor; opacity: .6; transform: scaleX(1); transform-origin: left center; animation: workspace-toast-countdown 5s linear forwards; }
+@keyframes workspace-toast-mobile-in {
+  from { opacity: 0; transform: translateX(48px); }
+  to { opacity: 1; transform: translateX(0); }
 }
-#root [role="alert"]:not(.workspace-progress-status)::before {
-  content: "!";
-  display: grid;
-  flex: 0 0 1.4rem;
-  width: 1.4rem;
-  height: 1.4rem;
-  place-items: center;
-  border-radius: 999px;
-  background: #ffe4e6;
-  color: #be123c;
-  font-size: .9rem;
-  font-weight: 800;
-}
-.workspace-toast-message { font-size: .875rem; font-weight: 600; line-height: 1.45; }
+@keyframes workspace-toast-countdown { to { transform: scaleX(0); } }
 .workspace-progress-track { overflow: hidden; border-radius: 999px; background: #e2e8f0; }
 .workspace-progress-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg,#2563eb,#38bdf8); transition: width .25s ease; }
 .workspace-progress-indeterminate { width: 36%; animation: workspace-progress-slide 1.25s ease-in-out infinite; }
-@keyframes workspace-feedback-enter { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes workspace-progress-slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(310%); } }
-html[data-theme="dark"] #root [role="status"]:not(.workspace-progress-status) {
-  border-color: #166534 !important;
-  border-left-color: #22c55e !important;
-  background: #123126 !important;
-  color: #bbf7d0 !important;
+html[data-theme="dark"] .workspace-toast-success { border-color: #166534; border-left-color: #22c55e; background: #123126; color: #bbf7d0; }
+html[data-theme="dark"] .workspace-toast-error { border-color: #7f1d1d; border-left-color: #f87171; background: #3a1c20; color: #fecaca; }
+html[data-theme="dark"] .workspace-toast-warning { border-color: #854d0e; border-left-color: #f59e0b; background: #3b3018; color: #fde68a; }
+html[data-theme="dark"] .workspace-toast-info { border-color: #1e40af; border-left-color: #60a5fa; background: #172f50; color: #bfdbfe; }
+@media (min-width: 640px) {
+  .workspace-toast-region { top: max(20px, env(safe-area-inset-top)); }
+  .workspace-toast { animation-name: workspace-toast-desktop-in; }
 }
-html[data-theme="dark"] #root [role="status"]:not(.workspace-progress-status)::before { background: #14532d; color: #86efac; }
-html[data-theme="dark"] #root [role="alert"]:not(.workspace-progress-status) {
-  border-color: #7f1d1d !important;
-  border-left-color: #f87171 !important;
-  background: #3a1c20 !important;
-  color: #fecaca !important;
+@keyframes workspace-toast-desktop-in {
+  from { opacity: 0; transform: translateY(-22px); }
+  to { opacity: 1; transform: translateY(0); }
 }
-html[data-theme="dark"] #root [role="alert"]:not(.workspace-progress-status)::before { background: #7f1d1d; color: #fecaca; }
 @media (prefers-reduced-motion: reduce) {
-  #root [role="alert"]:not(.workspace-progress-status),
-  #root [role="status"]:not(.workspace-progress-status) { animation: none; }
+  .workspace-toast { animation: none; }
+  .workspace-toast-timer { animation-duration: 5s; }
   .workspace-progress-indeterminate { animation-duration: 2.5s; }
 }
