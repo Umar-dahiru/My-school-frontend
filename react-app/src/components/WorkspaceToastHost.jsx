@@ -35,7 +35,6 @@ export default function WorkspaceToastHost() {
       if (!(source instanceof HTMLElement) || source.classList.contains('workspace-progress-status')) return;
       const message = (source.innerText || source.textContent || '').trim();
       if (!message || /^(loading|checking|preparing|generating|saving|downloading)\b/i.test(message)) return;
-      if (source.dataset.workspaceToastSource === 'true' && currentToast?.dataset.source === String(source)) return;
       source.dataset.workspaceToastSource = 'true';
       source.style.display = 'none';
 
