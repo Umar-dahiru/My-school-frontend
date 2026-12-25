@@ -370,7 +370,7 @@ export default function ReportCardPdfPreview({
       } else {
         const controller = new AbortController();
         generationControllerRef.current = controller;
-        file = await fetchReportBlob(isStudent ? 'student' : 'class', targetStudentId, controller.signal, (done, total) => setGenerationProgress({ done, total }));
+        file = await fetchReportBlob(isStudent ? 'student' : 'class', targetStudentId, controller.signal);
       }
       if (!file) throw new Error('The PDF is not ready yet.');
       if (!sampleData) {
