@@ -62,17 +62,6 @@ export default function ReportCardPdfPreview({
   const loadedScopeRef = useRef(studentId ? 'student' : 'class');
   const loadedStudentIdRef = useRef(studentId || '');
 
-  useEffect(() => {
-    if (!loading) {
-      setGenerationElapsedMs(0);
-      return undefined;
-    }
-    const startedAt = Date.now();
-    setGenerationElapsedMs(0);
-    const interval = window.setInterval(() => setGenerationElapsedMs(Date.now() - startedAt), 250);
-    return () => window.clearInterval(interval);
-  }, [loading, studentId, classId, year, term]);
-
   const periodPart = String(term || 'Term').trim().replace(/\s+/g, '-');
   const yearPart = String(year || '').replace(/[\\/]/g, '-');
   const studentFileName = safePart(studentName || className) + '-' + periodPart + '-' + yearPart + '.pdf';
