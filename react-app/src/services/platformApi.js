@@ -21,7 +21,7 @@ async function refreshPlatformToken() {
     refreshInFlight = fetch(new URL('auth/refresh', API_URL.endsWith('/') ? API_URL : API_URL + '/'), {
       method: 'POST',
       credentials: USES_REFRESH_SESSIONS ? 'include' : 'same-origin',
-      headers: { 'X-Nextech-Refresh': '1' },
+      headers: { 'X-Nextech-Refresh': '1', 'X-Nextech-Session-Type': 'platform_admin' },
     }).then(async response => {
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.token) {
@@ -49,7 +49,7 @@ export async function platformRequest(path, { method = 'GET', body } = {}) {
     const send = accessToken => fetch(url, {
       method,
       credentials: USES_REFRESH_SESSIONS ? 'include' : 'same-origin',
-      headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}), ...(path.endsWith('auth/logout') ? { 'X-Nextech-Refresh': '1' } : {}) },
+      headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}), ...(path.endsWith('auth/logout') ? { 'X-Nextech-Refresh': '1', 'X-Nextech-Session-Type': 'platform_admin' } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     response = await send(platformToken());
