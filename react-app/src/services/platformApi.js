@@ -18,24 +18,33 @@ export function clearPlatformSession() {
 let refreshInFlight = null;
 async function refreshPlatformToken() {
   if (!refreshInFlight) {
-    refreshInFlight = fetch(new URL('auth/refresh', API_URL.endsWith('/') ? API_URL : API_URL + '/'), {
-      method: 'POST',
-      credentials: USES_REFRESH_SESSIONS ? 'include' : 'same-origin',
-      headers: { 'X-Nextech-Refresh': '1', 'X-Nextech-Session-Type': 'platform_admin' },
-    }).then(async response => {
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.token) {
-        const error = new Error(data.error || 'Your platform session has expired.');
-        error.name = response.status >= 500 || response.status === 429 ? 'RefreshUnavailableError' : 'SessionExpiredError';
-        throw error;
+    refreshInFlight = (async () => {
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        const response = await fetch(new URL('auth/refresh', API_URL.endsWith('/') ? API_URL : API_URL + '/'), {
+          method: 'POST',
+          credentials: USES_REFRESH_SESSIONS ? 'include' : 'same-origin',
+          headers: { 'X-Nextech-Refresh': '1', 'X-Nextech-Session-Type': 'platform_admin' },
+        });
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 409 && attempt < 3) {
+          await new Promise(resolve => setTimeout(resolve, 1000));
+          continue;
+        }
+        if (!response.ok || !data.token) {
+          const error = new Error(data.error || 'Your platform session has expired.');
+          error.name = response.status >= 500 || response.status === 429 || response.status === 409 ? 'RefreshUnavailableError' : 'SessionExpiredError';
+          throw error;
+        }
+        setPlatformSession(data.token, platformUser());
+        return data.token;
       }
-      setPlatformSession(data.token, platformUser());
-      return data.token;
-    }).finally(() => { refreshInFlight = null; });
+      const error = new Error('Another tab is renewing this session. Retry shortly.');
+      error.name = 'RefreshUnavailableError';
+      throw error;
+    })().finally(() => { refreshInFlight = null; });
   }
   return refreshInFlight;
 }
-
 
 const isPlatformLoginRequest = (path) => {
   const normalizedPath = path.replace(/^\/+/, '').replace(/\/+$/, '');
