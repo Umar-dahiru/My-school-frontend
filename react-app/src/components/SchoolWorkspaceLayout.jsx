@@ -4,6 +4,7 @@ import { Activity, BarChart3, BookOpen, CalendarDays, CheckCircle2, FileText, Gr
 import { clearSession, savedUser, token } from '../../../js/api.js';
 import NextechSymbol from '../nextech-symbol.svg';
 import ProfileAvatar from './ProfileAvatar.jsx';
+import WorkspaceToastHost from './WorkspaceToastHost.jsx';
 
 const GROUPS = [
   { title: 'Overview', links: [['Dashboard', '/dashboard', 'grid'], ['School overview', '/overview', 'chart']] },
@@ -73,8 +74,8 @@ export default function SchoolWorkspaceLayout() {
   }
 
   return <div className="school-workspace min-h-screen w-full min-w-0 max-w-full bg-slate-50 text-slate-900">
-    {menuOpen && <button type="button" aria-label="Close navigation" onClick={() => setMenuOpen(false)} className="fixed inset-0 z-30 bg-slate-950/55 lg:hidden"/>}
-    <aside className={'fixed inset-y-0 left-0 z-40 flex w-[272px] flex-col bg-[#0B2D6B] text-white shadow-xl transition-transform duration-300 ' + (menuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0')}>
+    {menuOpen && <button type="button" aria-label="Close navigation" onClick={() => setMenuOpen(false)} className="fixed inset-0 z-50 bg-slate-950/55 lg:hidden"/>}
+    <aside className={'fixed inset-y-0 left-0 z-[60] flex w-[272px] flex-col bg-[#0B2D6B] text-white shadow-xl transition-transform duration-300 ' + (menuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0')}>
       <div className="flex h-[76px] items-center gap-3 border-b border-white/10 px-5">
         <span className="grid h-11 w-11 place-items-center rounded-xl bg-white p-1.5 shadow-sm"><img src={NextechSymbol} alt="NEXTECH" className="h-full w-full object-contain"/></span>
         <div className="min-w-0"><strong className="block truncate text-base tracking-wide">NEXTECH SMS</strong><span className="block truncate text-xs text-sky-200">{user.schoolName || 'School workspace'}</span></div>
@@ -95,7 +96,7 @@ export default function SchoolWorkspaceLayout() {
       </div>
     </aside>
     <div className="workspace-main min-h-screen w-full min-w-0 max-w-full lg:pl-[272px]">
-      <header className="sticky top-0 z-40 flex h-14 items-center border-b border-slate-200 bg-white/95 px-4 shadow-sm backdrop-blur">
+      <header className="fixed top-0 right-0 left-0 z-40 flex h-14 items-center border-b border-slate-200 bg-white/95 px-4 shadow-sm backdrop-blur lg:left-[272px]">
         <button type="button" onClick={() => setMenuOpen(true)} aria-label="Open navigation" className="mr-3 rounded-xl border border-slate-200 p-2.5 text-slate-700 hover:bg-slate-50 lg:hidden"><Icon name="menu"/></button>
         <div className="min-w-0">
           <p className="truncate text-sm font-bold text-slate-900">{user.schoolName || 'NEXTECH SMS'}</p>
@@ -106,7 +107,9 @@ export default function SchoolWorkspaceLayout() {
           <div className="hidden min-w-0 sm:block"><p className="max-w-48 truncate text-xs font-semibold text-slate-800">{user.name || 'User'}</p><p className="text-[11px] capitalize text-slate-500">{user.role || 'Member'}</p></div>
         </div>
       </header>
+      <div className="h-14 w-full" aria-hidden="true"/>
       <div className="workspace-outlet min-h-[calc(100vh-56px)] w-full min-w-0 max-w-full overflow-x-hidden"><Outlet/></div>
+      <WorkspaceToastHost/>
     </div>
   </div>;
 }
