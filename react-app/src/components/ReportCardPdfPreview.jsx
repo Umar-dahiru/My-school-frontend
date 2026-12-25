@@ -47,6 +47,7 @@ export default function ReportCardPdfPreview({
   const [downloading, setDownloading] = useState('');
   const [error, setError] = useState('');
   const [generationProgress, setGenerationProgress] = useState({ done: 0, total: 0 });
+  const [generationElapsedMs, setGenerationElapsedMs] = useState(0);
   const [zoom, setZoom] = useState('fit');
   const [containerWidth, setContainerWidth] = useState(0);
 
@@ -62,6 +63,17 @@ export default function ReportCardPdfPreview({
   const generationControllerRef = useRef(null);
   const loadedScopeRef = useRef(studentId ? 'student' : 'class');
   const loadedStudentIdRef = useRef(studentId || '');
+
+  useEffect(() => {
+    if (!loading) {
+      setGenerationElapsedMs(0);
+      return undefined;
+    }
+    const startedAt = Date.now();
+    setGenerationElapsedMs(0);
+    const interval = window.setInterval(() => setGenerationElapsedMs(Date.now() - startedAt), 250);
+    return () => window.clearInterval(interval);
+  }, [loading, studentId, classId, year, term]);
 
   const periodPart = String(term || 'Term').trim().replace(/\s+/g, '-');
   const yearPart = String(year || '').replace(/[\\/]/g, '-');
@@ -389,10 +401,12 @@ export default function ReportCardPdfPreview({
   const totalPages = pdf?.numPages || 0;
   const pageCountLabel = pdf ? 'Page ' + pageNumber + ' / ' + pdf.numPages : 'Preparing pages…';
   const progressTotal = generationProgress.total || studentCount || students?.length || 0;
-  const progressPercent = progressTotal > 0 ? Math.min(100, Math.round((generationProgress.done / progressTotal) * 100)) : 0;
-  const progressLabel = progressTotal
+  const completedPercent = progressTotal > 0 ? (generationProgress.done / progressTotal) * 100 : 0;
+  const elapsedEstimate = Math.min(92, (generationElapsedMs / 60000) * 92);
+  const progressPercent = Math.min(99, Math.round(Math.max(completedPercent, elapsedEstimate)));
+  const progressLabel = progressTotal && generationProgress.done > 0
     ? (generationProgress.done >= progressTotal ? 'Finalizing the PDF preview…' : 'Generating report cards · ' + generationProgress.done + ' of ' + progressTotal)
-    : 'Loading report data and preparing the PDF…';
+    : 'Preparing report cards and building the PDF…';
 
   return (
     <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950 text-white min-[769px]:bg-slate-950/80 min-[769px]:p-4" role="dialog" aria-modal="true" aria-label="Report card PDF preview">
