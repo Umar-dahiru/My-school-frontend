@@ -5,6 +5,43 @@ export const token=()=>localStorage.getItem(TK);
 export const savedUser=()=>{try{return JSON.parse(localStorage.getItem(UK))}catch{return null}};
 export const setSession=(t,u)=>{localStorage.setItem(TK,t);localStorage.setItem(UK,JSON.stringify(u))};
 export const clearSession=()=>{localStorage.removeItem(TK);localStorage.removeItem(UK)};
+let refreshInFlight = null;
+async function refreshAccessToken() {
+ if (!refreshInFlight) {
+  refreshInFlight = fetch(new URL(API_URL + '/auth/refresh'), {
+   method: 'POST',
+   credentials: 'include',
+   headers: { 'X-Nextech-Refresh': '1' },
+  }).then(async response => {
+   const data = await response.json().catch(() => ({}));
+   if (!response.ok || !data.token) throw new Error(data.error || 'Session expired.');
+   setSession(data.token, savedUser());
+   return data.token;
+  }).finally(() => { refreshInFlight = null; });
+ }
+ return refreshInFlight;
+}
+
+const isLoginPath = path => /^\\/auth\\/(login|platform-login|parent-login|parent-register|parent-verify-email|refresh)(?:\\/|$)/.test(path);
+async function fetchWithSession(url, options, path) {
+ const send = accessToken => fetch(url, {
+  ...options,
+  credentials: 'include',
+  headers: { ...(options.headers || {}), ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}) },
+ });
+ let response = await send(token());
+ if (response.status === 401 && token() && !isLoginPath(path)) {
+  try {
+   const refreshed = await refreshAccessToken();
+   response = await send(refreshed);
+  } catch {
+   const data = await response.json().catch(() => ({}));
+   handleSessionExpiry(data.error || 'Session expired.');
+  }
+ }
+ return response;
+}
+
 
 /**
  * Configure the destination used when an authenticated request receives 401.
@@ -30,8 +67,8 @@ export async function api(path,{method='GET',body,params}={}){
  const url=new URL(API_URL+path);
  if(params)for(const [k,v] of Object.entries(params))if(v!==''&&v!=null)url.searchParams.set(k,v);
  let res;
- try{res=await fetch(url,{method,headers:{'Content-Type':'application/json',...(token()?{Authorization:'Bearer '+token()}:{})},body:body===undefined?undefined:JSON.stringify(body)})}
- catch{throw new Error('Cannot reach the server. Check that the API is running and API_URL in js/config.js is correct.')}
+ try{res=await fetchWithSession(url,{method,headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)},path)}
+ catch(error){if(error instanceof Error && error.message==='Session expired.')throw error;throw new Error('Cannot reach the server. Check that the API is running and API_URL in js/config.js is correct.')}
  const data=await res.json().catch(()=>({}));
  if(res.status===401&&token()&&!path.startsWith('/auth/login'))handleSessionExpiry(data.error||'Session expired.');
  if(!res.ok){
@@ -67,7 +104,7 @@ export async function apiBlob(path, params) {
   let res;
 
   try {
-    res = await fetch(url, { headers: token() ? { Authorization: 'Bearer ' + token() } : {} });
+    res = await fetchWithSession(url, { headers: {} }, path);
   } catch {
     throw new Error('Cannot reach the server. Check that the API is running and API_URL in js/config.js is correct.');
   }
@@ -98,11 +135,11 @@ export async function apiUpload(path, file, params) {
   let res;
 
   try {
-    res = await fetch(url, {
+    res = await fetchWithSession(url, {
       method: 'POST',
-      headers: { 'Content-Type': file.type, ...(token() ? { Authorization: 'Bearer ' + token() } : {}) },
+      headers: { 'Content-Type': file.type },
       body: file,
-    });
+    }, path);
   } catch {
     throw new Error('Cannot reach the server. Check that the API is running and API_URL in js/config.js is correct.');
   }
