@@ -22,7 +22,7 @@ async function refreshAccessToken() {
  return refreshInFlight;
 }
 
-const isLoginPath = path => /^\\/auth\\/(login|platform-login|parent-login|parent-register|parent-verify-email|refresh)(?:\\/|$)/.test(path);
+const isLoginPath = path => ['/auth/login','/auth/platform-login','/auth/parent-login','/auth/parent-register','/auth/parent-verify-email','/auth/refresh'].some(prefix => path === prefix || path.startsWith(prefix + '/'));
 async function fetchWithSession(url, options, path) {
  const send = accessToken => fetch(url, {
   ...options,
