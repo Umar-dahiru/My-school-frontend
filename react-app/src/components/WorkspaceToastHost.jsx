@@ -18,7 +18,7 @@ function getKind(source, message) {
 export default function WorkspaceToastHost() {
   useEffect(() => {
     const root = document.getElementById('root');
-    if (!root) return undefined;
+    if (!root || !document.body) return undefined;
     let region = null;
     let activeToast = null;
 
@@ -43,7 +43,10 @@ export default function WorkspaceToastHost() {
     }
 
     function show(source) {
-      if (!(source instanceof HTMLElement) || source.classList.contains('workspace-progress-status')) return;
+      if (!(source instanceof HTMLElement) ||
+          source.classList.contains('workspace-progress-status') ||
+          source.classList.contains('workspace-toast-floating') ||
+          source.closest('.workspace-toast-region')) return;
       const message = (source.innerText || source.textContent || '').trim();
       if (!message || /^(loading|checking|preparing|generating|saving|downloading)\b/i.test(message)) return;
       if (source.dataset.workspaceToastSource === 'true' && activeToast?._source === source && activeToast?._message === message) return;
@@ -92,8 +95,11 @@ export default function WorkspaceToastHost() {
         else record.addedNodes.forEach(scan);
       }
     });
-    observer.observe(root, { childList: true, subtree: true, characterData: true });
+    // Watch the whole document so notifications rendered through React portals
+    // are captured too. Toast clones are excluded to prevent observer recursion.
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     scan(root);
+    scan(document.body);
     return () => {
       observer.disconnect();
       if (activeToast) dismiss(activeToast);
