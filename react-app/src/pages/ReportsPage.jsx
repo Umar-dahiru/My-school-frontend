@@ -251,6 +251,12 @@ export default function ReportsPage() {
   if (!token() || !user) return null;
   const broadsheetTheme = BROADSHEET_THEMES[cumulativeLayout.template] || BROADSHEET_THEMES.classic;
   const broadsheetDensity = cumulativeLayout.density === 'condensed' ? 'condensed' : cumulativeLayout.density === 'compact' ? 'compact' : 'comfortable';
+  const zipProgressPercent = taskProgress
+    ? (taskProgress.percent ?? Math.min(89, Math.max(
+      taskProgress.total > 0 ? Math.round(taskProgress.done / taskProgress.total * 89) : 0,
+      Math.round(Math.min(89, taskElapsedMs / 60000 * 89))
+    )))
+    : 0;
   const broadsheetCellStyle = {
     border: `1px solid ${broadsheetTheme.border}`,
     padding: broadsheetDensity === 'condensed' ? '3px 4px' : broadsheetDensity === 'compact' ? '5px 6px' : '8px 9px',
@@ -260,9 +266,9 @@ export default function ReportsPage() {
     <header className="mb-7 flex flex-wrap items-center justify-between gap-4"><div><p className="text-sm font-semibold text-blue-700">Academic records</p><h1 className="mt-1 text-3xl font-bold">Reports and report cards</h1><p className="mt-2 text-sm text-slate-500">Preview and download report cards and prepare cumulative results.</p></div><div className="flex gap-2"><Link to="/results-review" className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">Results review</Link></div></header>
     {error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}{notice && <p role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
     {taskProgress && <section className="workspace-progress-status mb-5 rounded-2xl border border-blue-200 bg-white p-4 shadow-sm" role="status" aria-live="polite">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold text-slate-800">{taskProgress.label}</p><p className="text-xs font-semibold tabular-nums text-slate-600">{taskProgress.percent ?? Math.min(89, Math.max(taskProgress.total > 0 ? Math.round(taskProgress.done / taskProgress.total * 89) : 0, Math.round(Math.min(89, taskElapsedMs / 60000 * 89))))}%</p></div>
-      <div className="workspace-progress-track h-2.5 w-full bg-slate-100" role="progressbar" aria-label="Report-card ZIP generation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow={taskProgress.percent ?? Math.min(89, Math.max(taskProgress.total > 0 ? Math.round(taskProgress.done / taskProgress.total * 89) : 0, Math.round(Math.min(89, taskElapsedMs / 60000 * 89)))}>
-        <div className="workspace-progress-fill h-full" style={{ width: (taskProgress.percent ?? Math.min(89, Math.max(taskProgress.total > 0 ? Math.round(taskProgress.done / taskProgress.total * 89) : 0, Math.round(Math.min(89, taskElapsedMs / 60000 * 89))))) + '%' }}/>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold text-slate-800">{taskProgress.label}</p><p className="text-xs font-semibold tabular-nums text-slate-600">{zipProgressPercent}%</p></div>
+      <div className="workspace-progress-track h-2.5 w-full bg-slate-100" role="progressbar" aria-label="Report-card ZIP generation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow={zipProgressPercent}>
+        <div className="workspace-progress-fill h-full" style={{ width: zipProgressPercent + '%' }}/>
       </div>
       <p className="mt-2 text-xs text-slate-500">Keep this page open until the download begins.</p>
     </section>}
