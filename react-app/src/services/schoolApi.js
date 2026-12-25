@@ -6,21 +6,23 @@ export async function fetchSchoolBrand(schoolCode) {
   return get('/public/branding', { schoolCode: schoolCode.trim().toUpperCase() });
 }
 
-export async function signInToSchool({ schoolCode, email, password }) {
+export async function signInToSchool({ identifier, password }) {
   const result = await post('/auth/login', {
-    schoolCode: schoolCode.trim().toUpperCase(),
-    email: email.trim(),
+    identifier: identifier.trim(),
     password,
   });
-  setSession(result.token, result.user);
+  if (result.token && result.user) setSession(result.token, result.user);
+  return result;
+}
+
+export async function chooseSchool(challengeToken, membershipId) {
+  const result = await post('/auth/choose-school', { challengeToken, membershipId });
+  if (result.token && result.user) setSession(result.token, result.user);
   return result.user;
 }
 
-export async function requestSchoolPasswordReset(schoolCode, email) {
-  return post('/auth/forgot-school-password', {
-    schoolCode: schoolCode.trim().toUpperCase(),
-    email: email.trim(),
-  });
+export async function requestSchoolPasswordReset(identifier) {
+  return post('/auth/forgot-school-password', { identifier: identifier.trim() });
 }
 
 export async function resetSchoolPassword(token, newPassword) {
