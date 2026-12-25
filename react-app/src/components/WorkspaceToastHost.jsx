@@ -48,19 +48,21 @@ export default function WorkspaceToastHost() {
       if (!message || /^(loading|checking|preparing|generating|saving|downloading)\b/i.test(message)) return;
       if (source.dataset.workspaceToastSource === 'true' && activeToast?._source === source && activeToast?._message === message) return;
 
+      const kind = getKind(source, message);
+      const toast = source.cloneNode(true);
       source.dataset.workspaceToastSource = 'true';
       source.style.display = 'none';
       if (activeToast) dismiss(activeToast);
-
-      const kind = getKind(source, message);
-      const toast = source.cloneNode(true);
       toast.removeAttribute('id');
       toast.classList.add('workspace-toast-floating');
       toast.setAttribute('role', source.getAttribute('role') === 'alert' ? 'alert' : 'status');
       toast.setAttribute('aria-live', kind === 'error' ? 'assertive' : 'polite');
       toast._source = source;
       toast._message = message;
+      toast.style.removeProperty('display');
       toast.style.position = 'relative';
+      toast.style.visibility = 'visible';
+      toast.style.opacity = '1';
 
       const icon = document.createElement('span');
       icon.className = 'workspace-toast-svg-icon';
