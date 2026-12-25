@@ -357,25 +357,55 @@ html, body, #root {
   contain: inline-size;
 }
 
-/* Floating notifications retain the original alert/status styling. */
+/* Notifications are rendered in a dedicated viewport-level bottom-right layer. */
 .workspace-toast-region {
-  position: fixed;
-  right: max(16px, env(safe-area-inset-right));
-  bottom: max(16px, env(safe-area-inset-bottom));
-  z-index: 2147483647;
+  position: fixed !important;
+  top: auto !important;
+  right: max(16px, env(safe-area-inset-right)) !important;
+  bottom: max(16px, env(safe-area-inset-bottom)) !important;
+  left: auto !important;
+  inset-block: auto max(16px, env(safe-area-inset-bottom)) !important;
+  inset-inline: auto max(16px, env(safe-area-inset-right)) !important;
+  z-index: 2147483647 !important;
   display: flex;
-  width: min(440px, calc(100vw - 32px));
+  width: min(420px, calc(100vw - 32px));
   flex-direction: column;
   align-items: stretch;
   gap: 10px;
   pointer-events: none;
 }
 .workspace-toast-floating {
-  pointer-events: auto;
-  max-width: 100%;
+  position: relative !important;
+  inset: auto !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  z-index: auto !important;
+  display: flex !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 58px;
+  align-items: center;
+  gap: 11px;
+  margin: 0 !important;
+  padding: 14px 16px 17px !important;
   overflow: hidden;
+  border: 1px solid #e2e8f0 !important;
+  border-left: 5px solid var(--workspace-toast-accent) !important;
+  border-radius: 12px !important;
+  background: #ffffff !important;
+  color: #1e293b !important;
+  box-shadow: 0 12px 34px rgb(15 23 42 / .2) !important;
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
   animation: workspace-toast-from-right .32s cubic-bezier(.2,.8,.2,1) both;
 }
+.workspace-toast-kind-success { --workspace-toast-accent: #16a34a; }
+.workspace-toast-kind-error { --workspace-toast-accent: #dc2626; }
+.workspace-toast-kind-warning { --workspace-toast-accent: #d97706; }
+.workspace-toast-kind-info { --workspace-toast-accent: #2563eb; }
 .workspace-toast-svg-icon {
   display: inline-flex;
   width: 23px;
@@ -383,27 +413,55 @@ html, body, #root {
   flex: 0 0 23px;
   align-items: center;
   justify-content: center;
-  margin-right: 10px;
-  vertical-align: middle;
+  color: var(--workspace-toast-accent);
 }
 .workspace-toast-svg-icon svg { display: block; width: 22px; height: 22px; }
+.workspace-toast-floating > :not(.workspace-toast-svg-icon):not(.workspace-toast-countdown) {
+  min-width: 0;
+}
 .workspace-toast-countdown {
   position: absolute;
   right: 0;
   bottom: 0;
   left: 0;
   height: 3px;
-  background: currentColor;
-  opacity: .55;
+  background: var(--workspace-toast-accent);
+  opacity: .75;
   transform: scaleX(1);
   transform-origin: left center;
-  animation: workspace-toast-countdown-shrink 5s linear forwards;
+  animation: workspace-toast-countdown-shrink 4.8s linear forwards;
+}
+.workspace-toast-leaving {
+  animation: workspace-toast-out-right .24s ease-in forwards !important;
 }
 @keyframes workspace-toast-from-right {
-  from { opacity: 0; transform: translateX(42px); }
+  from { opacity: 0; transform: translateX(36px); }
   to { opacity: 1; transform: translateX(0); }
 }
+@keyframes workspace-toast-out-right {
+  to { opacity: 0; transform: translateX(28px); }
+}
 @keyframes workspace-toast-countdown-shrink { to { transform: scaleX(0); } }
+html[data-theme="dark"] .workspace-toast-floating {
+  border-color: #334155 !important;
+  background: #14243a !important;
+  color: #edf4ff !important;
+}
+html[data-theme="dark"] .workspace-toast-kind-success { --workspace-toast-accent: #4ade80; }
+html[data-theme="dark"] .workspace-toast-kind-error { --workspace-toast-accent: #f87171; }
+html[data-theme="dark"] .workspace-toast-kind-warning { --workspace-toast-accent: #fbbf24; }
+html[data-theme="dark"] .workspace-toast-kind-info { --workspace-toast-accent: #60a5fa; }
+@media (max-width: 480px) {
+  .workspace-toast-region {
+    right: max(12px, env(safe-area-inset-right)) !important;
+    bottom: max(12px, env(safe-area-inset-bottom)) !important;
+    width: calc(100vw - 24px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-toast-floating,
+  .workspace-toast-leaving { animation: none !important; }
+}
 .workspace-progress-track { overflow: hidden; border-radius: 999px; background: #e2e8f0; }
 .workspace-progress-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg,#2563eb,#38bdf8); transition: width .25s ease; }
 .workspace-progress-indeterminate { width: 36%; animation: workspace-progress-slide 1.25s ease-in-out infinite; }
