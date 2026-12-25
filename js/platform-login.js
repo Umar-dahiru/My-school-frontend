@@ -17,6 +17,7 @@ form.addEventListener('submit', async (event) => {
   try {
     const response = await fetch(new URL(API_URL.replace(/\/$/, '') + '/auth/platform-login'), {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
     });
