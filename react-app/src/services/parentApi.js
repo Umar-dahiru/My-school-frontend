@@ -1,11 +1,11 @@
-import { API_URL } from '../../../js/config.js';
+import { API_URL, USES_REFRESH_SESSIONS } from '../../../js/config.js';
 
 let refreshInFlight = null;
 async function refreshParentToken(session) {
   if (!refreshInFlight) {
     refreshInFlight = fetch(API_URL + '/auth/refresh', {
       method: 'POST',
-      credentials: 'include',
+      credentials: USES_REFRESH_SESSIONS ? 'include' : 'same-origin',
       headers: { 'X-Nextech-Refresh': '1' },
     }).then(async response => {
       const data = await response.json().catch(() => ({}));
@@ -30,7 +30,7 @@ async function parentRequest(path, { method = 'GET', body } = {}) {
   let response = await send(session?.token);
   const publicAuthPath = ['/auth/parent-register','/auth/parent-verify-email','/auth/parent-login','/auth/forgot-parent-password','/auth/reset-parent-password'];
   const isPublicAuth = publicAuthPath.some(prefix => path.startsWith(prefix));
-  if (response.status === 401 && session?.token && !isPublicAuth) {
+  if (response.status === 401 && session?.token && USES_REFRESH_SESSIONS && !isPublicAuth) {
     try {
       response = await send(await refreshParentToken(session));
     } catch (error) {
