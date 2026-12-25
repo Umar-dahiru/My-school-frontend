@@ -453,7 +453,7 @@ export default function ReportCardPdfPreview({
                   <span>{progressLabel}</span>
                   {progressTotal > 0 && <strong className="tabular-nums text-white">{progressPercent}%</strong>}
                 </div>
-                <div className="workspace-progress-track h-2.5 w-full" style={{ backgroundColor: "#334155" }} role="progressbar" aria-label="Report generation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow={progressTotal > 0 ? progressPercent : undefined}>
+                <div className="workspace-progress-track workspace-progress-estimated h-2.5 w-full" style={{ backgroundColor: "#334155" }} role="progressbar" aria-label="Report generation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow={progressTotal > 0 ? progressPercent : undefined}>
                   <div className={'workspace-progress-fill h-full ' + (progressTotal > 0 ? '' : 'workspace-progress-indeterminate')} style={{ width: progressTotal > 0 ? progressPercent + '%' : undefined }}/>
                 </div>
                 <p className="text-center text-xs text-slate-400">Please keep this window open while the PDF is being prepared.</p>
