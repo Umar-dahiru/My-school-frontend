@@ -79,3 +79,7 @@
 - A missing/unsupported choice must resolve to a non-blank default template. Keep template IDs unique and the gallery extensible for additional registered templates.
 - Teacher development rating entry and report display use the selected section template's Step 5 trait mapping: Classic Green and Coming King's use `comingKings`; Classic Blue and Citadel use `citadelDemo`. Preserve existing rating values, legacy keys and historical settings snapshots.
 - Keep all work on `dev`, preserve all existing assertions, verify frontend/backend CI and Render/Cloudflare deployments, then stop after Step 7 for owner feedback. Do not begin later steps.
+
+## Launch checklist (deferred security work)
+- Account-based automatic lockout after repeated wrong passwords is deferred and must not be implemented until explicitly approved. At launch, evaluate an in-memory account-aware rate limiter and lockout policy; do not add persistent lockout tables without approval.
+- The existing in-memory five-attempts-per-minute per-IP login rate limit remains active. It is not an account lockout.
