@@ -9,7 +9,7 @@ function createProgressOverlay() {
   overlay.setAttribute('role', 'status');
   overlay.setAttribute('aria-live', 'polite');
   overlay.setAttribute('aria-busy', 'true');
-  overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:20px;background:rgba(15,23,42,.68);backdrop-filter:blur(5px);font-family:Inter,Arial,sans-serif';
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;padding:20px;background:rgba(15,23,42,.68);backdrop-filter:blur(5px);font-family:Inter,Arial,sans-serif';
 
   const panel = document.createElement('section');
   panel.style.cssText = 'width:min(100%,390px);padding:26px;border:1px solid #e2e8f0;border-radius:20px;background:#fff;color:#172033;box-shadow:0 24px 70px rgba(0,0,0,.25)';
@@ -19,42 +19,24 @@ function createProgressOverlay() {
   const heading = document.createElement('h2');
   heading.textContent = 'Preparing your results sheet';
   heading.style.cssText = 'margin:0;text-align:center;font-size:17px;font-weight:700';
+  const spinner = document.createElement('span');
+  spinner.setAttribute('aria-hidden', 'true');
+  spinner.style.cssText = 'display:block;width:34px;height:34px;margin:20px auto 14px;border:3px solid #dbeafe;border-top-color:#2563eb;border-radius:50%;animation:nextech-pdf-spinner .8s linear infinite';
   const detail = document.createElement('p');
   detail.textContent = 'Getting the page ready…';
-  detail.style.cssText = 'margin:8px 0 18px;text-align:center;color:#64748b;font-size:13px;line-height:1.5';
-  const track = document.createElement('div');
-  track.setAttribute('role', 'progressbar');
-  track.setAttribute('aria-label', 'PDF generation progress');
-  track.setAttribute('aria-valuemin', '0');
-  track.setAttribute('aria-valuemax', '100');
-  track.style.cssText = 'height:10px;overflow:hidden;border-radius:999px;background:#e2e8f0';
-  const fill = document.createElement('div');
-  fill.style.cssText = 'height:100%;width:5%;border-radius:999px;background:linear-gradient(90deg,#2563eb,#38bdf8);transition:width .3s ease';
-  track.append(fill);
+  detail.style.cssText = 'margin:0;text-align:center;color:#64748b;font-size:13px;line-height:1.5';
   const hint = document.createElement('p');
   hint.textContent = 'Please keep this page open while the PDF is being prepared.';
   hint.style.cssText = 'margin:14px 0 0;text-align:center;color:#94a3b8;font-size:11px;line-height:1.5';
   const animation = document.createElement('style');
-  animation.textContent = '@keyframes nextech-pdf-progress-grow { from { width:12%; } to { width:88%; } }';
+  animation.textContent = '@keyframes nextech-pdf-spinner { to { transform:rotate(360deg); } }';
   overlay.append(animation);
-  panel.append(icon, heading, detail, track, hint);
+  panel.append(icon, heading, spinner, detail, hint);
   overlay.append(panel);
   document.body.append(overlay);
 
   return {
-    update(percent, message, indeterminate = false) {
-      detail.textContent = message;
-      if (indeterminate) {
-        track.setAttribute('aria-valuenow', String(Math.max(0, Math.min(88, Math.round(percent)))));
-        fill.style.width = Math.max(0, Math.min(88, percent)) + '%';
-        fill.style.animation = 'nextech-pdf-progress-grow 45s linear forwards';
-      } else {
-        const value = Math.max(0, Math.min(100, Math.round(percent)));
-        track.setAttribute('aria-valuenow', String(value));
-        fill.style.animation = 'none';
-        fill.style.width = value + '%';
-      }
-    },
+    update(_percent, message) { detail.textContent = message; },
     remove() { overlay.remove(); },
   };
 }
