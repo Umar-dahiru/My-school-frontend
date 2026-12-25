@@ -24,7 +24,7 @@ async function parentRequest(path, { method = 'GET', body } = {}) {
   const send = accessToken => fetch(API_URL + path, {
     method,
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}) },
+    headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}), ...(path.startsWith('/auth/logout') ? { 'X-Nextech-Refresh': '1' } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   let response = await send(session?.token);
