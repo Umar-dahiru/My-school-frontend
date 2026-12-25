@@ -9,7 +9,11 @@ async function refreshParentToken(session) {
       headers: { 'X-Nextech-Refresh': '1' },
     }).then(async response => {
       const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.token) throw new Error(data.error || 'Your Parent Portal session has expired.');
+      if (!response.ok || !data.token) {
+        const error = new Error(data.error || 'Your Parent Portal session has expired.');
+        error.name = response.status >= 500 || response.status === 429 ? 'RefreshUnavailableError' : 'SessionExpiredError';
+        throw error;
+      }
       const next = { ...session, token: data.token };
       sessionStorage.setItem('nextech_parent_session', JSON.stringify(next));
       return data.token;
@@ -34,6 +38,7 @@ async function parentRequest(path, { method = 'GET', body } = {}) {
     try {
       response = await send(await refreshParentToken(session));
     } catch (error) {
+      if (error?.name === 'RefreshUnavailableError') throw error;
       sessionStorage.removeItem('nextech_parent_session');
       throw new Error(error.message || 'Your Parent Portal session has expired. Sign in again.');
     }
