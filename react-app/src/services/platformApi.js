@@ -15,6 +15,23 @@ export function clearPlatformSession() {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
 }
+let refreshInFlight = null;
+async function refreshPlatformToken() {
+  if (!refreshInFlight) {
+    refreshInFlight = fetch(new URL('auth/refresh', API_URL.endsWith('/') ? API_URL : API_URL + '/'), {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'X-Nextech-Refresh': '1' },
+    }).then(async response => {
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.token) throw new Error(data.error || 'Your platform session has expired.');
+      setPlatformSession(data.token, platformUser());
+      return data.token;
+    }).finally(() => { refreshInFlight = null; });
+  }
+  return refreshInFlight;
+}
+
 
 const isPlatformLoginRequest = (path) => {
   const normalizedPath = path.replace(/^\/+/, '').replace(/\/+$/, '');
@@ -24,11 +41,22 @@ const isPlatformLoginRequest = (path) => {
 export async function platformRequest(path, { method = 'GET', body } = {}) {
   let response;
   try {
-    response = await fetch(new URL(path.replace(/^\//, ''), API_URL.endsWith('/') ? API_URL : API_URL + '/'), {
+    const url = new URL(path.replace(/^\//, ''), API_URL.endsWith('/') ? API_URL : API_URL + '/');
+    const send = accessToken => fetch(url, {
       method,
-      headers: { 'Content-Type': 'application/json', ...(platformToken() ? { Authorization: 'Bearer ' + platformToken() } : {}) },
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
+    response = await send(platformToken());
+    if (response.status === 401 && platformToken() && !isPlatformLoginRequest(path)) {
+      try {
+        response = await send(await refreshPlatformToken());
+      } catch {
+        clearPlatformSession();
+        throw new Error('Your platform session has expired. Please sign in again.');
+      }
+    }
   } catch (error) {
     if (error?.name === 'AbortError') throw error;
     throw new Error('Unable to reach the Nextech API. Check your internet connection and try again. If the problem continues, the API may be temporarily unavailable.');
