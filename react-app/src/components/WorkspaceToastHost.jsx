@@ -9,9 +9,9 @@ const SVG = {
 
 function getKind(source, message) {
   const hint = (source.className?.baseVal || source.className || '').toString().toLowerCase();
-  if (source.getAttribute('role') === 'alert') return 'error';
-  if (/warning|attention|caution|failed|missing|expired/i.test(message) || /amber|yellow|warning/.test(hint)) return 'warning';
-  if (/blue|info/.test(hint)) return 'info';
+  if (source.getAttribute('role') === 'alert' || /error|failed|invalid|unable|could not/i.test(message)) return 'error';
+  if (/warning|attention|caution|missing|expired/i.test(message) || /amber|yellow|warning/.test(hint)) return 'warning';
+  if (/blue|info|notice/.test(hint)) return 'info';
   return 'success';
 }
 
@@ -19,6 +19,9 @@ export default function WorkspaceToastHost() {
   useEffect(() => {
     const root = document.getElementById('root');
     if (!root || !document.body) return undefined;
+
+    const visibleForMs = 4800;
+    const exitForMs = 240;
     let region = null;
     let activeToast = null;
 
@@ -32,8 +35,9 @@ export default function WorkspaceToastHost() {
     }
 
     function dismiss(toast) {
-      if (!toast?.isConnected) return;
+      if (!toast) return;
       window.clearTimeout(toast._timer);
+      window.clearTimeout(toast._exitTimer);
       toast.remove();
       if (activeToast === toast) activeToast = null;
       if (region && !region.childElementCount) {
@@ -47,25 +51,29 @@ export default function WorkspaceToastHost() {
           source.classList.contains('workspace-progress-status') ||
           source.classList.contains('workspace-toast-floating') ||
           source.closest('.workspace-toast-region')) return;
+
       const message = (source.innerText || source.textContent || '').trim();
       if (!message || /^(loading|checking|preparing|generating|saving|downloading)\b/i.test(message)) return;
-      if (source.dataset.workspaceToastSource === 'true' && activeToast?._source === source && activeToast?._message === message) return;
+      if (source.dataset.workspaceToastSource === 'true' &&
+          activeToast?._source === source &&
+          activeToast?._message === message) return;
 
       const kind = getKind(source, message);
       const toast = source.cloneNode(true);
       source.dataset.workspaceToastSource = 'true';
-      source.style.display = 'none';
+      source.style.setProperty('display', 'none', 'important');
       if (activeToast) dismiss(activeToast);
+
       toast.removeAttribute('id');
-      toast.classList.add('workspace-toast-floating');
+      toast.classList.add('workspace-toast-floating', `workspace-toast-kind-${kind}`);
       toast.setAttribute('role', source.getAttribute('role') === 'alert' ? 'alert' : 'status');
       toast.setAttribute('aria-live', kind === 'error' ? 'assertive' : 'polite');
       toast._source = source;
       toast._message = message;
-      toast.style.removeProperty('display');
-      toast.style.position = 'relative';
-      toast.style.visibility = 'visible';
-      toast.style.opacity = '1';
+
+      // Discard copied inline offsets/positioning from the original in-page alert.
+      // The fixed bottom-right region owns all placement.
+      toast.removeAttribute('style');
 
       const icon = document.createElement('span');
       icon.className = 'workspace-toast-svg-icon';
@@ -80,7 +88,12 @@ export default function WorkspaceToastHost() {
 
       getRegion().append(toast);
       activeToast = toast;
-      toast._timer = window.setTimeout(() => dismiss(toast), 5000);
+
+      toast._timer = window.setTimeout(() => {
+        if (!toast.isConnected) return;
+        toast.classList.add('workspace-toast-leaving');
+        toast._exitTimer = window.setTimeout(() => dismiss(toast), exitForMs);
+      }, visibleForMs);
     }
 
     function scan(node) {
@@ -95,11 +108,12 @@ export default function WorkspaceToastHost() {
         else record.addedNodes.forEach(scan);
       }
     });
-    // Watch the whole document so notifications rendered through React portals
-    // are captured too. Toast clones are excluded to prevent observer recursion.
+
+    // Include React portals, but ignore the floating copies created below.
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     scan(root);
     scan(document.body);
+
     return () => {
       observer.disconnect();
       if (activeToast) dismiss(activeToast);
