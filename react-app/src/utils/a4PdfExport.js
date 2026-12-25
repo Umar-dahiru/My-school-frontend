@@ -99,7 +99,7 @@ export async function downloadA4Pdf({ elements, filename, orientation = 'portrai
     await nextFrame();
     pdf.save(filename);
     progress.update(100, 'Your download is starting.');
-    progress.update(100, 'Your download is starting.');
+    await nextFrame();
   } finally {
     saved.forEach(({ element, transform, origin, zoom }) => { element.style.transform = transform; element.style.transformOrigin = origin; element.style.zoom = zoom; });
     progress.remove();
