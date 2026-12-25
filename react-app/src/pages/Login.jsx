@@ -136,14 +136,14 @@ export default function Login() {
             <button disabled={busy} className="w-full rounded-xl bg-nextech-600 px-4 py-3 font-semibold text-white shadow-sm transition hover:bg-nextech-700 disabled:cursor-wait disabled:opacity-60">{busy ? <span className="inline-flex items-center justify-center gap-3"><span className="nextech-logo-orbit h-7 w-7"><img src={NextechSymbol} alt="" className="nextech-logo-pulse h-5 w-5 object-contain" /></span>Signing in securely…</span> : 'Sign in securely'}</button>
             </form>
           )}
-          {isParent ? (
+          {!schoolSelection && (isParent ? (
             <p className="mt-6 text-center text-sm text-slate-600">New to the Parent Portal? <Link to="/parent/signup" className="font-semibold text-blue-700 hover:underline">Create an account</Link></p>
           ) : (
             <>
               <p className="mt-6 text-center text-xs leading-5 text-slate-500">Use the email address or Nigerian mobile number registered with your school.</p>
               <p className="mt-3 text-center text-sm text-slate-600">New school? <Link to="/register-school" className="font-semibold text-blue-700 hover:underline">Apply for registration</Link></p>
             </>
-          )}
+          ))}
         </section>
         <p className="mt-5 text-center text-xs text-slate-400">Nextech SMS · School management platform</p>
       </div>
