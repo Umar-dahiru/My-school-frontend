@@ -24,7 +24,11 @@ async function refreshPlatformToken() {
       headers: { 'X-Nextech-Refresh': '1' },
     }).then(async response => {
       const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.token) throw new Error(data.error || 'Your platform session has expired.');
+      if (!response.ok || !data.token) {
+        const error = new Error(data.error || 'Your platform session has expired.');
+        error.name = response.status >= 500 || response.status === 429 ? 'RefreshUnavailableError' : 'SessionExpiredError';
+        throw error;
+      }
       setPlatformSession(data.token, platformUser());
       return data.token;
     }).finally(() => { refreshInFlight = null; });
@@ -52,7 +56,8 @@ export async function platformRequest(path, { method = 'GET', body } = {}) {
     if (response.status === 401 && platformToken() && USES_REFRESH_SESSIONS && !isPlatformLoginRequest(path)) {
       try {
         response = await send(await refreshPlatformToken());
-      } catch {
+      } catch (error) {
+        if (error?.name === 'RefreshUnavailableError') throw error;
         clearPlatformSession();
         const expired = new Error('Your platform session has expired. Please sign in again.');
         expired.name = 'SessionExpiredError';
@@ -60,7 +65,7 @@ export async function platformRequest(path, { method = 'GET', body } = {}) {
       }
     }
   } catch (error) {
-    if (error?.name === 'AbortError' || error?.name === 'SessionExpiredError') throw error;
+    if (error?.name === 'AbortError' || error?.name === 'SessionExpiredError' || error?.name === 'RefreshUnavailableError') throw error;
     throw new Error('Unable to reach the Nextech API. Check your internet connection and try again. If the problem continues, the API may be temporarily unavailable.');
   }
 
