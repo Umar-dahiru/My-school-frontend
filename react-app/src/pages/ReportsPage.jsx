@@ -134,7 +134,6 @@ export default function ReportsPage() {
       }
       if (!issueSettings) throw new Error('Report-card settings are not available. Open School / Grading Settings and save them first.');
       const verifyParams = issueSettings.show?.verificationQr === true ? { verify: '1' } : {};
-      let completed = 0;
       for (const target of targets) {
         const [developmentResult, reportDetails] = await Promise.all([
           get('/reports/class/' + encodeURIComponent(target.id) + '/development', { year, term }),
@@ -143,6 +142,7 @@ export default function ReportsPage() {
         const developmentRows = new Map((developmentResult.records || []).map(row => [String(row.studentId), row]));
         let result = await get('/reports/class/' + encodeURIComponent(target.id) + '/data', { year, term, offset: 0, limit: 50, ...verifyParams });
         const reportStudents = [...(result.students || [])];
+        let completedInClass = 0;
         setTaskProgress({ done: completedStudents, total: estimatedStudentTotal, label: 'Preparing ' + (target.name || 'class') + ' report cards…' });
         let offset = reportStudents.length;
         while (result.meta?.hasMore) {
@@ -158,12 +158,12 @@ export default function ReportsPage() {
           const safeName = String(student.student?.name || 'Student').replace(/[\\/:*?"<>|]+/g, '-');
           const safeAdmission = String(student.student?.admissionNo || '').replace(/[\\/:*?"<>|]+/g, '-');
           zip.file((all ? target.name + '/' : '') + safeName + (safeAdmission ? ' - ' + safeAdmission : '') + '.pdf', blob);
-          completed += 1;
+          completedInClass += 1;
           completedStudents += 1;
           setTaskProgress({
             done: completedStudents,
             total: estimatedStudentTotal,
-            label: 'Preparing ' + (target.name || 'class') + ' · ' + completed + ' of ' + reportStudents.length + ' students',
+            label: 'Preparing ' + (target.name || 'class') + ' · ' + completedInClass + ' of ' + reportStudents.length + ' students',
           });
           setNotice('Preparing report-card ZIP: ' + completedStudents + ' student reports…');
           await new Promise(resolve => setTimeout(resolve, 0));
