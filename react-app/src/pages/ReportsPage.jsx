@@ -26,7 +26,7 @@ function saveBlob(blob, name) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function csvCell(value) { const text = String(value ?? ''); const safe = /^[\\u0000-\\u0020]*[=+\\-@]/.test(text) ? "'" + text : text; return '"' + safe.replace(/"/g, '""') + '"'; }
+function csvCell(value) { const text = String(value ?? ''); const safe = /^[\u0000-\u0020]*[=+\-@]/.test(text) ? "'" + text : text; return '"' + safe.replace(/"/g, '""') + '"'; }
 
 export default function ReportsPage() {
   const navigate = useNavigate();
