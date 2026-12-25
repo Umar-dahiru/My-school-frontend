@@ -3,21 +3,31 @@ import { API_URL, USES_REFRESH_SESSIONS } from '../../../js/config.js';
 let refreshInFlight = null;
 async function refreshParentToken(session) {
   if (!refreshInFlight) {
-    refreshInFlight = fetch(API_URL + '/auth/refresh', {
-      method: 'POST',
-      credentials: USES_REFRESH_SESSIONS ? 'include' : 'same-origin',
-      headers: { 'X-Nextech-Refresh': '1', 'X-Nextech-Session-Type': 'parent' },
-    }).then(async response => {
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.token) {
-        const error = new Error(data.error || 'Your Parent Portal session has expired.');
-        error.name = response.status >= 500 || response.status === 429 ? 'RefreshUnavailableError' : 'SessionExpiredError';
-        throw error;
+    refreshInFlight = (async () => {
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        const response = await fetch(API_URL + '/auth/refresh', {
+          method: 'POST',
+          credentials: USES_REFRESH_SESSIONS ? 'include' : 'same-origin',
+          headers: { 'X-Nextech-Refresh': '1', 'X-Nextech-Session-Type': 'parent' },
+        });
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 409 && attempt < 3) {
+          await new Promise(resolve => setTimeout(resolve, 1000));
+          continue;
+        }
+        if (!response.ok || !data.token) {
+          const error = new Error(data.error || 'Your Parent Portal session has expired.');
+          error.name = response.status >= 500 || response.status === 429 || response.status === 409 ? 'RefreshUnavailableError' : 'SessionExpiredError';
+          throw error;
+        }
+        const next = { ...session, token: data.token };
+        sessionStorage.setItem('nextech_parent_session', JSON.stringify(next));
+        return data.token;
       }
-      const next = { ...session, token: data.token };
-      sessionStorage.setItem('nextech_parent_session', JSON.stringify(next));
-      return data.token;
-    }).finally(() => { refreshInFlight = null; });
+      const error = new Error('Another tab is renewing this session. Retry shortly.');
+      error.name = 'RefreshUnavailableError';
+      throw error;
+    })().finally(() => { refreshInFlight = null; });
   }
   return refreshInFlight;
 }
