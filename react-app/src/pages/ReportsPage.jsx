@@ -50,6 +50,7 @@ export default function ReportsPage() {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [taskProgress, setTaskProgress] = useState(null);
 
   useEffect(() => {
     if (!token() || !user) { navigate('/login', { replace: true }); return; }
@@ -79,10 +80,10 @@ export default function ReportsPage() {
   useEffect(() => { if (classId && year && term) loadClassStudents(); else setStudents([]); }, [classId, year, term, loadClassStudents]);
 
   async function runTask(label, task) {
-    setBusy(label); setError(''); setNotice('');
+    setBusy(label); setError(''); setNotice(''); setTaskProgress(null);
     try { await task(); }
     catch (e) { setError(e.message || 'The requested operation failed.'); }
-    finally { setBusy(''); }
+    finally { setBusy(''); setTaskProgress(null); }
   }
 
   async function downloadCumulativePdf() {
@@ -116,6 +117,9 @@ export default function ReportsPage() {
       if (!all && !classId) throw new Error('Select a class first.');
       const targets = all ? classes.filter(item => item.status === 'active' || !item.status) : classes.filter(item => item.id === classId);
       if (!targets.length) throw new Error('No classes are available for this export.');
+      const estimatedStudentTotal = targets.reduce((sum, target) => sum + Number(target.studentCount || target.student_count || 0), 0);
+      let completedStudents = 0;
+      setTaskProgress({ done: 0, total: estimatedStudentTotal, label: 'Loading report data…' });
       const [settingsResult, renderer, zipModule] = await Promise.all([
         get('/report-settings',{year,term}),
         import('../utils/reportCardPdfPipeline.js'),
@@ -139,6 +143,7 @@ export default function ReportsPage() {
         const developmentRows = new Map((developmentResult.records || []).map(row => [String(row.studentId), row]));
         let result = await get('/reports/class/' + encodeURIComponent(target.id) + '/data', { year, term, offset: 0, limit: 50, ...verifyParams });
         const reportStudents = [...(result.students || [])];
+        setTaskProgress({ done: completedStudents, total: estimatedStudentTotal, label: 'Preparing ' + (target.name || 'class') + ' report cards…' });
         let offset = reportStudents.length;
         while (result.meta?.hasMore) {
           result = await get('/reports/class/' + encodeURIComponent(target.id) + '/data', { year, term, offset, limit: 50, ...verifyParams });
@@ -154,10 +159,17 @@ export default function ReportsPage() {
           const safeAdmission = String(student.student?.admissionNo || '').replace(/[\\/:*?"<>|]+/g, '-');
           zip.file((all ? target.name + '/' : '') + safeName + (safeAdmission ? ' - ' + safeAdmission : '') + '.pdf', blob);
           completed += 1;
-          setNotice('Preparing report-card ZIP: ' + completed + ' students…');
+          completedStudents += 1;
+          setTaskProgress({
+            done: completedStudents,
+            total: estimatedStudentTotal,
+            label: 'Preparing ' + (target.name || 'class') + ' · ' + completed + ' of ' + reportStudents.length + ' students',
+          });
+          setNotice('Preparing report-card ZIP: ' + completedStudents + ' student reports…');
           await new Promise(resolve => setTimeout(resolve, 0));
         }
       }
+      setTaskProgress({ done: completedStudents, total: estimatedStudentTotal || completedStudents, label: 'Compressing the ZIP archive…', indeterminate: true });
       const archive = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 4 } });
       saveBlob(archive, all ? 'All report cards - ' + term + ' ' + year + '.zip' : (targets[0].name || 'Class') + ' - ' + term + ' ' + year + '.zip');
       setNotice('Report-card ZIP downloaded.');
@@ -221,6 +233,13 @@ export default function ReportsPage() {
   return <main className="min-h-screen bg-slate-50 px-4 py-7 text-slate-900 sm:px-6 lg:px-8"><div className="mx-auto max-w-7xl">
     <header className="mb-7 flex flex-wrap items-center justify-between gap-4"><div><p className="text-sm font-semibold text-blue-700">Academic records</p><h1 className="mt-1 text-3xl font-bold">Reports and report cards</h1><p className="mt-2 text-sm text-slate-500">Preview and download report cards and prepare cumulative results.</p></div><div className="flex gap-2"><Link to="/results-review" className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">Results review</Link></div></header>
     {error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}{notice && <p role="status" className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
+    {taskProgress && <section className="workspace-progress-status mb-5 rounded-2xl border border-blue-200 bg-white p-4 shadow-sm" role="status" aria-live="polite">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold text-slate-800">{taskProgress.label}</p><p className="text-xs font-semibold tabular-nums text-slate-600">{taskProgress.done} reports{taskProgress.total > 0 ? ' / ' + taskProgress.total : ' prepared'}</p></div>
+      <div className="workspace-progress-track h-2.5 w-full bg-slate-100" role="progressbar" aria-label="Report-card ZIP generation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow={taskProgress.total > 0 && !taskProgress.indeterminate ? Math.min(100, Math.round(taskProgress.done / taskProgress.total * 100)) : undefined}>
+        <div className={'workspace-progress-fill h-full ' + (taskProgress.total > 0 && !taskProgress.indeterminate ? '' : 'workspace-progress-indeterminate')} style={{ width: taskProgress.total > 0 && !taskProgress.indeterminate ? Math.min(100, Math.round(taskProgress.done / taskProgress.total * 100)) + '%' : undefined }}/>
+      </div>
+      <p className="mt-2 text-xs text-slate-500">Keep this page open until the download begins.</p>
+    </section>}
     <section className={panel}><h2 className="font-bold">Report selection</h2><div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <label className="text-sm font-medium">Academic year<input className={field} value={year} onChange={e => { setYear(e.target.value); setPdfOpen(false); setCumulative(null); setMissingRows(null); }} /></label>
       <label className="text-sm font-medium">Term<select className={field} value={term} onChange={e => { setTerm(e.target.value); setPdfOpen(false); setCumulative(null); setMissingRows(null); }}>{TERMS.map(t => <option key={t}>{t}</option>)}</select></label>
