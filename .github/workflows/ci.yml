@@ -16,9 +16,9 @@ name: Frontend CI
 on:
   workflow_dispatch:
   push:
-    branches: [main, dev, testing-environment]
+    branches: [main, dev, development, testing-environment]
   pull_request:
-    branches: [main, dev, testing-environment]
+    branches: [main, dev, development, testing-environment]
 
 permissions:
   contents: read
