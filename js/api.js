@@ -1,4 +1,4 @@
-import {API_URL} from './config.js';
+import {API_URL, USES_REFRESH_SESSIONS} from './config.js';
 const TK='smartschool_token',UK='smartschool_user';
 let sessionExpiryRedirect='login.html';
 export const token=()=>localStorage.getItem(TK);
@@ -26,11 +26,11 @@ const isLoginPath = path => ['/auth/login','/auth/platform-login','/auth/parent-
 async function fetchWithSession(url, options, path) {
  const send = accessToken => fetch(url, {
   ...options,
-  credentials: 'include',
+  credentials: USES_REFRESH_SESSIONS ? 'include' : 'same-origin',
   headers: { ...(options.headers || {}), ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}) },
  });
  let response = await send(token());
- if (response.status === 401 && token() && !isLoginPath(path)) {
+ if (response.status === 401 && token() && USES_REFRESH_SESSIONS && !isLoginPath(path)) {
   try {
    const refreshed = await refreshAccessToken();
    response = await send(refreshed);
