@@ -357,62 +357,85 @@ html, body, #root {
   contain: inline-size;
 }
 
-/* One consistent, fixed notification treatment for all school workspace pages. */
-#root [role="alert"],
-#root [role="status"] {
-  position: fixed !important;
-  z-index: 100 !important;
-  top: max(4.5rem, env(safe-area-inset-top) + 1rem) !important;
-  left: 50% !important;
+/* Consistent, accessible inline feedback messages across the school workspace. */
+#root [role="alert"]:not(.workspace-progress-status),
+#root [role="status"]:not(.workspace-progress-status) {
+  position: relative !important;
+  z-index: auto !important;
+  top: auto !important;
+  left: auto !important;
   right: auto !important;
-  width: min(32rem, calc(100vw - 1.5rem)) !important;
-  max-width: calc(100vw - 1.5rem) !important;
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  width: auto !important;
+  max-width: none !important;
   min-width: 0 !important;
-  margin: 0 !important;
+  margin: 0 0 1rem !important;
   padding: .9rem 1rem !important;
   border: 1px solid #bbf7d0 !important;
-  border-radius: 1rem !important;
-  background: rgba(255,255,255,.97) !important;
+  border-left: 4px solid #16a34a !important;
+  border-radius: .9rem !important;
+  background: #f0fdf4 !important;
   color: #166534 !important;
-  box-shadow: 0 14px 38px rgba(15,23,42,.18) !important;
-  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 14px rgba(15,23,42,.06) !important;
   overflow-wrap: anywhere;
-  animation: workspace-toast-life 4.5s ease-in-out forwards;
+  animation: workspace-feedback-enter .2s ease-out both;
 }
-#root [role="alert"] {
+#root [role="status"]:not(.workspace-progress-status)::before {
+  content: "✓";
+  display: grid;
+  flex: 0 0 1.4rem;
+  width: 1.4rem;
+  height: 1.4rem;
+  place-items: center;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: .85rem;
+  font-weight: 800;
+}
+#root [role="alert"]:not(.workspace-progress-status) {
   border-color: #fecaca !important;
-  color: #991b1b !important;
+  border-left-color: #dc2626 !important;
+  background: #fff1f2 !important;
+  color: #9f1239 !important;
 }
-.workspace-toast-message {
-  font-size: .875rem;
-  font-weight: 600;
-  line-height: 1.45;
+#root [role="alert"]:not(.workspace-progress-status)::before {
+  content: "!";
+  display: grid;
+  flex: 0 0 1.4rem;
+  width: 1.4rem;
+  height: 1.4rem;
+  place-items: center;
+  border-radius: 999px;
+  background: #ffe4e6;
+  color: #be123c;
+  font-size: .9rem;
+  font-weight: 800;
 }
-@keyframes workspace-toast-life {
-  0% { opacity: 0; transform: translate(-50%, -10px); }
-  8%, 78% { opacity: 1; transform: translate(-50%, 0); }
-  100% { opacity: 0; visibility: hidden; transform: translate(-50%, -8px); }
-}
-html[data-theme="dark"] #root [role="status"] {
-  background: rgba(20,36,58,.98) !important;
+.workspace-toast-message { font-size: .875rem; font-weight: 600; line-height: 1.45; }
+.workspace-progress-track { overflow: hidden; border-radius: 999px; background: #334155; }
+.workspace-progress-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg,#2563eb,#38bdf8); transition: width .25s ease; }
+.workspace-progress-indeterminate { width: 36%; animation: workspace-progress-slide 1.25s ease-in-out infinite; }
+@keyframes workspace-feedback-enter { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes workspace-progress-slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(310%); } }
+html[data-theme="dark"] #root [role="status"]:not(.workspace-progress-status) {
   border-color: #166534 !important;
-  color: #86efac !important;
+  border-left-color: #22c55e !important;
+  background: #123126 !important;
+  color: #bbf7d0 !important;
 }
-html[data-theme="dark"] #root [role="alert"] {
-  background: rgba(20,36,58,.98) !important;
-  border-color: #991b1b !important;
-  color: #fca5a5 !important;
+html[data-theme="dark"] #root [role="status"]:not(.workspace-progress-status)::before { background: #14532d; color: #86efac; }
+html[data-theme="dark"] #root [role="alert"]:not(.workspace-progress-status) {
+  border-color: #7f1d1d !important;
+  border-left-color: #f87171 !important;
+  background: #3a1c20 !important;
+  color: #fecaca !important;
 }
-@media (max-width: 640px) {
-  #root [role="alert"],
-  #root [role="status"] {
-    top: max(4rem, env(safe-area-inset-top) + .75rem) !important;
-    width: calc(100vw - 1rem) !important;
-    max-width: calc(100vw - 1rem) !important;
-    padding: .8rem .9rem !important;
-  }
-}
+html[data-theme="dark"] #root [role="alert"]:not(.workspace-progress-status)::before { background: #7f1d1d; color: #fecaca; }
 @media (prefers-reduced-motion: reduce) {
-  #root [role="alert"],
-  #root [role="status"] { animation-duration: 4.5s; animation-timing-function: linear; }
+  #root [role="alert"]:not(.workspace-progress-status),
+  #root [role="status"]:not(.workspace-progress-status) { animation: none; }
+  .workspace-progress-indeterminate { animation-duration: 2.5s; }
 }
