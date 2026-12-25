@@ -11,17 +11,14 @@ function StatusMark({ success }) {
 
 export default function ForgotSchoolPassword() {
   const navigate = useNavigate();
-  const [schoolCode, setSchoolCode] = useState('');
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const [dialog, setDialog] = useState(null);
 
   function validate() {
     const next = {};
-    if (!schoolCode.trim()) next.schoolCode = 'Enter the school code provided by your school.';
-    if (!email.trim()) next.email = 'Enter the email address linked to your account.';
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = 'Enter a valid email address.';
+    if (!identifier.trim()) next.identifier = 'Enter the email address or phone number linked to your account.';
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -32,7 +29,7 @@ export default function ForgotSchoolPassword() {
     setDialog(null);
     setBusy(true);
     try {
-      await requestSchoolPasswordReset(schoolCode, email);
+      await requestSchoolPasswordReset(identifier);
       setDialog({
         type: 'success',
         title: 'Request received',
@@ -61,11 +58,10 @@ export default function ForgotSchoolPassword() {
         <div className="mt-7">
           <p className="text-xs font-bold uppercase tracking-[.2em] text-[#2563EB]">Account recovery</p>
           <h1 className="nextech-heading mt-2 text-[28px] font-bold tracking-tight text-[#0B2D6B]">Reset your password</h1>
-          <p className="mt-3 text-sm leading-6 text-slate-600">Enter your school code and registered email. We’ll request a secure password reset link for your account.</p>
+          <p className="mt-3 text-sm leading-6 text-slate-600">Enter the email address or Nigerian mobile number linked to your account. If it matches an active school account, a secure reset link will be sent to its registered email address.</p>
         </div>
         <form onSubmit={submit} noValidate className="mt-7 space-y-5">
-          <div><label htmlFor="recovery-school-code" className="mb-2 block text-sm font-semibold text-slate-700">School code</label><input id="recovery-school-code" value={schoolCode} onChange={(event) => { setSchoolCode(event.target.value); setErrors((current) => ({ ...current, schoolCode: '' })); }} autoComplete="organization" placeholder="Enter your school code" aria-invalid={Boolean(errors.schoolCode)} className={`w-full rounded-xl border bg-white px-4 py-3.5 text-slate-900 outline-none transition focus:border-[#2563EB] focus:ring-4 focus:ring-blue-100 ${errors.schoolCode ? 'border-red-300' : 'border-slate-200'}`}/>{errors.schoolCode && <p className="mt-2 text-xs font-medium text-red-600">{errors.schoolCode}</p>}</div>
-          <div><label htmlFor="recovery-email" className="mb-2 block text-sm font-semibold text-slate-700">Registered email address</label><input id="recovery-email" type="email" value={email} onChange={(event) => { setEmail(event.target.value); setErrors((current) => ({ ...current, email: '' })); }} autoComplete="email" placeholder="name@example.com" aria-invalid={Boolean(errors.email)} className={`w-full rounded-xl border bg-white px-4 py-3.5 text-slate-900 outline-none transition focus:border-[#2563EB] focus:ring-4 focus:ring-blue-100 ${errors.email ? 'border-red-300' : 'border-slate-200'}`}/>{errors.email && <p className="mt-2 text-xs font-medium text-red-600">{errors.email}</p>}</div>
+          <div><label htmlFor="recovery-identifier" className="mb-2 block text-sm font-semibold text-slate-700">Registered email or phone number</label><input id="recovery-identifier" type="text" value={identifier} onChange={(event) => { setIdentifier(event.target.value); setErrors((current) => ({ ...current, identifier: '' })); }} autoComplete="username" placeholder="name@example.com or 0803..." aria-invalid={Boolean(errors.identifier)} className={`w-full rounded-xl border bg-white px-4 py-3.5 text-slate-900 outline-none transition focus:border-[#2563EB] focus:ring-4 focus:ring-blue-100 ${errors.identifier ? 'border-red-300' : 'border-slate-200'}`}/>{errors.identifier && <p className="mt-2 text-xs font-medium text-red-600">{errors.identifier}</p>}</div>
           <button disabled={busy} className="flex min-h-[52px] w-full items-center justify-center gap-3 rounded-xl bg-[#2563EB] px-4 py-3.5 font-semibold text-white shadow-lg shadow-blue-700/15 transition hover:bg-[#0B2D6B] disabled:cursor-wait disabled:opacity-80">
             {busy ? <><span className="nextech-logo-orbit h-7 w-7"><img src={NextechSymbol} alt="" className="nextech-logo-pulse h-5 w-5 object-contain"/></span><span>Submitting request…</span></> : <>Send password reset link<svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></>}
           </button>
