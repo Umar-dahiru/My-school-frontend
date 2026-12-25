@@ -79,3 +79,10 @@
 - A missing/unsupported choice must resolve to a non-blank default template. Keep template IDs unique and the gallery extensible for additional registered templates.
 - Teacher development rating entry and report display use the selected section template's Step 5 trait mapping: Classic Green and Coming King's use `comingKings`; Classic Blue and Citadel use `citadelDemo`. Preserve existing rating values, legacy keys and historical settings snapshots.
 - Keep all work on `dev`, preserve all existing assertions, verify frontend/backend CI and Render/Cloudflare deployments, then stop after Step 7 for owner feedback. Do not begin later steps.
+
+
+## Official NEXTECH brand assets
+- Use the owner-supplied SVG files in `react-app/public/brand/`; do not redraw, recolor, or approximate the official logo.
+- Pre-login surfaces use the official NEXTECH wordmark (`logo-no-tagline-color.svg`) and the NEXTECH favicon/app icon.
+- After school authentication, use the authenticated school's own logo and name wherever available. Use the official NEXTECH symbol only as the fallback when a school logo is unavailable.
+- Preserve the supplied color, black, white, symbol, iOS and Android SVG variants for the contexts they are designed for.
