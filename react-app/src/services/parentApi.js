@@ -23,7 +23,7 @@ async function parentRequest(path, { method = 'GET', body } = {}) {
   try { session = JSON.parse(sessionStorage.getItem('nextech_parent_session') || 'null'); } catch { session = null; }
   const send = accessToken => fetch(API_URL + path, {
     method,
-    credentials: 'include',
+    credentials: USES_REFRESH_SESSIONS ? 'include' : 'same-origin',
     headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}), ...(path.startsWith('/auth/logout') ? { 'X-Nextech-Refresh': '1' } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
