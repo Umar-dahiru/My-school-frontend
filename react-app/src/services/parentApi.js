@@ -1,14 +1,43 @@
 import { API_URL } from '../../../js/config.js';
-import { get, patch } from '../../../js/api.js';
+
+let refreshInFlight = null;
+async function refreshParentToken(session) {
+  if (!refreshInFlight) {
+    refreshInFlight = fetch(API_URL + '/auth/refresh', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'X-Nextech-Refresh': '1' },
+    }).then(async response => {
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.token) throw new Error(data.error || 'Your Parent Portal session has expired.');
+      const next = { ...session, token: data.token };
+      sessionStorage.setItem('nextech_parent_session', JSON.stringify(next));
+      return data.token;
+    }).finally(() => { refreshInFlight = null; });
+  }
+  return refreshInFlight;
+}
 
 async function parentRequest(path, { method = 'GET', body } = {}) {
   let session;
   try { session = JSON.parse(sessionStorage.getItem('nextech_parent_session') || 'null'); } catch { session = null; }
-  const response = await fetch(API_URL + path, {
+  const send = accessToken => fetch(API_URL + path, {
     method,
-    headers: { 'Content-Type': 'application/json', ...(session?.token ? { Authorization: 'Bearer ' + session.token } : {}) },
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+  let response = await send(session?.token);
+  const publicAuthPath = ['/auth/parent-register','/auth/parent-verify-email','/auth/parent-login','/auth/forgot-parent-password','/auth/reset-parent-password'];
+  const isPublicAuth = publicAuthPath.some(prefix => path.startsWith(prefix));
+  if (response.status === 401 && session?.token && !isPublicAuth) {
+    try {
+      response = await send(await refreshParentToken(session));
+    } catch (error) {
+      sessionStorage.removeItem('nextech_parent_session');
+      throw new Error(error.message || 'Your Parent Portal session has expired. Sign in again.');
+    }
+  }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || 'The request could not be completed.');
   return data;
