@@ -4,7 +4,7 @@ import { fetchSchoolBrand, signInToSchool } from '../services/schoolApi.js';
 import { setSession, token } from '../../../js/api.js';
 import { parentApi } from '../services/parentApi.js';
 import PasswordField from '../components/PasswordField.jsx';
-import NextechSymbol from '../nextech-symbol.svg';
+const NextechSymbol = '/brand/symbol-color.svg';
 
 export default function Login() {
   const navigate = useNavigate();
