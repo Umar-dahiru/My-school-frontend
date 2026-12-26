@@ -25,7 +25,7 @@
 
 ## Launch-readiness work
 
-Item 1 documentation reconciliation is complete. Backend CI run `51959733823`, Cloudflare deploy run `51959733787`, frontend CI run `51959752640`, and Render deploy `dep-dcnso1142hec73cj569g` all passed/live. The ordered checklist and shared status of items 1–10 are maintained in the backend repository's `PROGRESS.md`.
+Items 1 and 2 are complete. Item 2's backend route matrix exercised all 213 route declarations, with protected school/platform/parent routes checked against the five requested identities and foreign-school IDs. Backend CI run `51963224344` and Cloudflare dev deployment `51963224360` passed on backend commit `7846fa6472d39cc1a1de9189e627c0919af6ac2a`. The frontend was unchanged for item 2; frontend CI run `51960092082` passed and Render deploy `dep-dcnspdk9v7es73co8r7g` is live on branch `dev`. The ordered checklist and shared status of items 1–10 are maintained in the backend repository's `PROGRESS.md`.
 
 ## Rules
 
