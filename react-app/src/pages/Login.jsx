@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { fetchSchoolBrand, signInToSchool } from '../services/schoolApi.js';
-import { token } from '../../../js/api.js';
+import { setSession, token } from '../../../js/api.js';
 import { parentApi } from '../services/parentApi.js';
 import PasswordField from '../components/PasswordField.jsx';
 import NextechSymbol from '../nextech-symbol.svg';
@@ -11,36 +11,13 @@ export default function Login() {
   const location = useLocation();
   const [accountType, setAccountType] = useState(location.state?.accountType === 'staff' ? 'staff' : 'parent');
   const [form, setForm] = useState({ schoolCode: '', email: location.state?.email || '', password: '' });
-  const [brand, setBrand] = useState({ schoolName: 'Nextech SMS', shortName: 'Nextech SMS', logo: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [brandError, setBrandError] = useState('');
   const [passwordUpdated, setPasswordUpdated] = useState(Boolean(location.state?.passwordUpdated));
 
   useEffect(() => {
     if (token()) navigate('/dashboard', { replace: true });
   }, [navigate]);
-
-  useEffect(() => {
-    if (accountType !== 'staff') {
-      setBrand({ schoolName: 'Nextech SMS', shortName: 'Nextech SMS', logo: '' });
-      setBrandError('');
-      return undefined;
-    }
-    const code = form.schoolCode.trim();
-    if (!code) {
-      setBrand({ schoolName: 'Nextech SMS', shortName: 'Nextech SMS', logo: '' });
-      setBrandError('');
-      return undefined;
-    }
-    let active = true;
-    const timer = window.setTimeout(() => {
-      fetchSchoolBrand(code)
-        .then((data) => { if (active) { setBrand(data); setBrandError(''); } })
-        .catch(() => { if (active) setBrandError('School branding could not be loaded. Check the code or try again.'); });
-    }, 350);
-    return () => { active = false; window.clearTimeout(timer); };
-  }, [accountType, form.schoolCode]);
 
   function update(event) {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
@@ -67,7 +44,17 @@ export default function Login() {
         navigate('/parent/link', { replace: true });
       } else {
         if (!form.schoolCode.trim()) throw new Error('Enter your school code to continue.');
-        await signInToSchool(form);
+        const user = await signInToSchool(form);
+        try {
+          const schoolBrand = await fetchSchoolBrand(form.schoolCode);
+          setSession(token(), {
+            ...user,
+            schoolLogo: schoolBrand.logo || user.schoolLogo || '',
+            schoolShortName: schoolBrand.shortName || schoolBrand.schoolName || user.schoolName,
+          });
+        } catch {
+          // Authentication is complete; branding lookup must not block entry.
+        }
         navigate('/dashboard', { replace: true });
       }
     } catch (err) {
@@ -86,9 +73,9 @@ export default function Login() {
       <div className="mx-auto flex min-h-[calc(100vh-5rem)] w-full max-w-md flex-col justify-center">
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60 sm:p-8">
           <div className="mb-7 text-center">
-            {brand.logo ? <img src={brand.logo} alt={brand.schoolName || 'School logo'} className="mx-auto mb-4 h-16 w-16 rounded-xl object-contain" /> : <img src="/brand/logo-no-tagline-color.svg" alt="NEXTECH" className="mx-auto mb-3 h-auto w-56 max-w-full object-contain" />}
+            <img src="/brand/logo-no-tagline-color.svg" alt="NEXTECH" className="mx-auto mb-3 h-auto w-56 max-w-full object-contain" />
             <p className="text-sm font-semibold uppercase tracking-[0.18em] text-nextech-600">SCHOOL MANAGEMENT SYSTEM</p>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">{isParent ? 'Parent Portal' : (brand.schoolName || brand.shortName)}</h1>
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">{isParent ? 'Parent Portal' : 'Sign in to NEXTECH SMS'}</h1>
             <p className="mt-2 text-sm text-slate-500">{isParent ? 'Sign in to stay connected with your children’s school.' : 'Sign in to your school workspace'}</p>
           </div>
 
@@ -101,7 +88,6 @@ export default function Login() {
             {!isParent && <label className="block">
               <span className="mb-1.5 block text-sm font-medium text-slate-700">School code</span>
               <input name="schoolCode" value={form.schoolCode} onChange={update} autoComplete="organization" maxLength={40} required placeholder="e.g. NXT-ABC123" className="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-slate-900 outline-none transition focus:border-nextech-500 focus:ring-4 focus:ring-blue-100" />
-              {brandError && <span className="mt-1 block text-xs text-amber-700">{brandError}</span>}
             </label>}
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium text-slate-700">Email address</span>
