@@ -25,7 +25,7 @@
 
 ## Launch-readiness work
 
-Items 1–4 are complete. Item 4 added native Cloudflare Workers Rate Limiting bindings for authentication burst limits across isolates within a Cloudflare location, while retaining existing Express per-isolate windows. No new dependency, paid service, database, KV namespace, Durable Object or secret was added or changed. Backend CI run `51967968507` and Cloudflare dev deployment `51967968397` passed on backend code commit `1fd5a5d28cd0e5c2c69fb6de52895c056199b0fd`; backend progress/security documentation is on `cbd030f240dff27d12cf6a4878d2d32db921273f`. The shared counters are approximate and per location, not a strict worldwide quota. The frontend was unchanged for items 2–4; this file records the shared checklist. The ordered checklist and current status of items 1–10 are maintained in the backend repository's `PROGRESS.md`.
+Items 1–4 are complete. Item 5 is blocked pending owner-run non-disclosing HMAC fingerprints: Render and Cloudflare APIs expose environment/secret names but not values, so matching variable names cannot establish shared values. A read-only Neon audit found `nextech_worker` is the current Cloudflare Hyperdrive role (`BYPASSRLS=false`), while `nextech_api` has `BYPASSRLS=true` and elevated role/database privileges; no credentials were changed. Item 6 is complete: the three approved legacy Render services remain suspended, while `smartschool-api`, `ibno-abbas-backend-testing` and the React testing service remain active. Backend inventory/progress commit `0c382eef3114372ae0b01135765aaa290deed908`. The frontend was unchanged for items 2–6; this file records the shared checklist. The ordered checklist and current status of items 1–10 are maintained in the backend repository's `PROGRESS.md`.
 
 ## Rules
 
