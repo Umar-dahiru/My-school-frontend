@@ -25,7 +25,7 @@
 
 ## Launch-readiness work
 
-The ordered checklist and shared status of items 1–10 are maintained in the backend repository's `PROGRESS.md`. Update this file after frontend-affecting items and record the frontend commit/CI/deployment evidence.
+Item 1 documentation reconciliation is complete. Backend CI run `51959733823`, Cloudflare deploy run `51959733787`, frontend CI run `51959752640`, and Render deploy `dep-dcnso1142hec73cj569g` all passed/live. The ordered checklist and shared status of items 1–10 are maintained in the backend repository's `PROGRESS.md`.
 
 ## Rules
 
