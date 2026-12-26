@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { Activity, BarChart3, BookOpen, CalendarDays, CheckCircle2, FileText, GraduationCap, Layers, LayoutDashboard, LogOut, Megaphone, Menu, Moon, School, Settings, ShieldCheck, Sun, TrendingUp, UserRound, Users, X, ClipboardPenLine } from 'lucide-react';
 import { clearSession, savedUser, token } from '../../../js/api.js';
-import NextechSymbol from '../nextech-symbol.svg';
+const NextechSymbol = '/brand/symbol-color.svg';
 import ProfileAvatar from './ProfileAvatar.jsx';
 import WorkspaceToastHost from './WorkspaceToastHost.jsx';
 
