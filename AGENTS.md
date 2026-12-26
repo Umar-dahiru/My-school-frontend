@@ -29,7 +29,7 @@
 - Phase 0 fixed-layout rule: all four sample templates always render their authored sections (header, student details, subject results, attendance, performance summary, grade key, affective and psychomotor tables, school summary, principal/class-teacher comments and signatures, and footer). Legacy per-section visibility flags in `report_level_layouts` and legacy visibility values in `report_card_settings.settings.show` are retained for compatibility/history but must never hide fixed-template sections or columns. Missing section data renders dashes; empty sections remain present.
 - The only report-sheet visibility controls are the Tier 3 student-photo toggle and verification-QR toggle. The school logo is shown whenever one exists; legacy `showLogo` remains stored but has no UI toggle and is ignored by the renderer. Do not expose or honor stamp, watermark, page-border, attendance, grade-key, summary, comments, domain, fee, or column visibility switches.
 - Only the four `sample:true` designs are selectable for generated report cards. Legacy non-sample designs remain available only for compatibility/fixtures and must not be selected by the report PDF pipeline. A missing or unsupported section design resolves to `classic-green-sample`.
-- Phase 0 was accepted by the owner. Step 7 is in progress on `dev`: the Browse template gallery and per-section save flow use the existing `designByLevel` JSONB setting; teacher development-rating entry must apply the selected section template's trait mapping. Classic Green and Fresh Green Cards use `comingKings`; Modern Blue and Navy Sidebar use `citadelDemo`. Preserve all saved rating values and historical snapshots. Verify frontend/backend CI and Render/Cloudflare deployments, then stop for owner feedback before Phase 2.
+- Phase 0–5 are recorded as implemented. The Browse template gallery, per-section save flow, trait mapping, four sample designs, profile-picture flows and QR integration are part of the current product scope. Phase 6 and launch-readiness evidence are tracked in the repository `PROGRESS.md`; do not claim completion without the recorded tests/deployment or owner browser evidence.
 - The frontend CI workflow must run on pushes and pull requests targeting `dev` as well as the existing protected branches.
 
 - Development assessments use the fixed 14-trait master catalog and each report template's declared trait mapping. Existing rating values, legacy keys and historical settings snapshots are preserved; non-master traits are hidden, not deleted. The existing rating scale remains authoritative.
@@ -47,7 +47,7 @@
 - The agent-designed Step 6 report samples are named Classic Green (`classic-green-sample`) and Classic Blue (`classic-blue-sample`). Their template palettes are fixed by the design definition and must not be overwritten by generic report appearance settings.
 - Fake School PDF fixtures must derive each summary total, maximum possible score and average from the exact subject rows rendered in that PDF. Keep two-CA and three-CA fixtures independently calculated.
 
-- Step 6 includes four sample designs: Classic Green (`classic-green-sample`), Classic Blue (`classic-blue-sample`), Coming King's Academy recreation (`coming-kings-original-sample`), and Citadel Demo Academy recreation (`citadel-original-sample`). Keep each ID unique and all four marked `sample:true`. Photo and QR display must follow the existing Tier 3 toggles; do not add fields or begin Step 7 until approved.
+- The four sample designs are Classic Green (`classic-green-sample`), Classic Blue (`classic-blue-sample`), Coming King's Academy recreation (`coming-kings-original-sample`), and Citadel Demo Academy recreation (`citadel-original-sample`). Keep each ID unique and all four marked `sample:true`. Photo and QR display follow the existing Tier 3 toggles.
 - The original academy recreations are currently based on the owner's written layout descriptions; do not claim pixel-accurate comparison until original image files are available and reviewed.
 
 - All four Step 6 sample designs must render through the shared PDF renderer. Normal fixtures cover photo-on and photo-off; edge fixtures use 18 subjects, a long student name, missing ratings and the applicable two-CA or three-CA configuration. Derive fixture averages from total obtained divided by total possible marks.
@@ -78,7 +78,7 @@
 - Store each section's independent choice in the existing `report_card_settings.settings.designByLevel` JSONB value through the existing `PUT /report-settings` save route. Do not add a database column or table.
 - A missing/unsupported choice must resolve to a non-blank default template. Keep template IDs unique and the gallery extensible for additional registered templates.
 - Teacher development rating entry and report display use the selected section template's Step 5 trait mapping: Classic Green and Coming King's use `comingKings`; Classic Blue and Citadel use `citadelDemo`. Preserve existing rating values, legacy keys and historical settings snapshots.
-- Keep all work on `dev`, preserve all existing assertions, verify frontend/backend CI and Render/Cloudflare deployments, then stop after Step 7 for owner feedback. Do not begin later steps.
+- Keep all work on `dev`, preserve all existing assertions, and record verification evidence in `PROGRESS.md`.
 
 ## Launch checklist (deferred security work)
 - Account-based automatic lockout after repeated wrong passwords is deferred and must not be implemented until explicitly approved. At launch, evaluate an in-memory account-aware rate limiter and lockout policy; do not add persistent lockout tables without approval.
@@ -90,3 +90,12 @@
 - Pre-login surfaces use the official NEXTECH wordmark (`logo-no-tagline-color.svg`) and the NEXTECH favicon/app icon.
 - After school authentication, use the authenticated school's own logo and name wherever available. Use the official NEXTECH symbol only as the fallback when a school logo is unavailable.
 - Preserve the supplied color, black, white, symbol, iOS and Android SVG variants for the contexts they are designed for.
+
+
+## Phase 6 and launch-readiness defaults
+- `academic_coordinator` remains restricted to read-only access to academic data in their own school; no changes until the owner defines more.
+- Payment proofs use the existing private KV-backed storage adapter. No public URLs; Worker-only access for the school's admin and the uploader. No R2.
+- One global person may have memberships in several schools/roles. Keep one active school and one active role per session; switching requires choosing the school again.
+- Rate limiting must work across Cloudflare isolates without a new paid service or dependency. If the only safe implementation needs either, stop and ask.
+- Do not rotate credentials; wait for approval of the non-disclosing fingerprint report and safe rotation plan.
+- Update `PROGRESS.md` after each autonomous checklist item. Distinguish automated CI/deployment evidence from owner-only browser checks.
