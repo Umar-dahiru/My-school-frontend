@@ -25,7 +25,7 @@
 
 ## Launch-readiness work
 
-Items 1, 2 and 3 are complete. Item 2's backend route matrix exercised all 213 route declarations, with protected school/platform/parent routes checked against the requested identities and foreign-school IDs. Item 3 added academic-coordinator read-only enforcement, private KV proof-storage boundaries and multi-role membership-bound session tests. Backend CI run `51966500014` and Cloudflare dev deployment `51966499975` passed on backend code commit `ba87dfb006b58c7aae808a04e4b1c1d0914a8761`. The frontend was unchanged for items 2–3; frontend CI run `51963561833` passed and Render deploy `dep-dcnt7j6q1p3s73cc2e20` was live on branch `dev` before this progress-only update. The ordered checklist and shared status of items 1–10 are maintained in the backend repository's `PROGRESS.md`.
+Items 1–4 are complete. Item 4 added native Cloudflare Workers Rate Limiting bindings for authentication burst limits across isolates within a Cloudflare location, while retaining existing Express per-isolate windows. No new dependency, paid service, database, KV namespace, Durable Object or secret was added or changed. Backend CI run `51967968507` and Cloudflare dev deployment `51967968397` passed on backend code commit `1fd5a5d28cd0e5c2c69fb6de52895c056199b0fd`; backend progress/security documentation is on `cbd030f240dff27d12cf6a4878d2d32db921273f`. The shared counters are approximate and per location, not a strict worldwide quota. The frontend was unchanged for items 2–4; this file records the shared checklist. The ordered checklist and current status of items 1–10 are maintained in the backend repository's `PROGRESS.md`.
 
 ## Rules
 
