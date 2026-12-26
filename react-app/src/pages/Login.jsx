@@ -4,7 +4,7 @@ import { chooseSchool, fetchSchoolBrand, signInToSchool } from '../services/scho
 import { setSession, token } from '../../../js/api.js';
 import { parentApi } from '../services/parentApi.js';
 import PasswordField from '../components/PasswordField.jsx';
-import NextechSymbol from '../nextech-symbol.svg';
+const NextechSymbol = '/brand/symbol-color.svg';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -100,9 +100,9 @@ export default function Login() {
       <div className="mx-auto flex min-h-[calc(100vh-5rem)] w-full max-w-md flex-col justify-center">
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60 sm:p-8">
           <div className="mb-7 text-center">
-            <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-[#0B2D6B] p-3"><img src={NextechSymbol} alt="NEXTECH" className="h-full w-full object-contain" /></div>
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-nextech-600">NEXTECH SMS</p>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">{isParent ? 'Parent Portal' : 'Sign in to Nextech SMS'}</h1>
+            <img src="/brand/logo-no-tagline-color.svg" alt="NEXTECH" className="mx-auto mb-4 h-auto w-56 max-w-full object-contain" />
+            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-nextech-600">SCHOOL MANAGEMENT SYSTEM</p>
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">{isParent ? 'Parent Portal' : 'Sign in to NEXTECH SMS'}</h1>
             <p className="mt-2 text-sm text-slate-500">{isParent ? 'Sign in to stay connected with your children’s school.' : 'Sign in to your school workspace'}</p>
           </div>
 
