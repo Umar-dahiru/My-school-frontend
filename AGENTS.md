@@ -83,3 +83,10 @@
 ## Launch checklist (deferred security work)
 - Account-based automatic lockout after repeated wrong passwords is deferred and must not be implemented until explicitly approved. At launch, evaluate an in-memory account-aware rate limiter and lockout policy; do not add persistent lockout tables without approval.
 - The existing in-memory five-attempts-per-minute per-IP login rate limit remains active. It is not an account lockout.
+
+
+## Official NEXTECH brand assets
+- Use the owner-supplied SVG files in `react-app/public/brand/`; do not redraw, recolor, or approximate the official logo.
+- Pre-login surfaces use the official NEXTECH wordmark (`logo-no-tagline-color.svg`) and the NEXTECH favicon/app icon.
+- After school authentication, use the authenticated school's own logo and name wherever available. Use the official NEXTECH symbol only as the fallback when a school logo is unavailable.
+- Preserve the supplied color, black, white, symbol, iOS and Android SVG variants for the contexts they are designed for.
