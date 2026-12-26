@@ -25,7 +25,7 @@
 
 ## Launch-readiness work
 
-Items 1 and 2 are complete. Item 2's backend route matrix exercised all 213 route declarations, with protected school/platform/parent routes checked against the five requested identities and foreign-school IDs. Backend CI run `51963224344` and Cloudflare dev deployment `51963224360` passed on backend commit `7846fa6472d39cc1a1de9189e627c0919af6ac2a`. The frontend was unchanged for item 2; frontend CI run `51960092082` passed and Render deploy `dep-dcnspdk9v7es73co8r7g` is live on branch `dev`. The ordered checklist and shared status of items 1–10 are maintained in the backend repository's `PROGRESS.md`.
+Items 1, 2 and 3 are complete. Item 2's backend route matrix exercised all 213 route declarations, with protected school/platform/parent routes checked against the requested identities and foreign-school IDs. Item 3 added academic-coordinator read-only enforcement, private KV proof-storage boundaries and multi-role membership-bound session tests. Backend CI run `51966500014` and Cloudflare dev deployment `51966499975` passed on backend code commit `ba87dfb006b58c7aae808a04e4b1c1d0914a8761`. The frontend was unchanged for items 2–3; frontend CI run `51963561833` passed and Render deploy `dep-dcnt7j6q1p3s73cc2e20` was live on branch `dev` before this progress-only update. The ordered checklist and shared status of items 1–10 are maintained in the backend repository's `PROGRESS.md`.
 
 ## Rules
 
