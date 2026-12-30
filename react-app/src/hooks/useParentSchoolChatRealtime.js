@@ -110,6 +110,7 @@ export function useParentSchoolChatRealtime({ schoolId, conversationId, getToken
         startPolling();
         connect();
       } else {
+        startPolling();
         pollOnce();
       }
     };
