@@ -46,7 +46,7 @@ test('classification follows configured grading bands and central thresholds', (
   assert.equal(classifyAttendance(89.99), 'Some concerns');
   assert.equal(classifyAttendance(75), 'Some concerns');
   assert.equal(classifyAttendance(74.99), 'Needs attention');
-  const lateCountsAsPresent = generateLocalReportComment({ enabled: true, name: 'Amina', average: 85, gradingBands, attendance: { present: 80, late: 10, opened: 100 }, ratings: {}, level: 'Primary 4' });
+  const lateCountsAsPresent = generateLocalReportComment({ enabled: true, name: 'Amina', average: 85, gradingBands, attendance: { present: 80, late: 10, opened: 100 }, attendancePercent: 20, ratings: {}, level: 'Primary 4' });
   assert.equal(lateCountsAsPresent.parts.attendance.category, 'Good');
   assert.equal(classifyBehaviour({ affective: { punctuality: 4 }, psychomotor: { craft: 5 } }), 'Positive');
   assert.equal(classifyBehaviour({ affective: { punctuality: 3 }, psychomotor: { craft: 3 } }), 'Developing');
