@@ -1,0 +1,135 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  COMMENT_NEGATIVE_TERMS,
+  classifyAcademicBand,
+  classifyAttendance,
+  classifyBehaviour,
+  generateLocalReportComment,
+} from './localReportCommentBank.js';
+
+const gradingBands = [
+  { grade: 'A', min: 80 },
+  { grade: 'B', min: 70 },
+  { grade: 'C', min: 60 },
+  { grade: 'D', min: 50 },
+  { grade: 'E', min: 45 },
+  { grade: 'F', min: 0 },
+];
+const academicCases = [
+  ['Excellent', 85],
+  ['Good', 75],
+  ['Fair', 65],
+  ['Fair', 55],
+  ['Fair', 47],
+  ['Needs improvement', 30],
+];
+const attendanceCases = [
+  ['Good', 95],
+  ['Some concerns', 82],
+  ['Needs attention', 60],
+];
+const behaviourCases = [
+  ['Positive', 5],
+  ['Developing', 3],
+  ['Needs support', 2],
+];
+const variants = [0, 1, 2];
+const words = value => value.trim().split(/\s+/).filter(Boolean).length;
+
+test('classification follows configured grading bands and central thresholds', () => {
+  assert.equal(classifyAcademicBand(85, gradingBands), 'Excellent');
+  assert.equal(classifyAcademicBand(75, gradingBands), 'Good');
+  assert.equal(classifyAcademicBand(65, gradingBands), 'Fair');
+  assert.equal(classifyAcademicBand(30, gradingBands), 'Needs improvement');
+  assert.equal(classifyAcademicBand(null, gradingBands), null);
+  assert.equal(classifyAttendance(90), 'Good');
+  assert.equal(classifyAttendance(89.99), 'Some concerns');
+  assert.equal(classifyAttendance(75), 'Some concerns');
+  assert.equal(classifyAttendance(74.99), 'Needs attention');
+  assert.equal(classifyBehaviour({ affective: { punctuality: 4 }, psychomotor: { craft: 5 } }), 'Positive');
+  assert.equal(classifyBehaviour({ affective: { punctuality: 3 }, psychomotor: { craft: 3 } }), 'Developing');
+  assert.equal(classifyBehaviour({ affective: { punctuality: 1 }, psychomotor: { craft: 2 } }), 'Needs support');
+  assert.equal(classifyBehaviour({ affective: { punctuality: null } }), null);
+});
+
+for (const [level, expectedGroup] of [['Primary 4', 'nurseryPrimary'], ['JSS 2', 'jss'], ['SSS 2', 'sss']]) {
+  test(level + ': every academic × attendance × behaviour category and wording combination matches its source categories', () => {
+    let combinations = 0;
+    for (const [academicCategory, average] of academicCases) {
+      for (const [attendanceCategory, attendancePercent] of attendanceCases) {
+        for (const [behaviourCategory, rating] of behaviourCases) {
+          for (const academicVariant of variants) {
+            for (const attendanceVariant of variants) {
+              for (const behaviourVariant of variants) {
+                const result = generateLocalReportComment({
+                  enabled: true,
+                  name: 'Amina Yusuf',
+                  average,
+                  gradingBands,
+                  attendancePercent,
+                  ratings: { affective: { punctuality: rating }, psychomotor: { craft: rating } },
+                  level,
+                  variants: { academic: academicVariant, attendance: attendanceVariant, behaviour: behaviourVariant },
+                });
+                assert.equal(result.parts.academic.category, academicCategory);
+                assert.equal(result.parts.attendance.category, attendanceCategory);
+                assert.equal(result.parts.behaviour.category, behaviourCategory);
+                assert.match(result.text, /^Amina\b/);
+                assert.ok(words(result.text) >= 25 && words(result.text) <= 45,
+                  level + ' comment length ' + words(result.text) + ': ' + result.text);
+                assert.equal(Boolean(result.parts.closing), expectedGroup === 'sss');
+                combinations += 1;
+              }
+            }
+          }
+        }
+      }
+    }
+    assert.equal(combinations, 972);
+  });
+}
+
+for (const level of ['Nursery 2', 'Primary 5', 'JSS 1', 'SSS 1']) {
+  test(level + ': Good attendance and Positive behaviour wordings contain no prohibited negative terms', () => {
+    for (const attendancePercent of [90, 95, 100]) {
+      for (const rating of [4, 4.5, 5]) {
+        const result = generateLocalReportComment({
+          enabled: true, name: 'Amina Yusuf', average: 85, gradingBands,
+          attendancePercent, ratings: { affective: { punctuality: rating }, psychomotor: { craft: rating } }, level,
+        });
+        const sentences = [result.parts.attendance.text, result.parts.behaviour.text];
+        for (const sentence of sentences) {
+          const lower = sentence.toLowerCase();
+          for (const term of COMMENT_NEGATIVE_TERMS) {
+            assert.equal(lower.includes(term), false, 'Unexpected "' + term + '" in: ' + sentence);
+          }
+        }
+      }
+    }
+  });
+}
+
+test('missing marks return no suggestion and a friendly message', () => {
+  const result = generateLocalReportComment({ enabled: true, name: 'Amina', average: null, gradingBands });
+  assert.equal(result.text, '');
+  assert.match(result.message, /Marks are not available/);
+});
+
+test('missing attendance and trait ratings omit only those parts', () => {
+  const result = generateLocalReportComment({
+    enabled: true, name: 'Amina Yusuf', average: 85, gradingBands, level: 'Primary 3',
+    attendancePercent: null, ratings: {},
+  });
+  assert.equal(result.parts.academic.category, 'Excellent');
+  assert.equal(result.parts.attendance, null);
+  assert.equal(result.parts.behaviour, null);
+  assert.equal(result.text, result.parts.academic.text);
+});
+
+test('the bank is disabled by default and does not generate text', () => {
+  const result = generateLocalReportComment({ name: 'Amina', average: 85, gradingBands, level: 'JSS 2' });
+  assert.equal(result.enabled, false);
+  assert.equal(result.text, '');
+  assert.match(result.message, /switched off/);
+});
