@@ -74,6 +74,7 @@ export const parentApi = {
   async getChatConversations(schoolId) { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations'); },
   async startChatConversation(schoolId, studentId, recipientKind) { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations', { method: 'POST', body: { studentId, recipientKind } }); },
   async getChatMessages(schoolId, conversationId) { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations/' + encodeURIComponent(conversationId) + '/messages'); },
+  async getChatRealtimeToken(schoolId, conversationId) { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations/' + encodeURIComponent(conversationId) + '/realtime-token', { method: 'POST' }); },
   async sendChatMessage(schoolId, conversationId, body) { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations/' + encodeURIComponent(conversationId) + '/messages', { method: 'POST', body: { body } }); },
   async getLinkRequests() { return get('/parent-links/requests'); },
   async decideLinkRequest(id, decision, note = '') { return patch('/parent-links/' + encodeURIComponent(id) + '/decision', { decision, note }); },
