@@ -18,7 +18,7 @@ function mergeMessages(setMessages, incoming) {
  * and only when the socket is unavailable. Re-fetch after reconnect to catch
  * messages sent during a network gap; merge by message ID to suppress repeats.
  */
-export function useParentSchoolChatRealtime({ schoolId, conversationId, getToken, fetchMessages, setMessages }) {
+export function useParentSchoolChatRealtime({ schoolId, conversationId, getToken, fetchMessages, markRead, setMessages }) {
   useEffect(() => {
     if (!schoolId || !conversationId) return undefined;
     let disposed = false;
@@ -37,7 +37,10 @@ export function useParentSchoolChatRealtime({ schoolId, conversationId, getToken
       if (disposed || document.hidden) return;
       try {
         const result = await fetchMessages();
-        if (!disposed) mergeMessages(setMessages, result.data || []);
+        if (!disposed) {
+          mergeMessages(setMessages, result.data || []);
+          await markRead?.();
+        }
       } catch {}
     };
     const startPolling = () => {
@@ -63,6 +66,7 @@ export function useParentSchoolChatRealtime({ schoolId, conversationId, getToken
           socketReady = true;
           stopPolling();
           pollOnce();
+          markRead?.().catch(() => {});
           heartbeatTimer = setInterval(() => {
             if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'ping' }));
           }, 25000);
@@ -72,6 +76,7 @@ export function useParentSchoolChatRealtime({ schoolId, conversationId, getToken
           try { payload = JSON.parse(String(event.data)); } catch { return; }
           if (payload?.type === 'message' && payload.conversationId === conversationId && payload.message) {
             mergeMessages(setMessages, [payload.message]);
+            markRead?.().catch(() => {});
           }
         };
         socket.onclose = () => {
@@ -124,5 +129,5 @@ export function useParentSchoolChatRealtime({ schoolId, conversationId, getToken
         socket.close();
       }
     };
-  }, [schoolId, conversationId, getToken, fetchMessages, setMessages]);
+  }, [schoolId, conversationId, getToken, fetchMessages, markRead, setMessages]);
 }
