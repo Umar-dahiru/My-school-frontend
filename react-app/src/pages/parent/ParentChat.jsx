@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useParentSchoolChatRealtime } from '../../hooks/useParentSchoolChatRealtime.js';
 import { Link, useLocation } from 'react-router-dom';
 import { MessageCircle, Plus, Send } from 'lucide-react';
 import { parentApi } from '../../services/parentApi.js';
@@ -27,6 +28,9 @@ export default function ParentChat() {
   const bottomRef = useRef(null);
   const school = useMemo(() => schools.find(item => item.schoolId === schoolId), [schools, schoolId]);
   const activeConversation = conversations.find(item => item.id === conversationId);
+  const getRealtimeToken = useCallback(() => parentApi.getChatRealtimeToken(schoolId, conversationId), [schoolId, conversationId]);
+  const fetchRealtimeMessages = useCallback(() => parentApi.getChatMessages(schoolId, conversationId), [schoolId, conversationId]);
+  useParentSchoolChatRealtime({ schoolId, conversationId, getToken: getRealtimeToken, fetchMessages: fetchRealtimeMessages, setMessages });
 
   async function loadConversations(id, keepSelection = true) {
     const result = await parentApi.getChatConversations(id);
