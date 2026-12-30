@@ -108,3 +108,13 @@ Items 1–4 are complete. Item 5 is blocked pending owner-run HMAC fingerprints 
 - No paid plan, payment method, card, new Worker, Neon database or package dependency was enabled. The only SQLite storage created was the one Durable Object probe instance explicitly requested for the free-plan test.
 - The old Render backend test service remains suspended and was not resumed or repointed. The active Render deployment in this workflow is the React static preview; the API runs on Cloudflare.
 - Phase 2 chat and Phase 3 AI are reports only. Do not build either until the owner approves.
+
+
+## 2026-12-30 — Parent-school chat stage 2
+
+- Replaced the Parent Portal's mock-only chat demo with API-backed conversation and message screens.
+- Added the staff workspace chat screen for school admins and teachers, using the same authenticated Worker API.
+- Added parent and staff navigation entries. The UI limits messages to 2,000 characters and displays the approved 90-day retention notice.
+- No polling, Durable Object relay, unread badge, reports, blocks or quiet hours are included yet; those remain stage 3 and stage 4.
+- Added frontend contract tests for the API-backed screens. CI and the Render preview deployment must pass before this stage is considered verified.
+- The reviewer-provided local report-comment wording is a review-only specification. No comment bank or suggestion control has been added or enabled.
