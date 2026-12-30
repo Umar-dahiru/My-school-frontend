@@ -254,7 +254,7 @@ export default function AssessmentsPage() {
     const result = generateLocalReportComment({
       enabled: commentBankEnabled,
       name: student.name,
-      average: report.average,
+      average: report.unroundedAverage ?? report.average,
       gradingBands: report.gradingBands || [],
       attendance: report.attendance || null,
       attendancePercent: report.attendanceRate,
