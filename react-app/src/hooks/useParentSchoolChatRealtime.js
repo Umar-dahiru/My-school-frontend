@@ -14,9 +14,9 @@ function mergeMessages(setMessages, incoming) {
 }
 
 /**
- * Prefer the Durable Object relay. Poll every 20 seconds only while visible
- * and only when the socket is unavailable. Re-fetch after reconnect to catch
- * messages sent during a network gap; merge by message ID to suppress repeats.
+ * Prefer the Durable Object relay for immediate delivery. Poll every 20 seconds
+ * without a socket and every 30 seconds as a visible-tab safety net while connected.
+ * Stop polling while hidden; merge by message ID to suppress repeated messages.
  */
 export function useParentSchoolChatRealtime({ schoolId, conversationId, getToken, fetchMessages, markRead, setMessages }) {
   useEffect(() => {
@@ -66,8 +66,6 @@ export function useParentSchoolChatRealtime({ schoolId, conversationId, getToken
           connecting = false;
           socketReady = true;
           startPolling();
-          pollOnce();
-          markRead?.().catch(() => {});
           heartbeatTimer = setInterval(() => {
             if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'ping' }));
           }, 25000);
