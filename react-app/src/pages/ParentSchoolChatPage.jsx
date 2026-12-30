@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useParentSchoolChatRealtime } from '../hooks/useParentSchoolChatRealtime.js';
 import { MessageCircle, Send } from 'lucide-react';
 import { get, post, savedUser } from '../../../js/api.js';
 
@@ -20,6 +21,9 @@ export default function ParentSchoolChatPage() {
   const [error, setError] = useState('');
   const bottomRef = useRef(null);
   const active = conversations.find(item => item.id === conversationId);
+  const getRealtimeToken = useCallback(() => post('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations/' + encodeURIComponent(conversationId) + '/realtime-token'), [schoolId, conversationId]);
+  const fetchRealtimeMessages = useCallback(() => get('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations/' + encodeURIComponent(conversationId) + '/messages'), [schoolId, conversationId]);
+  useParentSchoolChatRealtime({ schoolId, conversationId, getToken: getRealtimeToken, fetchMessages: fetchRealtimeMessages, setMessages });
 
   async function loadConversations(selectFirst = false) {
     const result = await get('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations');
