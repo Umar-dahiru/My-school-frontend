@@ -36,7 +36,7 @@ export default function ParentChat() {
   const school = useMemo(() => schools.find(item => item.schoolId === schoolId), [schools, schoolId]);
   const activeConversation = conversations.find(item => item.id === conversationId);
   const getRealtimeToken = useCallback(() => parentApi.getChatRealtimeToken(schoolId, conversationId), [schoolId, conversationId]);
-  const fetchRealtimeMessages = useCallback(() => parentApi.getChatMessages(schoolId, conversationId), [schoolId, conversationId]);
+  const fetchRealtimeMessages = useCallback(afterId => parentApi.getChatMessages(schoolId, conversationId, afterId), [schoolId, conversationId]);
   const markRealtimeRead = useCallback(() => parentApi.markChatRead(schoolId, conversationId), [schoolId, conversationId]);
   useParentSchoolChatRealtime({ schoolId, conversationId, getToken: getRealtimeToken, fetchMessages: fetchRealtimeMessages, markRead: markRealtimeRead, setMessages });
   const refreshConversations = useCallback(async () => {
