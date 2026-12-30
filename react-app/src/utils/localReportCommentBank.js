@@ -123,6 +123,11 @@ const SSS_CLOSING = {
   "Needs improvement": "Urgent and focused preparation is needed before the external examinations.",
 };
 export const LOCAL_REPORT_COMMENT_BANK_ENABLED = false;
+export const LOCAL_COMMENT_THRESHOLDS = Object.freeze({
+  academic: { highest: "Excellent", secondHighest: "Good", middle: "Fair", lowest: "Needs improvement" },
+  attendance: { goodAtLeast: 90, someConcernsAtLeast: 75 },
+  behaviour: { positiveAtLeast: 4, developingAtLeast: 3, normalizedMinimum: 1, normalizedMaximum: 5 },
+});
 export const COMMENT_NEGATIVE_TERMS = ["absent", "missed", "irregular", "poor", "concern", "improve"];
 
 export function classifyAcademicBand(average, gradingBands) {
@@ -135,32 +140,36 @@ export function classifyAcademicBand(average, gradingBands) {
   const index = bands.findIndex((band, position) => score >= Number(band.min)
     && (position === 0 || score < Number(bands[position - 1].min)));
   if (index < 0) return "Needs improvement";
-  if (index === 0) return "Excellent";
-  if (index === 1) return "Good";
-  if (index === bands.length - 1) return "Needs improvement";
-  return "Fair";
+  if (index === 0) return LOCAL_COMMENT_THRESHOLDS.academic.highest;
+  if (index === 1) return LOCAL_COMMENT_THRESHOLDS.academic.secondHighest;
+  if (index === bands.length - 1) return LOCAL_COMMENT_THRESHOLDS.academic.lowest;
+  return LOCAL_COMMENT_THRESHOLDS.academic.middle;
 }
 
 export function classifyAttendance(attendancePercent) {
   const value = Number(attendancePercent);
   if (attendancePercent == null || attendancePercent === "" || !Number.isFinite(value)) return null;
-  if (value >= 90) return "Good";
-  if (value >= 75) return "Some concerns";
+  if (value >= LOCAL_COMMENT_THRESHOLDS.attendance.goodAtLeast) return "Good";
+  if (value >= LOCAL_COMMENT_THRESHOLDS.attendance.someConcernsAtLeast) return "Some concerns";
   return "Needs attention";
 }
 
 export function classifyBehaviour(ratings, ratingScale = []) {
   const configured = [...(ratingScale || [])].map(item => Number(item.score)).filter(Number.isFinite).sort((a, b) => a - b);
-  const minimum = configured.length > 1 ? configured[0] : 1;
-  const maximum = configured.length > 1 ? configured[configured.length - 1] : 5;
-  const normalize = value => maximum > minimum ? 1 + ((value - minimum) / (maximum - minimum)) * 4 : value;
+  const minimum = configured.length > 1 ? configured[0] : LOCAL_COMMENT_THRESHOLDS.behaviour.normalizedMinimum;
+  const maximum = configured.length > 1 ? configured[configured.length - 1] : LOCAL_COMMENT_THRESHOLDS.behaviour.normalizedMaximum;
+  const normalize = value => maximum > minimum
+    ? LOCAL_COMMENT_THRESHOLDS.behaviour.normalizedMinimum
+      + ((value - minimum) / (maximum - minimum))
+      * (LOCAL_COMMENT_THRESHOLDS.behaviour.normalizedMaximum - LOCAL_COMMENT_THRESHOLDS.behaviour.normalizedMinimum)
+    : value;
   const values = Object.values(ratings || {}).flatMap(group => Object.values(group || {}))
     .map(Number).filter(value => Number.isFinite(value) && value >= minimum && value <= maximum)
     .map(normalize);
   if (!values.length) return null;
   const average = values.reduce((sum, value) => sum + value, 0) / values.length;
-  if (average >= 4) return "Positive";
-  if (average >= 3) return "Developing";
+  if (average >= LOCAL_COMMENT_THRESHOLDS.behaviour.positiveAtLeast) return "Positive";
+  if (average >= LOCAL_COMMENT_THRESHOLDS.behaviour.developingAtLeast) return "Developing";
   return "Needs support";
 }
 
