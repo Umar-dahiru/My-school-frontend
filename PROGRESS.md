@@ -103,7 +103,7 @@ Items 1–4 are complete. Item 5 is blocked pending owner-run HMAC fingerprints 
 
 ## Final verification record — 30 December 2026
 - Backend dev HEAD at this record: 4670dab30593521b5ae06a790859298077645188. Backend CI passed and the Cloudflare dev Worker deployment passed on this commit.
-- Frontend dev HEAD at this record: 30ee7a20f613078c1a788421d27bb2c60357cd1e. Frontend CI and the Render React static-site deployment are being verified for this final documentation commit; the preceding frontend commit bfe623c1206effebb7f770b0246bf09d44654759 passed CI and was live on Render.
+- Frontend code/deployment commit verified: d00e18dfb8652a246868914cacd3efe27521e02f. Frontend CI and Render React static-site deployment both passed.
 - The Durable Object SQLite/WebSocket Hibernation smoke test passed in the Cloudflare deployment workflow on commit 9fe7c635155cdcff9f9686ab5065a3d5eb275b01. The temporary public probe path and workflow smoke step were removed afterward; the SQLite test class and binding remain on the existing Worker.
 - No paid plan, payment method, card, new Worker, Neon database or package dependency was enabled. The only SQLite storage created was the one Durable Object probe instance explicitly requested for the free-plan test.
 - The old Render backend test service remains suspended and was not resumed or repointed. The active Render deployment in this workflow is the React static preview; the API runs on Cloudflare.
