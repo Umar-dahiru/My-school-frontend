@@ -76,6 +76,12 @@ export const parentApi = {
   async getChatMessages(schoolId, conversationId) { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations/' + encodeURIComponent(conversationId) + '/messages'); },
   async getChatRealtimeToken(schoolId, conversationId) { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations/' + encodeURIComponent(conversationId) + '/realtime-token', { method: 'POST' }); },
   async sendChatMessage(schoolId, conversationId, body) { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations/' + encodeURIComponent(conversationId) + '/messages', { method: 'POST', body: { body } }); },
+  async markChatRead(schoolId, conversationId) { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations/' + encodeURIComponent(conversationId) + '/read', { method: 'POST' }); },
+  async blockChatConversation(schoolId, conversationId) { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations/' + encodeURIComponent(conversationId) + '/block', { method: 'POST' }); },
+  async unblockChatConversation(schoolId, conversationId) { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations/' + encodeURIComponent(conversationId) + '/unblock', { method: 'POST' }); },
+  async reportChatMessage(schoolId, conversationId, messageId, reason, details = '') { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations/' + encodeURIComponent(conversationId) + '/reports', { method: 'POST', body: { messageId, reason, details } }); },
+  async getChatPreferences(schoolId) { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/preferences'); },
+  async saveChatPreferences(schoolId, preferences) { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/preferences', { method: 'PUT', body: preferences }); },
   async getLinkRequests() { return get('/parent-links/requests'); },
   async decideLinkRequest(id, decision, note = '') { return patch('/parent-links/' + encodeURIComponent(id) + '/decision', { decision, note }); },
 };
