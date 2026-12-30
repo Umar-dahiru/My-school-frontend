@@ -28,6 +28,7 @@ export function useParentSchoolChatRealtime({ schoolId, conversationId, getToken
     let heartbeatTimer = null;
     let socketReady = false;
     let connecting = false;
+    let lastMessageId = null;
 
     const stopPolling = () => {
       if (pollTimer) clearInterval(pollTimer);
@@ -36,9 +37,11 @@ export function useParentSchoolChatRealtime({ schoolId, conversationId, getToken
     const pollOnce = async () => {
       if (disposed || document.hidden) return;
       try {
-        const result = await fetchMessages();
+        const result = await fetchMessages(lastMessageId);
         if (!disposed) {
-          mergeMessages(setMessages, result.data || []);
+          const rows = result.data || [];
+          mergeMessages(setMessages, rows);
+          if (rows.length) lastMessageId = rows[rows.length - 1].id;
           await markRead?.();
         }
       } catch {}
@@ -75,6 +78,7 @@ export function useParentSchoolChatRealtime({ schoolId, conversationId, getToken
           try { payload = JSON.parse(String(event.data)); } catch { return; }
           if (payload?.type === 'message' && payload.conversationId === conversationId && payload.message) {
             mergeMessages(setMessages, [payload.message]);
+            lastMessageId = payload.message.id;
             markRead?.().catch(() => {});
           }
         };
