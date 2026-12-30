@@ -6,6 +6,7 @@ const parentApi = await readFile(new URL('../services/parentApi.js', import.meta
 const parentScreen = await readFile(new URL('../pages/parent/ParentChat.jsx', import.meta.url), 'utf8');
 const staffScreen = await readFile(new URL('../pages/ParentSchoolChatPage.jsx', import.meta.url), 'utf8');
 const app = await readFile(new URL('../App.jsx', import.meta.url), 'utf8');
+const realtimeHook = await readFile(new URL('../hooks/useParentSchoolChatRealtime.js', import.meta.url), 'utf8');
 
 test('parent chat uses authenticated API methods rather than mock conversation data', () => {
   assert.match(parentApi, /getChatConversations/);
@@ -34,4 +35,15 @@ test('staff chat is routed inside the authenticated school workspace', () => {
 test('chat screens do not expose message deletion controls', () => {
   assert.doesNotMatch(parentScreen, /deleteMessage|router\.delete|method:\s*['"]DELETE['"]/i);
   assert.doesNotMatch(staffScreen, /deleteMessage|router\.delete|method:\s*['"]DELETE['"]/i);
+});
+
+test('parent and staff chat use the signed Durable Object relay with visible-tab polling fallback', () => {
+  assert.match(parentApi, /getChatRealtimeToken/);
+  assert.match(parentScreen, /useParentSchoolChatRealtime/);
+  assert.match(staffScreen, /useParentSchoolChatRealtime/);
+  assert.match(realtimeHook, /new WebSocket\(url\)/);
+  assert.match(realtimeHook, /setInterval\(pollOnce, 20000\)/);
+  assert.match(realtimeHook, /if \(disposed \|\| document\.hidden \|\| socketReady \|\| pollTimer\) return/);
+  assert.match(realtimeHook, /visibilitychange/);
+  assert.match(realtimeHook, /new Map\(\(current \|\| \[\]\)\.map\(item => \[String\(item\.id\), item\]\)\)/);
 });
