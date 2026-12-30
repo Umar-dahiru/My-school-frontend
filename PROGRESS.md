@@ -123,4 +123,4 @@ Items 1–4 are complete. Item 5 is blocked pending owner-run HMAC fingerprints 
 - No-pronoun cleanup: “Keep it up” and “We will keep supporting” were changed to “Continue the good work” and “Class support will continue”; “what we expect” and “keep working at it” were also rewritten to avoid pronouns.
 - Academic mapping, attendance thresholds and trait-rating thresholds remain central configuration requirements. No suggestions appear without marks; missing attendance or trait data omits only that part.
 - Parent Portal chat now uses the authenticated backend API instead of mock local messages. Staff chat has its own authenticated school-workspace screen. Both screens cap text at 2,000 characters.
-- Frontend CI and Render preview deployment are pending for the latest screen commit. No comment bank is enabled.
+- Frontend CI passed on screen commit `2b00f3af4f029b644604d1110a2314d603e94823`: JavaScript syntax, existing report-layout/PDF tests, sample-template PDF rendering, 360px settings screenshots and the React production build all passed. Render React preview deployment for the same commit is live. No comment bank is enabled.
