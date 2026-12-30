@@ -33,7 +33,7 @@ export default function ParentSchoolChatPage() {
   const bottomRef = useRef(null);
   const active = conversations.find(item => item.id === conversationId);
   const getRealtimeToken = useCallback(() => post('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations/' + encodeURIComponent(conversationId) + '/realtime-token'), [schoolId, conversationId]);
-  const fetchRealtimeMessages = useCallback(() => get('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations/' + encodeURIComponent(conversationId) + '/messages'), [schoolId, conversationId]);
+  const fetchRealtimeMessages = useCallback(afterId => get('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations/' + encodeURIComponent(conversationId) + '/messages' + (afterId ? '?afterId=' + encodeURIComponent(afterId) : '')), [schoolId, conversationId]);
   const markRealtimeRead = useCallback(() => post('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations/' + encodeURIComponent(conversationId) + '/read'), [schoolId, conversationId]);
   useParentSchoolChatRealtime({ schoolId, conversationId, getToken: getRealtimeToken, fetchMessages: fetchRealtimeMessages, markRead: markRealtimeRead, setMessages });
   const refreshConversations = useCallback(async () => {
