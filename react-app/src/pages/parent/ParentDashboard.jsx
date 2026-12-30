@@ -45,8 +45,11 @@ export default function ParentDashboard() {
   const notifications = useMemo(() => parentNotifications.filter((item) => selectedSchool === 'all' || item.schoolId === selectedSchool).sort((a,b) => new Date(b.date) - new Date(a.date)), [selectedSchool]);
   const unreadCount = notifications.filter((item) => item.unread).length;
   function openChat() {
-    if (selectedSchool === 'all') { setShowSchoolModal(true); return; }
-    navigate('/parent/chat', { state: { schoolId: selectedSchool } });
+    if (parentSchools.length === 1) {
+      navigate('/parent/chat', { state: { schoolId: parentSchools[0].schoolId } });
+      return;
+    }
+    setShowSchoolModal(true);
   }
   function selectSchoolForChat(id) { setShowSchoolModal(false); navigate('/parent/chat', { state: { schoolId: id } }); }
   async function addChildPhoto(child, file) {
@@ -85,9 +88,9 @@ export default function ParentDashboard() {
     </section>
     <section className="mt-8 grid gap-3 sm:grid-cols-2">
       <ParentSecondaryButton type="button" onClick={() => setShowChildren(true)} className="min-h-14 justify-start px-5"><span className="grid h-9 w-9 place-items-center rounded-lg bg-blue-50 text-blue-700">♧</span><span className="text-left"><span className="block">My Children</span><span className="mt-0.5 block text-xs font-normal text-slate-500">View linked student profiles</span></span></ParentSecondaryButton>
-      <ParentPrimaryButton type="button" onClick={openChat} className="min-h-14 justify-start px-5"><span className="grid h-9 w-9 place-items-center rounded-lg bg-white/15">✉</span><span className="text-left"><span className="block">Chat with Admin</span><span className="mt-0.5 block text-xs font-normal text-blue-100">Message a specific school</span></span></ParentPrimaryButton>
+      <ParentPrimaryButton type="button" onClick={openChat} className="min-h-14 justify-start px-5"><span className="grid h-9 w-9 place-items-center rounded-lg bg-white/15">✉</span><span className="text-left"><span className="block">Message your school</span><span className="mt-0.5 block text-xs font-normal text-blue-100">Contact the class teacher or school office</span></span></ParentPrimaryButton>
     </section>
-    {showSchoolModal && <ParentModal title="Choose a school first" description="Your message will go directly to the administrator of the school you select." onClose={() => setShowSchoolModal(false)}><div className="space-y-2">{linkedSchools.map((item) => <button key={item.id} onClick={() => selectSchoolForChat(item.id)} className="flex w-full items-center justify-between rounded-xl border border-slate-200 px-4 py-3 text-left transition hover:border-blue-300 hover:bg-blue-50"><span><span className="block text-sm font-semibold text-slate-900">{item.name}</span><span className="mt-0.5 block text-xs text-slate-500">{item.adminName}</span></span><span className="text-blue-700">→</span></button>)}</div></ParentModal>}
+    {showSchoolModal && <ParentModal title="Choose a school first" description="Choose an approved linked school to contact the class teacher or school office." onClose={() => setShowSchoolModal(false)}><div className="space-y-2">{parentSchools.map((item) => <button key={item.schoolId} onClick={() => selectSchoolForChat(item.schoolId)} className="flex w-full items-center justify-between rounded-xl border border-slate-200 px-4 py-3 text-left transition hover:border-blue-300 hover:bg-blue-50"><span><span className="block text-sm font-semibold text-slate-900">{item.schoolName}</span><span className="mt-0.5 block text-xs text-slate-500">Approved school link</span></span><span className="text-blue-700">→</span></button>)}</div></ParentModal>}
     {showChildren && <ParentModal title="My Children" description="Only children with an approved link to your account appear here." onClose={() => setShowChildren(false)}>
       <div className="space-y-3">{children.length ? children.map(child => <div key={child.schoolId + '-' + child.id} className="rounded-xl border border-slate-200 p-4">
         <div className="flex items-start gap-3">
