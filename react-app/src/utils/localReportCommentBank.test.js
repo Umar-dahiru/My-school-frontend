@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import {
   COMMENT_NEGATIVE_TERMS,
   LOCAL_COMMENT_THRESHOLDS,
@@ -8,6 +9,8 @@ import {
   classifyBehaviour,
   generateLocalReportComment,
 } from './localReportCommentBank.js';
+
+const assessmentPage = await readFile(new URL('../pages/AssessmentsPage.jsx', import.meta.url), 'utf8');
 
 const gradingBands = [
   { grade: 'A', min: 80 },
@@ -148,4 +151,12 @@ test('the bank is disabled by default and does not generate text', () => {
   assert.equal(result.enabled, false);
   assert.equal(result.text, '');
   assert.match(result.message, /switched off/);
+});
+
+test('teacher UI keeps the local bank off by default and exposes three local wording options', () => {
+  assert.match(assessmentPage, /useState\(LOCAL_REPORT_COMMENT_BANK_ENABLED\)/);
+  assert.match(assessmentPage, /Enable local comment suggestions \(test only\)/);
+  assert.match(assessmentPage, /Generate suggestion · Option/);
+  assert.match(assessmentPage, /unroundedAverage \?\? report\.average/);
+  assert.match(assessmentPage, /gradingBands: report\.gradingBands/);
 });
