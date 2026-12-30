@@ -111,7 +111,6 @@ export function useParentSchoolChatRealtime({ schoolId, conversationId, getToken
         connect();
       } else {
         startPolling();
-        pollOnce();
       }
     };
     document.addEventListener('visibilitychange', onVisibility);
