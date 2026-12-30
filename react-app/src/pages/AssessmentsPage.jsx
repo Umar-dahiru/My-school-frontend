@@ -1,6 +1,7 @@
 import { isSchoolAdmin } from '../roles.js';
 import * as XLSX from 'xlsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { generateLocalReportComment, LOCAL_REPORT_COMMENT_BANK_ENABLED } from '../utils/localReportCommentBank.js';
 import { useNavigate } from 'react-router-dom';
 import { get, post, put, token, savedUser } from '../../../js/api.js';
 import { useConfirmDialog } from '../components/ConfirmDialog.jsx';
@@ -55,6 +56,9 @@ export default function AssessmentsPage() {
   const [developmentData, setDevelopmentData] = useState(null);
   const [developmentStudents, setDevelopmentStudents] = useState([]);
   const [developmentRecords, setDevelopmentRecords] = useState({});
+  const [developmentReportByStudent, setDevelopmentReportByStudent] = useState({});
+  const [commentBankEnabled, setCommentBankEnabled] = useState(LOCAL_REPORT_COMMENT_BANK_ENABLED);
+  const [commentSuggestionMessages, setCommentSuggestionMessages] = useState({});
 
   const selectedClass = classes.find(item => String(item.id) === String(classId));
   const gradingConfig = selectedClass?.level ? gradingLevels[selectedClass.level] : null;
@@ -199,6 +203,9 @@ export default function AssessmentsPage() {
     if (!classId) return;
     setDevelopmentOpen(true);
     setDevelopmentLoading(true);
+    setCommentBankEnabled(LOCAL_REPORT_COMMENT_BANK_ENABLED);
+    setCommentSuggestionMessages({});
+    setDevelopmentReportByStudent({});
     setError('');
     try {
       const [studentResult, development] = await Promise.all([
@@ -211,6 +218,19 @@ export default function AssessmentsPage() {
       // trait mapping using the teacher's class access. Do not call admin-only /report-settings.
       setDevelopmentStudents(roster);
       setDevelopmentData(development);
+      try {
+        let reportPage = await get('/reports/class/' + classId + '/data', { year, term, offset: 0, limit: 50 });
+        const reportRows = [...(reportPage.students || [])];
+        let offset = reportRows.length;
+        while (reportPage.meta?.hasMore) {
+          reportPage = await get('/reports/class/' + classId + '/data', { year, term, offset, limit: 50 });
+          reportRows.push(...(reportPage.students || []));
+          offset = reportRows.length;
+        }
+        setDevelopmentReportByStudent(Object.fromEntries(reportRows.map(row => [String(row.student?.id || row.studentId), row])));
+      } catch {
+        setDevelopmentReportByStudent({});
+      }
       setDevelopmentRecords(Object.fromEntries(roster.map(student => [student.id, {
         ratings: {
           affective: { ...(saved[student.id]?.ratings?.affective || {}) },
@@ -224,6 +244,32 @@ export default function AssessmentsPage() {
     } finally {
       setDevelopmentLoading(false);
     }
+  }
+
+  function suggestDevelopmentComment(student) {
+    const report = developmentReportByStudent[String(student.id)] || {};
+    const result = generateLocalReportComment({
+      enabled: commentBankEnabled,
+      name: student.name,
+      average: report.average,
+      gradingBands: report.gradingBands || [],
+      attendance: report.attendance || null,
+      attendancePercent: report.attendanceRate,
+      ratings: developmentRecords[student.id]?.ratings || {},
+      level: selectedClass?.level || '',
+    });
+    if (!result.text) {
+      setCommentSuggestionMessages(old => ({ ...old, [student.id]: result.message || 'A comment could not be generated.' }));
+      return;
+    }
+    setDevelopmentRecords(old => ({
+      ...old,
+      [student.id]: {
+        ...(old[student.id] || { ratings: { affective: {}, psychomotor: {} } }),
+        teacherComment: result.text,
+      },
+    }));
+    setCommentSuggestionMessages(old => ({ ...old, [student.id]: 'Suggestion inserted locally. Review it before saving.' }));
   }
 
   function updateDevelopmentRating(studentId, group, traitId, rawValue) {
@@ -498,9 +544,11 @@ export default function AssessmentsPage() {
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4"><div><h2 id="development-assessment-title" className="text-lg font-bold">Development assessment · {selectedClass?.name}</h2><p className="mt-1 text-xs text-slate-500">{selectedClass?.level} · {term} {year}</p></div><button type="button" onClick={() => setDevelopmentOpen(false)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold">Close</button></header>
         {developmentLoading ? <div className="p-8 text-sm text-slate-500">Loading students and assessment settings…</div> : <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
           <p className="text-xs text-slate-500">Use the configured rating scale. Leave a rating blank when a student was not assessed. Saved ratings keep their configuration snapshot.</p>
+          <label className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm"><input type="checkbox" className="mt-0.5 h-4 w-4" checked={commentBankEnabled} onChange={event => setCommentBankEnabled(event.target.checked)}/><span><strong className="block text-amber-950">Enable local comment suggestions (test only)</strong><span className="text-xs text-amber-800">Off by default. Suggestions are generated in this browser only and are inserted only when you click the button.</span></span></label>
           {developmentStudents.map(student => <details key={student.id} className="rounded-xl border border-slate-200 p-4"><summary className="cursor-pointer font-semibold">{student.name} <span className="font-normal text-slate-500">· {student.admissionNo}</span></summary>
             <div className="mt-4 grid gap-5 md:grid-cols-2">{developmentTraits.map(([group,label,traits]) => <div key={group}><h3 className="mb-2 text-sm font-bold">{label}</h3>{traits.map(trait => <label key={trait.id} className="mb-3 block text-sm">{trait.label}<select className={cls + ' mt-1 w-full'} value={developmentRecords[student.id]?.ratings?.[group]?.[trait.id] ?? ''} onChange={e => updateDevelopmentRating(student.id,group,trait.id,e.target.value)}><option value="">Not assessed</option>{developmentScale.map(item => <option key={item.score} value={item.score}>{item.label} ({item.score})</option>)}</select></label>)}</div>)}</div>
             <label className="mt-4 block text-sm font-medium">Development comment<textarea className={cls + ' mt-1 w-full'} rows="2" maxLength="500" value={developmentRecords[student.id]?.teacherComment || ''} onChange={e => setDevelopmentRecords(old => ({ ...old, [student.id]: { ...(old[student.id] || { ratings: { affective: {}, psychomotor: {} } }), teacherComment: e.target.value } }))}/></label>
+            {commentBankEnabled && <div className="mt-2"><button type="button" onClick={() => suggestDevelopmentComment(student)} className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800">Generate local comment suggestion</button>{commentSuggestionMessages[student.id] && <p role="status" className="mt-2 text-xs text-slate-600">{commentSuggestionMessages[student.id]}</p>}</div>}
           </details>)}
           {!developmentStudents.length && <p className="rounded-xl bg-slate-50 p-5 text-sm text-slate-500">No students are available for this class and academic period.</p>}
         </div>}
