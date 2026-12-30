@@ -42,6 +42,7 @@ export default function ParentLayout() {
           {!onboarding && <div className="flex items-center gap-3">
             <nav aria-label="Parent navigation" className="flex items-center gap-1">
               <NavLink to="/parent/dashboard" className={navClass}>Home</NavLink>
+              <NavLink to="/parent/chat" className={navClass}>Messages</NavLink>
               <NavLink to="/parent/link" className={navClass}>Link a school</NavLink>
             </nav>
             <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-blue-100 text-xs font-bold text-blue-800 ring-1 ring-slate-200" aria-label={parentName ? parentName + ' profile picture' : 'Parent profile'}>
