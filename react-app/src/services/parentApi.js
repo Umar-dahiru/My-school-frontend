@@ -71,6 +71,10 @@ export const parentApi = {
   async removeProfilePhoto(schoolId) { return parentRequest('/auth/parent-profile-photo?schoolId=' + encodeURIComponent(schoolId), { method: 'DELETE' }); },
   async requestPasswordReset(email) { return parentRequest('/auth/forgot-parent-password', { method: 'POST', body: { email: email.trim() } }); },
   async resetPassword(token, newPassword) { return parentRequest('/auth/reset-parent-password', { method: 'POST', body: { token, newPassword } }); },
+  async getChatConversations(schoolId) { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations'); },
+  async startChatConversation(schoolId, studentId, recipientKind) { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations', { method: 'POST', body: { studentId, recipientKind } }); },
+  async getChatMessages(schoolId, conversationId) { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations/' + encodeURIComponent(conversationId) + '/messages'); },
+  async sendChatMessage(schoolId, conversationId, body) { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations/' + encodeURIComponent(conversationId) + '/messages', { method: 'POST', body: { body } }); },
   async getLinkRequests() { return get('/parent-links/requests'); },
   async decideLinkRequest(id, decision, note = '') { return patch('/parent-links/' + encodeURIComponent(id) + '/decision', { decision, note }); },
 };
