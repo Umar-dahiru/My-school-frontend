@@ -90,18 +90,26 @@ for (const [level, expectedGroup] of [['Primary 4', 'nurseryPrimary'], ['JSS 2',
 }
 
 for (const level of ['Nursery 2', 'Primary 5', 'JSS 1', 'SSS 1']) {
-  test(level + ': Good attendance and Positive behaviour wordings contain no prohibited negative terms', () => {
-    for (const attendancePercent of [90, 95, 100]) {
-      for (const rating of [4, 4.5, 5]) {
-        const result = generateLocalReportComment({
-          enabled: true, name: 'Amina Yusuf', average: 85, gradingBands,
-          attendancePercent, ratings: { affective: { punctuality: rating }, psychomotor: { craft: rating } }, level,
-        });
-        const sentences = [result.parts.attendance.text, result.parts.behaviour.text];
-        for (const sentence of sentences) {
-          const lower = sentence.toLowerCase();
-          for (const term of COMMENT_NEGATIVE_TERMS) {
-            assert.equal(lower.includes(term), false, 'Unexpected "' + term + '" in: ' + sentence);
+  test(level + ': Good attendance and Positive behaviour wording stays free of prohibited negative terms across all comment combinations', () => {
+    for (const [academicCategory, average] of academicCases) {
+      for (const academicVariant of variants) {
+        for (const attendanceVariant of variants) {
+          for (const behaviourVariant of variants) {
+            const result = generateLocalReportComment({
+              enabled: true, name: 'Amina Yusuf', average, gradingBands,
+              attendancePercent: 95,
+              ratings: { affective: { punctuality: 5 }, psychomotor: { craft: 5 } },
+              level,
+              variants: { academic: academicVariant, attendance: attendanceVariant, behaviour: behaviourVariant },
+            });
+            assert.equal(result.parts.attendance.category, 'Good');
+            assert.equal(result.parts.behaviour.category, 'Positive');
+            for (const sentence of [result.parts.attendance.text, result.parts.behaviour.text]) {
+              const lower = sentence.toLowerCase();
+              for (const term of COMMENT_NEGATIVE_TERMS) {
+                assert.equal(lower.includes(term), false, 'Unexpected "' + term + '" in: ' + sentence);
+              }
+            }
           }
         }
       }
