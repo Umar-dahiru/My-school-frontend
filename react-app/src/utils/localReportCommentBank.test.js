@@ -132,8 +132,8 @@ for (const level of ['Nursery 2', 'Primary 5', 'JSS 1', 'SSS 1']) {
 
 test('SSS closing sentence exactly matches each academic category', () => {
   const expected = {
-    Excellent: 'Keep this standard for the external examinations.',
-    Good: 'Keep this standard for the external examinations.',
+    Excellent: 'Continue this standard in preparation for the external examinations.',
+    Good: 'Maintain this standard while preparing for the external examinations.',
     Fair: 'Serious preparation is needed before the external examinations.',
     'Needs improvement': 'Urgent and focused preparation is needed before the external examinations.',
   };
