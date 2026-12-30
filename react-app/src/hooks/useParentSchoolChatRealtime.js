@@ -44,9 +44,10 @@ export function useParentSchoolChatRealtime({ schoolId, conversationId, getToken
       } catch {}
     };
     const startPolling = () => {
-      if (disposed || document.hidden || socketReady || pollTimer) return;
+      if (disposed || document.hidden) return;
+      if (pollTimer) clearInterval(pollTimer);
       pollOnce();
-      pollTimer = setInterval(pollOnce, 20000);
+      pollTimer = setInterval(pollOnce, socketReady ? 30000 : 20000);
     };
     const stopHeartbeat = () => {
       if (heartbeatTimer) clearInterval(heartbeatTimer);
@@ -64,7 +65,7 @@ export function useParentSchoolChatRealtime({ schoolId, conversationId, getToken
           if (disposed) return socket.close();
           connecting = false;
           socketReady = true;
-          stopPolling();
+          startPolling();
           pollOnce();
           markRead?.().catch(() => {});
           heartbeatTimer = setInterval(() => {
