@@ -78,11 +78,9 @@ Items 1–4 are complete. Item 5 is blocked pending owner-run HMAC fingerprints 
 
 ## 2026-12-30 — Phase 2 and Phase 3 reports prepared (no feature build)
 
-### Phase 2 — parent-school chat audit
-- The current ParentChat React screen is a demo/local-state screen. It uses mock messages and does not call a chat API.
-- The backend has no chat, conversation or message tables and no private-chat routes. The database check for table names containing chat, conversation or message returned no rows.
-- Existing parent-school links and email messaging are Tier 2 capabilities. The private chat feature has no current feature key or entitlement. School notices and announcements remain separate from chat.
-- Proposed tier: Tier 2 Communication, with a new parent_school_chat entitlement only after approval.
+### Phase 2 — parent-school chat audit (historical snapshot; superseded by the 30 December stage 1/2 entries below)
+- At the time of this audit, the ParentChat screen was a mock-only demo and no private chat backend or entitlement existed.
+- Stage 1 and stage 2 implementation status is recorded in the dated addenda below. School notices and announcements remain separate from private chat.
 - Proposed rules: approved linked parents can contact their child's assigned class teacher and school office; teachers/office can contact parents of their students; no parent-to-parent or student chat; no attachments; plain text up to 2,000 characters; no user deletion; staff block/unblock; report-message action; rate limits; school quiet hours; in-app unread badge only.
 - Proposed privacy: school_id on every record, composite school-bound foreign keys and tenant RLS, teacher access only to parents of assigned students, and no admin browsing of private conversations. Reported messages may be reviewed only through an audited, narrowly scoped review action.
 - Proposed transport: Neon is the message source of truth. Save first through the authenticated Worker route, then broadcast through one SQLite Durable Object relay per school. Use a short-lived connection token, re-check membership and parent link on conversation open, deduplicate by message ID, reconnect with backoff, and use 30-second polling fallback when WebSockets are unavailable. No SMS, WhatsApp or email alerts.
@@ -118,3 +116,11 @@ Items 1–4 are complete. Item 5 is blocked pending owner-run HMAC fingerprints 
 - No polling, Durable Object relay, unread badge, reports, blocks or quiet hours are included yet; those remain stage 3 and stage 4.
 - Added frontend contract tests for the API-backed screens. CI and the Render preview deployment must pass before this stage is considered verified.
 - The reviewer-provided local report-comment wording is a review-only specification. No comment bank or suggestion control has been added or enabled.
+
+
+### 2026-12-30 — Reviewer comment wording and chat stage 2
+- The reviewer-provided Nursery/Primary and JSS/SSS wording is stored in backend `docs/LOCAL_REPORT_COMMENT_BANK_REVIEW.md` for review only. It is not imported into React or exposed to teachers.
+- No-pronoun cleanup: “Keep it up” and “We will keep supporting” were changed to “Continue the good work” and “Class support will continue”; “what we expect” and “keep working at it” were also rewritten to avoid pronouns.
+- Academic mapping, attendance thresholds and trait-rating thresholds remain central configuration requirements. No suggestions appear without marks; missing attendance or trait data omits only that part.
+- Parent Portal chat now uses the authenticated backend API instead of mock local messages. Staff chat has its own authenticated school-workspace screen. Both screens cap text at 2,000 characters.
+- Frontend CI and Render preview deployment are pending for the latest screen commit. No comment bank is enabled.
