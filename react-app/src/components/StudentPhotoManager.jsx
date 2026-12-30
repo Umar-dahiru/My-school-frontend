@@ -12,7 +12,7 @@ function readImage(file) {
   });
 }
 
-async function makePassportJpeg(file) {
+export async function makePassportJpeg(file) {
   if (!file || !file.type.startsWith('image/')) throw new Error('Choose an image file.');
   if (file.size > 12 * 1024 * 1024) throw new Error('Choose an image smaller than 12 MB.');
   const image = await readImage(file);
