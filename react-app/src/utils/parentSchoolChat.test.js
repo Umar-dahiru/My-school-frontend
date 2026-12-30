@@ -47,3 +47,18 @@ test('parent and staff chat use the signed Durable Object relay with visible-tab
   assert.match(realtimeHook, /visibilitychange/);
   assert.match(realtimeHook, /new Map\(\(current \|\| \[\]\)\.map\(item => \[String\(item\.id\), item\]\)\)/);
 });
+
+test('chat stage four screens expose reporting, blocking, unread badges and quiet-hours preferences', () => {
+  assert.match(parentApi, /markChatRead/);
+  assert.match(parentApi, /blockChatConversation/);
+  assert.match(parentApi, /reportChatMessage/);
+  assert.match(parentScreen, /unreadCount/);
+  assert.match(parentScreen, /Block conversation/);
+  assert.match(parentScreen, /Report/);
+  assert.match(parentScreen, /Save quiet hours/);
+  assert.match(staffScreen, /unreadCount/);
+  assert.match(staffScreen, /Block conversation/);
+  assert.match(staffScreen, /Report/);
+  assert.match(staffScreen, /Save quiet hours/);
+  assert.match(staffScreen, /reviewReport/);
+});
