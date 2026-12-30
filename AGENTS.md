@@ -99,3 +99,7 @@
 - Rate limiting must work across Cloudflare isolates without a new paid service or dependency. If the only safe implementation needs either, stop and ask.
 - Do not rotate credentials; wait for approval of the non-disclosing fingerprint report and safe rotation plan.
 - Update `PROGRESS.md` after each autonomous checklist item. Distinguish automated CI/deployment evidence from owner-only browser checks.
+
+## Owner freeze rule
+- When the owner says **freeze**, stop all new features, refactors, UI changes and scope expansion. Only bug fixes, tests, security fixes needed to keep existing behavior safe, and the launch checklist are allowed until the owner lifts the freeze.
+- Before any Gemini feature is enabled or launched, re-read the current official Gemini API terms, pricing, rate limits, supported regions and data-use policy. Confirm age restrictions and the use of children's/student data with the owner and legal counsel. Never enable Google Cloud Billing or a paid Gemini tier without separate written approval.
