@@ -149,9 +149,14 @@ export function classifyAttendance(attendancePercent) {
   return "Needs attention";
 }
 
-export function classifyBehaviour(ratings) {
+export function classifyBehaviour(ratings, ratingScale = []) {
+  const configured = [...(ratingScale || [])].map(item => Number(item.score)).filter(Number.isFinite).sort((a, b) => a - b);
+  const minimum = configured.length > 1 ? configured[0] : 1;
+  const maximum = configured.length > 1 ? configured.at(-1) : 5;
+  const normalize = value => maximum > minimum ? 1 + ((value - minimum) / (maximum - minimum)) * 4 : value;
   const values = Object.values(ratings || {}).flatMap(group => Object.values(group || {}))
-    .map(Number).filter(value => Number.isFinite(value) && value >= 1 && value <= 5);
+    .map(Number).filter(value => Number.isFinite(value) && value >= minimum && value <= maximum)
+    .map(normalize);
   if (!values.length) return null;
   const average = values.reduce((sum, value) => sum + value, 0) / values.length;
   if (average >= 4) return "Positive";
@@ -173,6 +178,7 @@ export function generateLocalReportComment({
   attendancePercent,
   attendance = null,
   ratings,
+  ratingScale = [],
   level,
   variants = {},
 }) {
@@ -188,7 +194,7 @@ export function generateLocalReportComment({
     attendanceValue = (Number(attendance.present) / Number(attendance.opened)) * 100;
   }
   const attendanceCategory = classifyAttendance(attendanceValue);
-  const behaviourCategory = classifyBehaviour(ratings);
+  const behaviourCategory = classifyBehaviour(ratings, ratingScale);
   const section = String(level || "").toLowerCase();
   const group = section.includes("sss") || section.includes("senior") ? "sss"
     : section.includes("jss") || section.includes("junior") ? "jss" : "nurseryPrimary";
