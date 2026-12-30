@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Activity, BarChart3, BookOpen, CalendarDays, CheckCircle2, FileText, GraduationCap, Layers, LayoutDashboard, LogOut, Megaphone, Menu, Moon, School, Settings, ShieldCheck, Sun, TrendingUp, UserRound, Users, X, ClipboardPenLine } from 'lucide-react';
+import { Activity, BarChart3, BookOpen, CalendarDays, CheckCircle2, FileText, GraduationCap, Layers, LayoutDashboard, LogOut, Megaphone, Menu, MessageCircle, Moon, School, Settings, ShieldCheck, Sun, TrendingUp, UserRound, Users, X, ClipboardPenLine } from 'lucide-react';
 import { clearSession, savedUser, token } from '../../../js/api.js';
 const NextechSymbol = '/brand/symbol-color.svg';
 import ProfileAvatar from './ProfileAvatar.jsx';
@@ -10,7 +10,7 @@ const GROUPS = [
   { title: 'Overview', links: [['Dashboard', '/dashboard', 'grid'], ['School overview', '/overview', 'chart']] },
   { title: 'People and classes', links: [['Students', '/students', 'users'], ['Teachers', '/teachers', 'teacher'], ['Classes', '/classes', 'class'], ['Subjects', '/subjects', 'book'], ['Promotions', '/promotions', 'trend']] },
   { title: 'Teaching and learning', links: [['Attendance', '/attendance', 'calendar'], ['Assessments', '/assessments', 'edit'], ['Results review', '/results-review', 'check'], ['Exam papers', '/exam-papers', 'file'], ['Reports', '/reports', 'chart']] },
-  { title: 'Communication', links: [['Announcements', '/announcements', 'megaphone'], ['SMS', '/sms', 'megaphone']] },
+  { title: 'Communication', links: [['Announcements', '/announcements', 'megaphone'], ['Parent-school chat', '/parent-school-chat', 'message'], ['SMS', '/sms', 'megaphone']] },
   { title: 'Workspace', links: [['Activity log', '/activity', 'activity'], ['Administrators', '/administrators', 'shield'], ['School / Grading Settings', '/settings', 'settings'], ['Subscriptions', '/subscriptions', 'layers'], ['Parent link requests', '/parent-link-requests', 'users'], ['My account', '/account', 'user']] },
 ];
 
@@ -27,6 +27,7 @@ const ICONS = {
   check: CheckCircle2,
   file: FileText,
   megaphone: Megaphone,
+  message: MessageCircle,
   activity: Activity,
   shield: ShieldCheck,
   settings: Settings,
