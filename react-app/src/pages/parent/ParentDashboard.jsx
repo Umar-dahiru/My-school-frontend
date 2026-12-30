@@ -21,7 +21,7 @@ export default function ParentDashboard() {
   const [childPhotoError, setChildPhotoError] = useState('');
   useEffect(() => {
     let active = true;
-    parentApi.getSchoolLinks().then(result => {
+    parentApi.getSchoolLinks().then(async result => {
       if (!active) return;
       const approved = (result.data || []).filter(item => item.status === 'approved');
       setParentSchools(approved);
