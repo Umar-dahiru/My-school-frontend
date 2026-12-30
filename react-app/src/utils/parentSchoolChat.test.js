@@ -43,7 +43,8 @@ test('parent and staff chat use the signed Durable Object relay with visible-tab
   assert.match(staffScreen, /useParentSchoolChatRealtime/);
   assert.match(realtimeHook, /new WebSocket\(url\)/);
   assert.match(realtimeHook, /setInterval\(pollOnce, 20000\)/);
-  assert.match(realtimeHook, /if \(disposed \|\| document\.hidden \|\| socketReady \|\| pollTimer\) return/);
+  assert.match(realtimeHook, /if \(disposed \|\| document\.hidden\) return/);
+  assert.match(realtimeHook, /socketReady \? 30000 : 20000/);
   assert.match(realtimeHook, /visibilitychange/);
   assert.match(realtimeHook, /new Map\(\(current \|\| \[\]\)\.map\(item => \[String\(item\.id\), item\]\)\)/);
 });
