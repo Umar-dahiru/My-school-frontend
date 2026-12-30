@@ -11,6 +11,7 @@ import {
 } from './localReportCommentBank.js';
 
 const assessmentPage = await readFile(new URL('../pages/AssessmentsPage.jsx', import.meta.url), 'utf8');
+const bankSource = await readFile(new URL('./localReportCommentBank.js', import.meta.url), 'utf8');
 
 const gradingBands = [
   { grade: 'A', min: 80 },
@@ -159,4 +160,8 @@ test('teacher UI keeps the local bank off by default and exposes three local wor
   assert.match(assessmentPage, /Generate suggestion · Option/);
   assert.match(assessmentPage, /unroundedAverage \?\? report\.average/);
   assert.match(assessmentPage, /gradingBands: report\.gradingBands/);
+});
+
+test('the local comment generator contains no network or external model calls', () => {
+  assert.doesNotMatch(bankSource, /\b(?:fetch|XMLHttpRequest|WebSocket|gemini|openai)\b/i);
 });
