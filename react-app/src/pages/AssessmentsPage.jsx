@@ -59,6 +59,7 @@ export default function AssessmentsPage() {
   const [developmentReportByStudent, setDevelopmentReportByStudent] = useState({});
   const [commentBankEnabled, setCommentBankEnabled] = useState(LOCAL_REPORT_COMMENT_BANK_ENABLED);
   const [commentSuggestionMessages, setCommentSuggestionMessages] = useState({});
+  const [commentVariantByStudent, setCommentVariantByStudent] = useState({});
 
   const selectedClass = classes.find(item => String(item.id) === String(classId));
   const gradingConfig = selectedClass?.level ? gradingLevels[selectedClass.level] : null;
@@ -205,6 +206,7 @@ export default function AssessmentsPage() {
     setDevelopmentLoading(true);
     setCommentBankEnabled(LOCAL_REPORT_COMMENT_BANK_ENABLED);
     setCommentSuggestionMessages({});
+    setCommentVariantByStudent({});
     setDevelopmentReportByStudent({});
     setError('');
     try {
@@ -248,6 +250,7 @@ export default function AssessmentsPage() {
 
   function suggestDevelopmentComment(student) {
     const report = developmentReportByStudent[String(student.id)] || {};
+    const variant = commentVariantByStudent[student.id] ?? 0;
     const result = generateLocalReportComment({
       enabled: commentBankEnabled,
       name: student.name,
@@ -258,6 +261,7 @@ export default function AssessmentsPage() {
       ratings: developmentRecords[student.id]?.ratings || {},
       ratingScale: developmentData?.settings?.ratingScale || [],
       level: selectedClass?.level || '',
+      variants: { academic: variant, attendance: variant, behaviour: variant },
     });
     if (!result.text) {
       setCommentSuggestionMessages(old => ({ ...old, [student.id]: result.message || 'A comment could not be generated.' }));
@@ -270,7 +274,8 @@ export default function AssessmentsPage() {
         teacherComment: result.text,
       },
     }));
-    setCommentSuggestionMessages(old => ({ ...old, [student.id]: 'Suggestion inserted locally. Review it before saving.' }));
+    setCommentVariantByStudent(old => ({ ...old, [student.id]: (variant + 1) % 3 }));
+    setCommentSuggestionMessages(old => ({ ...old, [student.id]: 'Option ' + (variant + 1) + ' inserted locally. Click again for another wording, then review before saving.' }));
   }
 
   function updateDevelopmentRating(studentId, group, traitId, rawValue) {
@@ -549,7 +554,7 @@ export default function AssessmentsPage() {
           {developmentStudents.map(student => <details key={student.id} className="rounded-xl border border-slate-200 p-4"><summary className="cursor-pointer font-semibold">{student.name} <span className="font-normal text-slate-500">· {student.admissionNo}</span></summary>
             <div className="mt-4 grid gap-5 md:grid-cols-2">{developmentTraits.map(([group,label,traits]) => <div key={group}><h3 className="mb-2 text-sm font-bold">{label}</h3>{traits.map(trait => <label key={trait.id} className="mb-3 block text-sm">{trait.label}<select className={cls + ' mt-1 w-full'} value={developmentRecords[student.id]?.ratings?.[group]?.[trait.id] ?? ''} onChange={e => updateDevelopmentRating(student.id,group,trait.id,e.target.value)}><option value="">Not assessed</option>{developmentScale.map(item => <option key={item.score} value={item.score}>{item.label} ({item.score})</option>)}</select></label>)}</div>)}</div>
             <label className="mt-4 block text-sm font-medium">Development comment<textarea className={cls + ' mt-1 w-full'} rows="2" maxLength="500" value={developmentRecords[student.id]?.teacherComment || ''} onChange={e => setDevelopmentRecords(old => ({ ...old, [student.id]: { ...(old[student.id] || { ratings: { affective: {}, psychomotor: {} } }), teacherComment: e.target.value } }))}/></label>
-            {commentBankEnabled && <div className="mt-2"><button type="button" onClick={() => suggestDevelopmentComment(student)} className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800">Generate local comment suggestion</button>{commentSuggestionMessages[student.id] && <p role="status" className="mt-2 text-xs text-slate-600">{commentSuggestionMessages[student.id]}</p>}</div>}
+            {commentBankEnabled && <div className="mt-2"><button type="button" onClick={() => suggestDevelopmentComment(student)} className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800">Generate suggestion · Option {(commentVariantByStudent[student.id] ?? 0) + 1}</button>{commentSuggestionMessages[student.id] && <p role="status" className="mt-2 text-xs text-slate-600">{commentSuggestionMessages[student.id]}</p>}</div>}
           </details>)}
           {!developmentStudents.length && <p className="rounded-xl bg-slate-50 p-5 text-sm text-slate-500">No students are available for this class and academic period.</p>}
         </div>}
