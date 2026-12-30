@@ -117,8 +117,8 @@ const WORDING = {
   },
 };
 const SSS_CLOSING = {
-  Excellent: "Continue this standard in preparation for the external examinations.",
-  Good: "Maintain this standard while preparing for the external examinations.",
+  Excellent: "Keep this standard for the external examinations.",
+  Good: "Keep this standard for the external examinations.",
   Fair: "Serious preparation is needed before the external examinations.",
   "Needs improvement": "Urgent and focused preparation is needed before the external examinations.",
 };
