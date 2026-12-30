@@ -124,3 +124,16 @@ Items 1–4 are complete. Item 5 is blocked pending owner-run HMAC fingerprints 
 - Academic mapping, attendance thresholds and trait-rating thresholds remain central configuration requirements. No suggestions appear without marks; missing attendance or trait data omits only that part.
 - Parent Portal chat now uses the authenticated backend API instead of mock local messages. Staff chat has its own authenticated school-workspace screen. Both screens cap text at 2,000 characters.
 - Frontend CI passed on screen commit `2b00f3af4f029b644604d1110a2314d603e94823`: JavaScript syntax, existing report-layout/PDF tests, sample-template PDF rendering, 360px settings screenshots and the React production build all passed. Render React preview deployment for the same commit is live. No comment bank is enabled.
+
+
+## 2026-12-30 — Approved local comment bank and chat stages 3–4
+
+This section supersedes the earlier "no comment bank has been added" and "chat stage 3/4 remain" status above.
+
+- Local report comment generation is implemented in React. It is browser-local, uses report data returned by the existing Nextech API, and makes no AI/provider call.
+- The feature switch is off by default and resets to off whenever the development-assessment screen is reopened. Teachers can enable it for a test session, generate one of three wording options, review/edit the inserted teacher comment and save through the existing assessment flow.
+- Academic category uses the school's grading bands; attendance uses term present + late counts when available (90%+, 75–89%, below 75%); trait averages are normalized to the approved 1–5 scale (4+, 3, 2 or below). Missing marks produce no suggestion; missing attendance/traits omit only that part. SSS gets its academic-band exam-preparation closing sentence.
+- Functional tests cover all 972 academic × attendance × behaviour × wording combinations for Nursery/Primary, JSS and SSS; 25–45 word length; category matching; pronoun-free wording; and Good attendance / Positive behaviour negative-word checks across all wording combinations.
+- Parent and staff chat screens use the Durable Object relay and visible-tab polling safety net. They include report controls, block/unblock, unread badges/read markers and quiet-hours preference controls. School admins have the audited reported-message review panel.
+- The latest frontend CI and Render preview build are being verified. No live end-to-end parent/teacher/office exchange has yet been performed.
+- No new dependencies, paid services, AI provider calls or main-branch changes.
