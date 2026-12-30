@@ -26,6 +26,10 @@ export default function ParentSchoolChatPage() {
   const [reportReason, setReportReason] = useState('');
   const [reportDetails, setReportDetails] = useState('');
   const [reportSaving, setReportSaving] = useState(false);
+  const [reportQueueOpen, setReportQueueOpen] = useState(false);
+  const [reportQueue, setReportQueue] = useState([]);
+  const [reportQueueLoading, setReportQueueLoading] = useState(false);
+  const [reviewedReport, setReviewedReport] = useState(null);
   const bottomRef = useRef(null);
   const active = conversations.find(item => item.id === conversationId);
   const getRealtimeToken = useCallback(() => post('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations/' + encodeURIComponent(conversationId) + '/realtime-token'), [schoolId, conversationId]);
@@ -88,6 +92,24 @@ export default function ParentSchoolChatPage() {
     finally { setReportSaving(false); }
   }
 
+  async function loadReportQueue() {
+    setReportQueueLoading(true);
+    try {
+      const result = await get('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/reports');
+      setReportQueue(result.data || []);
+      setReportQueueOpen(true);
+    } catch (err) { setError(err.message || 'Unable to load reported messages.'); }
+    finally { setReportQueueLoading(false); }
+  }
+
+  async function reviewReport(reportId) {
+    try {
+      const result = await post('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/reports/' + encodeURIComponent(reportId) + '/review');
+      setReviewedReport(result);
+      setReportQueue(rows => rows.map(item => item.id === reportId ? { ...item, status: 'reviewed' } : item));
+    } catch (err) { setError(err.message || 'Unable to review the reported message.'); }
+  }
+
   async function saveQuietHours() {
     setPreferencesSaving(true); setError('');
     try {
@@ -130,6 +152,7 @@ export default function ParentSchoolChatPage() {
         <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-bold text-slate-800">Conversations</h2><span className="text-xs text-slate-500">{conversations.length}</span></div>
         {loading ? <p className="text-sm text-slate-500">Loading…</p> : conversations.length ? <div className="space-y-2">{conversations.map(item => <button key={item.id} type="button" onClick={() => openConversation(item.id)} className={'w-full rounded-xl border p-3 text-left ' + (conversationId === item.id ? 'border-blue-300 bg-blue-50' : 'border-slate-200 bg-white hover:bg-slate-100')}><p className="text-sm font-semibold text-slate-900">{item.studentName}</p><p className="mt-0.5 text-xs text-slate-500">{item.parentName} · {item.recipientKind === 'office' ? 'School office' : 'Class teacher'}</p><p className="mt-2 truncate text-xs text-slate-500">{item.lastMessage || 'No messages yet'}</p>{Number(item.unreadCount) > 0 && <span className="mt-2 inline-flex rounded-full bg-blue-700 px-2 py-0.5 text-[10px] font-bold text-white">{item.unreadCount} unread</span>}</button>)}</div> : <p className="rounded-xl border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-500">No parent conversations yet.</p>}
         <details className="mt-4 rounded-xl border border-slate-200 bg-white p-3"><summary className="cursor-pointer text-sm font-semibold text-slate-800">Quiet hours</summary><label className="mt-3 flex items-center gap-2 text-xs"><input type="checkbox" checked={quietHours.quietHoursEnabled} onChange={event => setQuietHours(value => ({ ...value, quietHoursEnabled: event.target.checked }))}/>Enable quiet-hours preference</label><div className="mt-2 grid grid-cols-2 gap-2"><label className="text-xs">From<input type="time" value={quietHours.quietStart} onChange={event => setQuietHours(value => ({ ...value, quietStart: event.target.value }))} className="mt-1 w-full rounded-lg border px-2 py-2"/></label><label className="text-xs">Until<input type="time" value={quietHours.quietEnd} onChange={event => setQuietHours(value => ({ ...value, quietEnd: event.target.value }))} className="mt-1 w-full rounded-lg border px-2 py-2"/></label></div><button type="button" disabled={preferencesSaving} onClick={saveQuietHours} className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">{preferencesSaving ? 'Saving…' : 'Save quiet hours'}</button><p className="mt-2 text-[10px] text-slate-500">Messages are still stored and visible; this preference is for notification quiet hours.</p></details>
+        {user?.role === 'admin' && <section className="mt-4 rounded-xl border border-amber-200 bg-white p-3"><button type="button" onClick={() => reportQueueOpen ? setReportQueueOpen(false) : loadReportQueue()} className="w-full text-left text-sm font-semibold text-amber-900">{reportQueueLoading ? 'Loading reports…' : reportQueueOpen ? 'Hide reported messages' : 'Review reported messages'}</button>{reportQueueOpen && <div className="mt-3 space-y-2">{reportQueue.length ? reportQueue.map(item => <div key={item.id} className="rounded-lg border border-slate-200 p-2 text-xs"><p className="font-semibold">{item.reason}</p><p className="mt-1 text-slate-500">{item.status} · {timeLabel(item.createdAt)}</p><button type="button" disabled={item.status === 'reviewed'} onClick={() => reviewReport(item.id)} className="mt-2 rounded border border-amber-300 px-2 py-1 font-semibold disabled:opacity-40">{item.status === 'reviewed' ? 'Reviewed' : 'Review message'}</button></div>) : <p className="text-xs text-slate-500">No reported messages.</p>}</div>}{reviewedReport && <div className="mt-3 rounded-lg bg-amber-50 p-3 text-xs"><p className="font-bold">Audited review</p><p className="mt-2 whitespace-pre-wrap">{reviewedReport.messageBody}</p><p className="mt-2 text-slate-600">{reviewedReport.reason}</p><button type="button" onClick={() => setReviewedReport(null)} className="mt-2 underline">Close review</button></div>}</section>}
       </aside>
       <div className="flex min-h-[570px] min-w-0 flex-col">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-4"><div><h2 className="text-sm font-bold text-slate-900">{active ? active.studentName + ' · ' + active.parentName : 'Select a conversation'}</h2><p className="mt-1 text-xs text-slate-500">Plain-text messages · 2,000 characters maximum · 90-day retention</p></div>{active && <button type="button" onClick={toggleBlock} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold">{active.isBlockedByMe ? 'Unblock conversation' : 'Block conversation'}</button>}</header>
