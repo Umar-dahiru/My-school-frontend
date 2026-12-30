@@ -201,7 +201,7 @@ export function generateLocalReportComment({
     : section.includes("jss") || section.includes("junior") ? "jss" : "nurseryPrimary";
   const toneGroup = group === "nurseryPrimary" ? "nurseryPrimary" : "jss";
   const safeName = String(name || "").trim().split(/\s+/)[0] || "the student";
-  const replaceName = value => value.replace(/\\{name\\}/g, safeName);
+  const replaceName = value => value.replace(/\{name\}/g, safeName);
   const academic = replaceName(sentence(toneGroup, "academic", academicCategory, variants.academic));
   const attendanceText = attendanceCategory ? replaceName(sentence(toneGroup, "attendance", attendanceCategory, variants.attendance)) : null;
   const behaviourText = behaviourCategory ? replaceName(sentence(toneGroup, "behaviour", behaviourCategory, variants.behaviour)) : null;
