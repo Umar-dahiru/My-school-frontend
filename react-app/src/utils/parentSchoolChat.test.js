@@ -42,7 +42,7 @@ test('parent and staff chat use the signed Durable Object relay with visible-tab
   assert.match(parentScreen, /useParentSchoolChatRealtime/);
   assert.match(staffScreen, /useParentSchoolChatRealtime/);
   assert.match(realtimeHook, /new WebSocket\(url\)/);
-  assert.match(realtimeHook, /setInterval\(pollOnce, 20000\)/);
+  assert.match(realtimeHook, /setInterval\(pollOnce, socketReady \? 30000 : 20000\)/);
   assert.match(realtimeHook, /if \(disposed \|\| document\.hidden\) return/);
   assert.match(realtimeHook, /socketReady \? 30000 : 20000/);
   assert.match(realtimeHook, /visibilitychange/);
