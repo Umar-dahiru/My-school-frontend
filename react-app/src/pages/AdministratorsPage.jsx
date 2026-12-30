@@ -1,7 +1,6 @@
 import { isSchoolAdmin } from '../roles.js';
 import { UserCheck, UserX, Trash2, Camera } from 'lucide-react';
 import ProfileAvatar from '../components/ProfileAvatar.jsx';
-import ProfileAvatar from '../components/ProfileAvatar.jsx';
 import { useConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { useEffect,useMemo,useState } from 'react';
 import { useNavigate } from 'react-router-dom';
