@@ -37,7 +37,8 @@ export default function ParentChat() {
   const activeConversation = conversations.find(item => item.id === conversationId);
   const getRealtimeToken = useCallback(() => parentApi.getChatRealtimeToken(schoolId, conversationId), [schoolId, conversationId]);
   const fetchRealtimeMessages = useCallback(() => parentApi.getChatMessages(schoolId, conversationId), [schoolId, conversationId]);
-  useParentSchoolChatRealtime({ schoolId, conversationId, getToken: getRealtimeToken, fetchMessages: fetchRealtimeMessages, setMessages });
+  const markRealtimeRead = useCallback(() => parentApi.markChatRead(schoolId, conversationId), [schoolId, conversationId]);
+  useParentSchoolChatRealtime({ schoolId, conversationId, getToken: getRealtimeToken, fetchMessages: fetchRealtimeMessages, markRead: markRealtimeRead, setMessages });
   const refreshConversations = useCallback(async () => {
     if (!schoolId || document.hidden) return;
     try { const result = await parentApi.getChatConversations(schoolId); setConversations(result.data || []); } catch {}
