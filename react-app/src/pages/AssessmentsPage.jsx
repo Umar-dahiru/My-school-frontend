@@ -256,6 +256,7 @@ export default function AssessmentsPage() {
       attendance: report.attendance || null,
       attendancePercent: report.attendanceRate,
       ratings: developmentRecords[student.id]?.ratings || {},
+      ratingScale: developmentData?.settings?.ratingScale || [],
       level: selectedClass?.level || '',
     });
     if (!result.text) {
