@@ -49,6 +49,8 @@ test('classification follows configured grading bands and central thresholds', (
   assert.equal(classifyBehaviour({ affective: { punctuality: 4 }, psychomotor: { craft: 5 } }), 'Positive');
   assert.equal(classifyBehaviour({ affective: { punctuality: 3 }, psychomotor: { craft: 3 } }), 'Developing');
   assert.equal(classifyBehaviour({ affective: { punctuality: 1 }, psychomotor: { craft: 2 } }), 'Needs support');
+  assert.equal(classifyBehaviour({ affective: { punctuality: 8 } }, [{ score: 1 }, { score: 10 }]), 'Positive');
+  assert.equal(classifyBehaviour({ affective: { punctuality: 5 } }, [{ score: 1 }, { score: 10 }]), 'Needs support');
   assert.equal(classifyBehaviour({ affective: { punctuality: null } }), null);
 });
 
