@@ -29,6 +29,15 @@ export function useParentSchoolChatRealtime({ schoolId, conversationId, getToken
     let socketReady = false;
     let connecting = false;
     let lastMessageId = null;
+    let lastMessageAt = 0;
+    const updateCursor = message => {
+      const createdAt = new Date(message?.createdAt).getTime();
+      if (!message?.id || !Number.isFinite(createdAt)) return;
+      if (createdAt > lastMessageAt || (createdAt === lastMessageAt && String(message.id) > String(lastMessageId || ''))) {
+        lastMessageAt = createdAt;
+        lastMessageId = message.id;
+      }
+    };
 
     const stopPolling = () => {
       if (pollTimer) clearInterval(pollTimer);
@@ -41,7 +50,7 @@ export function useParentSchoolChatRealtime({ schoolId, conversationId, getToken
         if (!disposed) {
           const rows = result.data || [];
           mergeMessages(setMessages, rows);
-          if (rows.length) lastMessageId = rows[rows.length - 1].id;
+          if (rows.length) updateCursor(rows[rows.length - 1]);
           await markRead?.();
         }
       } catch {}
@@ -78,7 +87,7 @@ export function useParentSchoolChatRealtime({ schoolId, conversationId, getToken
           try { payload = JSON.parse(String(event.data)); } catch { return; }
           if (payload?.type === 'message' && payload.conversationId === conversationId && payload.message) {
             mergeMessages(setMessages, [payload.message]);
-            lastMessageId = payload.message.id;
+            updateCursor(payload.message);
             markRead?.().catch(() => {});
           }
         };
