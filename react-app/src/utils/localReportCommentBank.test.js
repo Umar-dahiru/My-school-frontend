@@ -130,6 +130,21 @@ for (const level of ['Nursery 2', 'Primary 5', 'JSS 1', 'SSS 1']) {
   });
 }
 
+test('SSS closing sentence exactly matches each academic category', () => {
+  const expected = {
+    Excellent: 'Keep this standard for the external examinations.',
+    Good: 'Keep this standard for the external examinations.',
+    Fair: 'Serious preparation is needed before the external examinations.',
+    'Needs improvement': 'Urgent and focused preparation is needed before the external examinations.',
+  };
+  for (const [category, average] of academicCases) {
+    const result = generateLocalReportComment({
+      enabled: true, name: 'Amina', average, gradingBands, level: 'SSS 2',
+    });
+    assert.equal(result.parts.closing.text, expected[category]);
+  }
+});
+
 test('missing marks return no suggestion and a friendly message', () => {
   const result = generateLocalReportComment({ enabled: true, name: 'Amina', average: null, gradingBands });
   assert.equal(result.text, '');
