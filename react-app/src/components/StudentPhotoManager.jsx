@@ -74,7 +74,7 @@ export function StudentAvatar({ student, size = 'md', className = '', storageRea
   </div>;
 }
 
-export default function StudentPhotoManager({ student, enabled = false, storageReady = true, upgradeMessage, onChanged }) {
+export default function StudentPhotoManager({ student, isAdmin = false, enabled = false, storageReady = true, upgradeMessage, onChanged }) {
   const [photo, setPhoto] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -96,7 +96,21 @@ export default function StudentPhotoManager({ student, enabled = false, storageR
   }, [student?.id, student?.hasPhoto, student?.photoVersion, enabled, storageReady]);
 
   if (enabled && !storageReady) {
+    if (!isAdmin) {
     return <section className="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:col-span-2">
+      <div className="flex items-center gap-4">
+        <div className="h-28 w-[5.25rem] overflow-hidden rounded-lg border border-slate-200 bg-white">
+          {photo ? <img src={photo} alt={student.name + ' passport photo'} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-slate-400"><UserRound size={36}/></div>}
+        </div>
+        <div><h3 className="font-semibold text-slate-900">Student passport photo</h3>
+          <p className="mt-1 text-sm text-slate-600">Teachers can view photos of students in their assigned classes.</p>
+          <p className="mt-1 text-sm font-medium text-slate-700">Only a school administrator can add, change or remove this photo.</p>
+        </div>
+      </div>
+    </section>;
+  }
+
+  return <section className="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:col-span-2">
       <div className="flex items-start gap-3">
         <span className="rounded-lg bg-white p-2 text-slate-600"><LockKeyhole size={18}/></span>
         <div><h3 className="font-semibold text-slate-900">Photo storage setup pending</h3>
