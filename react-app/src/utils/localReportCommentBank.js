@@ -186,12 +186,13 @@ export function generateLocalReportComment({
   const academicCategory = classifyAcademicBand(average, gradingBands);
   if (!academicCategory) return { enabled: true, text: "", parts: null, message: "Marks are not available yet. No comment suggestion can be generated." };
 
-  let attendanceValue = attendancePercent;
-  if (attendanceValue == null && attendance && Number(attendance.counted) > 0) {
+  let attendanceValue = null;
+  if (attendance && Number(attendance.counted) > 0) {
     attendanceValue = (Number(attendance.attended) / Number(attendance.counted)) * 100;
-  }
-  if (attendanceValue == null && attendance && Number(attendance.opened) > 0) {
+  } else if (attendance && Number(attendance.opened) > 0) {
     attendanceValue = ((Number(attendance.present || 0) + Number(attendance.late || 0)) / Number(attendance.opened)) * 100;
+  } else {
+    attendanceValue = attendancePercent;
   }
   const attendanceCategory = classifyAttendance(attendanceValue);
   const behaviourCategory = classifyBehaviour(ratings, ratingScale);
