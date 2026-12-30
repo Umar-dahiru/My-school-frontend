@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   COMMENT_NEGATIVE_TERMS,
+  LOCAL_COMMENT_THRESHOLDS,
   classifyAcademicBand,
   classifyAttendance,
   classifyBehaviour,
@@ -36,6 +37,8 @@ const variants = [0, 1, 2];
 const words = value => value.trim().split(/\s+/).filter(Boolean).length;
 
 test('classification follows configured grading bands and central thresholds', () => {
+  assert.deepEqual(LOCAL_COMMENT_THRESHOLDS.attendance, { goodAtLeast: 90, someConcernsAtLeast: 75 });
+  assert.deepEqual(LOCAL_COMMENT_THRESHOLDS.behaviour, { positiveAtLeast: 4, developingAtLeast: 3, normalizedMinimum: 1, normalizedMaximum: 5 });
   assert.equal(classifyAcademicBand(85, gradingBands), 'Excellent');
   assert.equal(classifyAcademicBand(75, gradingBands), 'Good');
   assert.equal(classifyAcademicBand(65, gradingBands), 'Fair');
