@@ -19,9 +19,7 @@ const gradingBands = [
 const academicCases = [
   ['Excellent', 85],
   ['Good', 75],
-  ['Fair', 65],
   ['Fair', 55],
-  ['Fair', 47],
   ['Needs improvement', 30],
 ];
 const attendanceCases = [
@@ -41,6 +39,7 @@ test('classification follows configured grading bands and central thresholds', (
   assert.equal(classifyAcademicBand(85, gradingBands), 'Excellent');
   assert.equal(classifyAcademicBand(75, gradingBands), 'Good');
   assert.equal(classifyAcademicBand(65, gradingBands), 'Fair');
+  assert.equal(classifyAcademicBand(47, gradingBands), 'Fair');
   assert.equal(classifyAcademicBand(30, gradingBands), 'Needs improvement');
   assert.equal(classifyAcademicBand(null, gradingBands), null);
   assert.equal(classifyAttendance(90), 'Good');
