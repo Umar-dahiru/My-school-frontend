@@ -46,6 +46,8 @@ test('classification follows configured grading bands and central thresholds', (
   assert.equal(classifyAttendance(89.99), 'Some concerns');
   assert.equal(classifyAttendance(75), 'Some concerns');
   assert.equal(classifyAttendance(74.99), 'Needs attention');
+  const lateCountsAsPresent = generateLocalReportComment({ enabled: true, name: 'Amina', average: 85, gradingBands, attendance: { present: 80, late: 10, opened: 100 }, ratings: {}, level: 'Primary 4' });
+  assert.equal(lateCountsAsPresent.parts.attendance.category, 'Good');
   assert.equal(classifyBehaviour({ affective: { punctuality: 4 }, psychomotor: { craft: 5 } }), 'Positive');
   assert.equal(classifyBehaviour({ affective: { punctuality: 3 }, psychomotor: { craft: 3 } }), 'Developing');
   assert.equal(classifyBehaviour({ affective: { punctuality: 1 }, psychomotor: { craft: 2 } }), 'Needs support');
@@ -79,6 +81,8 @@ for (const [level, expectedGroup] of [['Primary 4', 'nurseryPrimary'], ['JSS 2',
                 assert.ok(result.text.includes('Amina'), 'The first name must be substituted into the generated comment.');
                 assert.ok(words(result.text) >= 25 && words(result.text) <= 45,
                   level + ' comment length ' + words(result.text) + ': ' + result.text);
+                assert.doesNotMatch(result.text, /\\b(?:he|she|they|them|his|her|their|we|us|our|you|your)\\b/i,
+                  'Generated wording must not introduce pronouns: ' + result.text);
                 assert.equal(Boolean(result.parts.closing), expectedGroup === 'sss');
                 combinations += 1;
               }
