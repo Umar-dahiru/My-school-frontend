@@ -71,7 +71,7 @@ export default function ParentChat() {
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [messages]);
 
   async function chooseSchool(nextId) {
-    setSchoolId(nextId); setConversationId(''); setMessages([]); setError(''); setLoading(true);
+    setSchoolId(nextId); setStudentId(''); setConversationId(''); setMessages([]); setError(''); setLoading(true);
     try {
       const [childResult, chatResult] = await Promise.all([parentApi.getChildren(nextId), parentApi.getChatConversations(nextId)]);
       setChildren(childResult.data || []);
