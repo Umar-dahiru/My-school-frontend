@@ -74,7 +74,10 @@ export default function ParentChat() {
           setConversations(rows);
           const initial = rows[0]?.id || '';
           setConversationId(initial);
-          if (initial) setMessages((await parentApi.getChatMessages(selected, initial)).data || []);
+          if (initial) {
+            setMessages((await parentApi.getChatMessages(selected, initial)).data || []);
+            await parentApi.markChatRead(selected, initial);
+          }
         }
       } catch (err) { if (active) setError(err.message || 'Unable to load parent-school conversations.'); }
       finally { if (active) setLoading(false); }
@@ -92,7 +95,10 @@ export default function ParentChat() {
       const rows = chatResult.data || [];
       setConversations(rows);
       setConversationId(rows[0]?.id || '');
-      if (rows[0]) setMessages((await parentApi.getChatMessages(nextId, rows[0].id)).data || []);
+      if (rows[0]) {
+        setMessages((await parentApi.getChatMessages(nextId, rows[0].id)).data || []);
+        await parentApi.markChatRead(nextId, rows[0].id);
+      }
     } catch (err) { setError(err.message || 'Unable to load conversations for this school.'); }
     finally { setLoading(false); }
   }
