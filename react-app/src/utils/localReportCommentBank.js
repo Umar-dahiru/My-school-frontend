@@ -152,7 +152,7 @@ export function classifyAttendance(attendancePercent) {
 export function classifyBehaviour(ratings, ratingScale = []) {
   const configured = [...(ratingScale || [])].map(item => Number(item.score)).filter(Number.isFinite).sort((a, b) => a - b);
   const minimum = configured.length > 1 ? configured[0] : 1;
-  const maximum = configured.length > 1 ? configured.at(-1) : 5;
+  const maximum = configured.length > 1 ? configured[configured.length - 1] : 5;
   const normalize = value => maximum > minimum ? 1 + ((value - minimum) / (maximum - minimum)) * 4 : value;
   const values = Object.values(ratings || {}).flatMap(group => Object.values(group || {}))
     .map(Number).filter(value => Number.isFinite(value) && value >= minimum && value <= maximum)
@@ -201,7 +201,7 @@ export function generateLocalReportComment({
     : section.includes("jss") || section.includes("junior") ? "jss" : "nurseryPrimary";
   const toneGroup = group === "nurseryPrimary" ? "nurseryPrimary" : "jss";
   const safeName = String(name || "").trim().split(/\s+/)[0] || "the student";
-  const replaceName = value => value.replaceAll("{name}", safeName);
+  const replaceName = value => value.replace(/\\{name\\}/g, safeName);
   const academic = replaceName(sentence(toneGroup, "academic", academicCategory, variants.academic));
   const attendanceText = attendanceCategory ? replaceName(sentence(toneGroup, "attendance", attendanceCategory, variants.attendance)) : null;
   const behaviourText = behaviourCategory ? replaceName(sentence(toneGroup, "behaviour", behaviourCategory, variants.behaviour)) : null;
