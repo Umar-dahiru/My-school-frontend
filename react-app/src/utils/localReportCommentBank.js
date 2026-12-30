@@ -191,7 +191,7 @@ export function generateLocalReportComment({
     attendanceValue = (Number(attendance.attended) / Number(attendance.counted)) * 100;
   }
   if (attendanceValue == null && attendance && Number(attendance.opened) > 0) {
-    attendanceValue = (Number(attendance.present) / Number(attendance.opened)) * 100;
+    attendanceValue = ((Number(attendance.present || 0) + Number(attendance.late || 0)) / Number(attendance.opened)) * 100;
   }
   const attendanceCategory = classifyAttendance(attendanceValue);
   const behaviourCategory = classifyBehaviour(ratings, ratingScale);
