@@ -35,6 +35,20 @@ export default function ParentSchoolChatPage() {
   const getRealtimeToken = useCallback(() => post('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations/' + encodeURIComponent(conversationId) + '/realtime-token'), [schoolId, conversationId]);
   const fetchRealtimeMessages = useCallback(() => get('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations/' + encodeURIComponent(conversationId) + '/messages'), [schoolId, conversationId]);
   useParentSchoolChatRealtime({ schoolId, conversationId, getToken: getRealtimeToken, fetchMessages: fetchRealtimeMessages, setMessages });
+  const refreshConversations = useCallback(async () => {
+    if (!schoolId || document.hidden) return;
+    try {
+      const result = await get('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations');
+      setConversations(result.data || []);
+    } catch {}
+  }, [schoolId]);
+  useEffect(() => {
+    if (!schoolId) return undefined;
+    const timer = setInterval(refreshConversations, 30000);
+    const onVisibility = () => { if (!document.hidden) refreshConversations(); };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', onVisibility); };
+  }, [schoolId, refreshConversations]);
 
   async function loadConversations(selectFirst = false) {
     const result = await get('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations');
