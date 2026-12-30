@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const parentApi = await readFile(new URL('../services/parentApi.js', import.meta.url), 'utf8');
+const parentScreen = await readFile(new URL('../pages/parent/ParentChat.jsx', import.meta.url), 'utf8');
+const staffScreen = await readFile(new URL('../pages/ParentSchoolChatPage.jsx', import.meta.url), 'utf8');
+const app = await readFile(new URL('../App.jsx', import.meta.url), 'utf8');
+
+test('parent chat uses authenticated API methods rather than mock conversation data', () => {
+  assert.match(parentApi, /getChatConversations/);
+  assert.match(parentApi, /startChatConversation/);
+  assert.match(parentApi, /getChatMessages/);
+  assert.match(parentApi, /sendChatMessage/);
+  assert.doesNotMatch(parentScreen, /parentMockData/);
+  assert.match(parentScreen, /parentApi\.getSchoolLinks/);
+  assert.match(parentScreen, /parentApi\.sendChatMessage/);
+});
+
+test('parent and staff screens enforce the plain-text message length in the UI', () => {
+  assert.match(parentScreen, /maxLength=\{2000\}/);
+  assert.match(parentScreen, /draft\.trim\(\)\.length > 2000/);
+  assert.match(staffScreen, /maxLength=\{2000\}/);
+  assert.match(staffScreen, /body\.length > 2000/);
+});
+
+test('staff chat is routed inside the authenticated school workspace', () => {
+  assert.match(app, /ParentSchoolChatPage/);
+  assert.match(app, /path="\/parent-school-chat"/);
+  assert.match(staffScreen, /savedUser\(\)/);
+  assert.match(staffScreen, /parent-school-chat\/schools/);
+});
+
+test('chat screens do not expose message deletion controls', () => {
+  assert.doesNotMatch(parentScreen, /deleteMessage|router\.delete|method:\s*['"]DELETE['"]/i);
+  assert.doesNotMatch(staffScreen, /deleteMessage|router\.delete|method:\s*['"]DELETE['"]/i);
+});
