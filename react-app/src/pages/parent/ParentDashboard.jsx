@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { linkedSchools, notificationTone, parentChildren, parentNotifications, parentProfile } from '../../data/parentMockData.js';
+import { linkedSchools, notificationTone, parentNotifications, parentProfile } from '../../data/parentMockData.js';
 import { ParentModal, ParentPageHeading, ParentPrimaryButton, ParentSecondaryButton } from '../../components/parent/ParentUi.jsx';
 import { parentApi } from '../../services/parentApi.js';
 import ProfilePhotoManager from '../../components/ProfilePhotoManager.jsx';
+import { makePassportJpeg } from '../../components/StudentPhotoManager.jsx';
 
 function formatDate(value) { return new Intl.DateTimeFormat('en-NG', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(value)); }
 
@@ -14,6 +15,10 @@ export default function ParentDashboard() {
   const [showChildren, setShowChildren] = useState(false);
   const [parentSchools, setParentSchools] = useState([]);
   const [photoSchoolId, setPhotoSchoolId] = useState('');
+  const [children, setChildren] = useState([]);
+  const [childPhotoData, setChildPhotoData] = useState({});
+  const [childPhotoBusy, setChildPhotoBusy] = useState('');
+  const [childPhotoError, setChildPhotoError] = useState('');
   useEffect(() => {
     let active = true;
     parentApi.getSchoolLinks().then(result => {
@@ -21,6 +26,17 @@ export default function ParentDashboard() {
       const approved = (result.data || []).filter(item => item.status === 'approved');
       setParentSchools(approved);
       if (approved[0]) setPhotoSchoolId(approved[0].schoolId);
+      const linkedChildren = (await Promise.all(approved.map(async item => {
+        const result = await parentApi.getChildren(item.schoolId).catch(() => ({ data: [] }));
+        return (result.data || []).map(child => ({ ...child, schoolId: item.schoolId, schoolName: item.schoolName }));
+      }))).flat();
+      if (!active) return;
+      setChildren(linkedChildren);
+      const photos = await Promise.all(linkedChildren.filter(child => child.hasPhoto).map(async child => {
+        try { const result = await parentApi.getStudentPhoto(child.schoolId, child.id); return [child.id, result.dataUrl]; }
+        catch { return [child.id, '']; }
+      }));
+      if (active) setChildPhotoData(Object.fromEntries(photos));
     }).catch(() => {});
     return () => { active = false; };
   }, []);
@@ -33,6 +49,18 @@ export default function ParentDashboard() {
     navigate('/parent/chat', { state: { schoolId: selectedSchool } });
   }
   function selectSchoolForChat(id) { setShowSchoolModal(false); navigate('/parent/chat', { state: { schoolId: id } }); }
+  async function addChildPhoto(child, file) {
+    if (!file) return;
+    setChildPhotoBusy(child.id); setChildPhotoError('');
+    try {
+      const dataUrl = await makePassportJpeg(file);
+      const result = await parentApi.uploadStudentPhoto(child.schoolId, child.id, dataUrl);
+      setChildPhotoData(current => ({ ...current, [child.id]: result.dataUrl || dataUrl }));
+      setChildren(current => current.map(item => item.id === child.id ? { ...item, hasPhoto: true } : item));
+    } catch (error) {
+      setChildPhotoError(error.message || 'Could not add this photo.');
+    } finally { setChildPhotoBusy(''); }
+  }
   return <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
     <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><ParentPageHeading eyebrow="Your family, connected" title={'Welcome, ' + parentProfile.name.split(' ')[0]} description="Stay up to date with the schools your children attend." /><div className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-600 shadow-sm"><span className="font-bold text-slate-900">{unreadCount}</span> unread updates</div></div>
     <section className="mb-7 rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-700 to-blue-600 p-5 text-white shadow-sm sm:p-6">
@@ -60,6 +88,17 @@ export default function ParentDashboard() {
       <ParentPrimaryButton type="button" onClick={openChat} className="min-h-14 justify-start px-5"><span className="grid h-9 w-9 place-items-center rounded-lg bg-white/15">✉</span><span className="text-left"><span className="block">Chat with Admin</span><span className="mt-0.5 block text-xs font-normal text-blue-100">Message a specific school</span></span></ParentPrimaryButton>
     </section>
     {showSchoolModal && <ParentModal title="Choose a school first" description="Your message will go directly to the administrator of the school you select." onClose={() => setShowSchoolModal(false)}><div className="space-y-2">{linkedSchools.map((item) => <button key={item.id} onClick={() => selectSchoolForChat(item.id)} className="flex w-full items-center justify-between rounded-xl border border-slate-200 px-4 py-3 text-left transition hover:border-blue-300 hover:bg-blue-50"><span><span className="block text-sm font-semibold text-slate-900">{item.name}</span><span className="mt-0.5 block text-xs text-slate-500">{item.adminName}</span></span><span className="text-blue-700">→</span></button>)}</div></ParentModal>}
-    {showChildren && <ParentModal title="My Children" description="Student profiles linked to your parent account." onClose={() => setShowChildren(false)}><div className="space-y-3">{parentChildren.map((child) => <div key={child.id} className="rounded-xl border border-slate-200 p-4"><p className="font-semibold text-slate-900">{child.name}</p><p className="mt-1 text-sm text-slate-600">{child.className} · {child.admissionNumber}</p><p className="mt-1 text-xs text-slate-500">{child.schoolName}</p></div>)}</div><ParentPrimaryButton className="mt-5 w-full" onClick={() => { setShowChildren(false); navigate('/parent/link'); }}>Link another school</ParentPrimaryButton></ParentModal>}
+    {showChildren && <ParentModal title="My Children" description="Only children with an approved link to your account appear here." onClose={() => setShowChildren(false)}>
+      <div className="space-y-3">{children.length ? children.map(child => <div key={child.schoolId + '-' + child.id} className="rounded-xl border border-slate-200 p-4">
+        <div className="flex items-start gap-3">
+          <div className="grid h-16 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-slate-100 text-slate-400">{childPhotoData[child.id] ? <img src={childPhotoData[child.id]} alt={child.name + ' passport photo'} className="h-full w-full object-cover"/> : <span>Photo</span>}</div>
+          <div className="min-w-0 flex-1"><p className="font-semibold text-slate-900">{child.name}</p><p className="mt-1 text-sm text-slate-600">{child.className} · {child.admissionNumber}</p><p className="mt-1 text-xs text-slate-500">{child.schoolName}</p>
+            {child.hasPhoto ? <p className="mt-2 text-sm text-slate-600">Contact the school to change this photo.</p> : <label className="mt-2 inline-flex cursor-pointer items-center rounded-lg bg-blue-700 px-3 py-2 text-xs font-semibold text-white">{childPhotoBusy === child.id ? 'Saving…' : 'Add photo'}<input type="file" accept="image/*" disabled={Boolean(childPhotoBusy)} className="hidden" onChange={event => { addChildPhoto(child, event.target.files?.[0]); event.target.value = ''; }}/></label>}
+          </div>
+        </div>
+      </div>) : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">No approved children are linked to this school account yet.</p>}</div>
+      {childPhotoError && <p role="alert" className="mt-3 text-sm text-red-700">{childPhotoError}</p>}
+      <ParentPrimaryButton className="mt-5 w-full" onClick={() => { setShowChildren(false); navigate('/parent/link'); }}>Link another school</ParentPrimaryButton>
+    </ParentModal>}
   </main>;
 }
