@@ -73,7 +73,7 @@ export const parentApi = {
   async resetPassword(token, newPassword) { return parentRequest('/auth/reset-parent-password', { method: 'POST', body: { token, newPassword } }); },
   async getChatConversations(schoolId) { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations'); },
   async startChatConversation(schoolId, studentId, recipientKind) { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations', { method: 'POST', body: { studentId, recipientKind } }); },
-  async getChatMessages(schoolId, conversationId) { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations/' + encodeURIComponent(conversationId) + '/messages'); },
+  async getChatMessages(schoolId, conversationId, afterId) { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations/' + encodeURIComponent(conversationId) + '/messages' + (afterId ? '?afterId=' + encodeURIComponent(afterId) : '')); },
   async getChatRealtimeToken(schoolId, conversationId) { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations/' + encodeURIComponent(conversationId) + '/realtime-token', { method: 'POST' }); },
   async sendChatMessage(schoolId, conversationId, body) { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations/' + encodeURIComponent(conversationId) + '/messages', { method: 'POST', body: { body } }); },
   async markChatRead(schoolId, conversationId) { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations/' + encodeURIComponent(conversationId) + '/read', { method: 'POST' }); },
