@@ -15,6 +15,7 @@ test('parent home uses live linked-school data and contains no mock-data imports
   assert.match(dashboard, /Waiting for the school to approve/);
   assert.match(dashboard, /reviewNote/);
   assert.match(dashboard, /Try again/);
+  assert.match(dashboard, /setPhotoError\(friendlyParentError\(uploadError/);
 });
 
 test('child detail has results, attendance, notices and profile tabs', () => {
