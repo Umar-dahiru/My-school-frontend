@@ -16,6 +16,7 @@ test('parent routes require a parent session and preserve the requested destinat
   assert.match(parentLayout, /from: returnTo/);
   assert.match(parentLogin, /accountType: 'parent'/);
   assert.match(login, /destination\?\.pathname/);
+  assert.match(login, /: '\/dashboard'/);
 });
 
 test('expired parent sessions are cleared and return through parent sign-in', () => {
