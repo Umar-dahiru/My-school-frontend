@@ -48,6 +48,8 @@ import ParentSchoolChatPage from './pages/ParentSchoolChatPage.jsx';
 import ParentForgotPassword from './pages/parent/ParentForgotPassword.jsx';
 import ParentPasswordReset from './pages/parent/ParentPasswordReset.jsx';
 import ParentLinkRequestsPage from './pages/ParentLinkRequestsPage.jsx';
+import ParentsPage from './pages/ParentsPage.jsx';
+import ParentDetailPage from './pages/ParentDetailPage.jsx';
 import ReportVerificationPage from './pages/ReportVerificationPage.jsx';
 
 function AdminParentsGuard({ children }) {
@@ -106,6 +108,8 @@ export default function App() {
         <Route path="/administrators" element={<AdministratorsPage />} />
         <Route path="/account" element={<AccountPage />} />
         <Route path="/parent-link-requests" element={<AdminParentsGuard><ParentLinkRequestsPage /></AdminParentsGuard>} />
+        <Route path="/parents" element={<ParentsPage />} />
+        <Route path="/parents/detail" element={<AdminParentsGuard><ParentDetailPage /></AdminParentsGuard>} />
         <Route path="/parent-school-chat" element={<ParentSchoolChatPage />} />
       </Route>
       <Route path="/platform/login" element={<PlatformLogin />} />
