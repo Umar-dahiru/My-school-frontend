@@ -47,3 +47,9 @@ test('chat school selection survives refresh and plan errors use plain wording',
   assert.match(chat, /nextech_parent_chat_school/);
   assert.match(chat, /Messaging is not included in this school/);
 });
+
+test('fees, school information and account pages are registered in the parent route map', () => {
+  assert.match(app, /path="fees"/);
+  assert.match(app, /path="school-information"/);
+  assert.match(app, /path="account"/);
+});
