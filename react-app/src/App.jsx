@@ -68,6 +68,7 @@ export default function App() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/parent" element={<ParentLayout />}>
         <Route path="signup" element={<ParentSignup />} />
+        <Route path="register" element={<Navigate to="/parent/signup" replace />} />
         <Route path="login" element={<ParentLogin />} />
         <Route path="forgot-password" element={<ParentForgotPassword />} />
         <Route path="reset-password" element={<ParentPasswordReset />} />
