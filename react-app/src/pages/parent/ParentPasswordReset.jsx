@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { parentApi } from '../../services/parentApi.js';
-import { ParentAlert, ParentPageHeading, ParentPrimaryButton } from '../../components/parent/ParentUi.jsx';
+import { ParentAlert, ParentPageHeading, ParentPrimaryButton, friendlyParentError } from '../../components/parent/ParentUi.jsx';
 import PasswordField from '../../components/PasswordField.jsx';
 
 export default function ParentPasswordReset() {
@@ -24,7 +24,7 @@ export default function ParentPasswordReset() {
       await parentApi.resetPassword(token, password);
       setSuccess(true);
       window.setTimeout(() => navigate('/login', { replace: true, state: { passwordUpdated: true } }), 1600);
-    } catch (err) { setError(err.message || 'This reset link is invalid or expired. Request a new one.'); }
+    } catch (err) { setError(friendlyParentError(err, 'This reset link is invalid or expired. Request a new one.')); }
     finally { setBusy(false); }
   }
 
