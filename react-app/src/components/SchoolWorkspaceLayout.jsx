@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Activity, BarChart3, BookOpen, CalendarDays, CheckCircle2, FileText, GraduationCap, Layers, LayoutDashboard, LogOut, Megaphone, Menu, MessageCircle, Moon, School, Settings, ShieldCheck, Sun, TrendingUp, UserRound, Users, X, ClipboardPenLine } from 'lucide-react';
-import { clearSession, savedUser, token } from '../../../js/api.js';
+import { clearSession, get, savedUser, token } from '../../../js/api.js';
 const NextechSymbol = '/brand/symbol-color.svg';
 import ProfileAvatar from './ProfileAvatar.jsx';
 import WorkspaceToastHost from './WorkspaceToastHost.jsx';
@@ -52,7 +52,17 @@ export default function SchoolWorkspaceLayout() {
   const role = String(user?.role || '').trim().toLowerCase().replace(/[ -]+/g, '_');
   const isAdmin = ['admin', 'school_admin', 'administrator'].includes(role);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [subscriptionLifecycle, setSubscriptionLifecycle] = useState(null);
   const [dark, setDark] = useState(() => localStorage.getItem('ss_theme') === 'dark');
+
+  useEffect(() => {
+    if (!isAdmin || !token()) { setSubscriptionLifecycle(null); return undefined; }
+    let active = true;
+    get('/billing/subscription')
+      .then((result) => { if (active) setSubscriptionLifecycle(result.lifecycle || result.subscription?.lifecycle || null); })
+      .catch(() => { if (active) setSubscriptionLifecycle(null); });
+    return () => { active = false; };
+  }, [isAdmin, location.pathname]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
@@ -111,7 +121,34 @@ export default function SchoolWorkspaceLayout() {
         </div>
       </header>
       <div className="h-14 w-full" aria-hidden="true"/>
-      <div className="workspace-outlet min-h-[calc(100vh-56px)] w-full min-w-0 max-w-full overflow-x-hidden"><Outlet/></div>
+      <div className="workspace-outlet min-h-[calc(100vh-56px)] w-full min-w-0 max-w-full overflow-x-hidden">
+      {isAdmin && subscriptionLifecycle && ['trial', 'due_soon', 'grace', 'read_only', 'suspended'].includes(subscriptionLifecycle.state) && <section aria-live="polite" className={'mx-4 mt-3 rounded-xl border px-4 py-3 sm:mx-6 lg:mx-8 ' + (subscriptionLifecycle.state === 'read_only' || subscriptionLifecycle.state === 'suspended' ? 'border-amber-300 bg-amber-50 text-amber-950' : subscriptionLifecycle.state === 'grace' ? 'border-orange-200 bg-orange-50 text-orange-950' : 'border-blue-200 bg-blue-50 text-blue-950')}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-semibold">{subscriptionLifecycle.state === 'trial'
+              ? 'Your 14-day trial is active'
+              : subscriptionLifecycle.state === 'due_soon'
+                ? 'Your subscription is due soon'
+                : subscriptionLifecycle.state === 'grace'
+                  ? 'Your 14-day grace period is active'
+                  : subscriptionLifecycle.state === 'suspended'
+                    ? 'Your subscription is temporarily paused'
+                    : 'Your school is in read-only mode'}</p>
+            <p className="mt-1 text-sm">{subscriptionLifecycle.state === 'trial'
+              ? (subscriptionLifecycle.daysLeft + ' day(s) left in your trial.')
+              : subscriptionLifecycle.state === 'due_soon'
+                ? (subscriptionLifecycle.daysLeft + ' day(s) left before the subscription period ends.')
+                : subscriptionLifecycle.state === 'grace'
+                  ? ('All features remain available until ' + new Date(subscriptionLifecycle.readOnlyAt).toLocaleDateString('en-NG', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short', year: 'numeric' }) + '.')
+                  : subscriptionLifecycle.state === 'suspended'
+                    ? 'Your school data remains available to view, print and export. Contact Nextech for assistance.'
+                    : 'Your school data remains available to view, print and export. Renew to restore changes and paused features.'}</p>
+          </div>
+          <NavLink to="/subscriptions" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800">Renew</NavLink>
+        </div>
+      </section>}
+        <Outlet/>
+      </div>
       <WorkspaceToastHost/>
     </div>
   </div>;
