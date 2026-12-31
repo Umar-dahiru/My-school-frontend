@@ -474,3 +474,19 @@ html[data-theme="dark"] .workspace-toast-info { border-color: #1e40af; border-le
   .workspace-toast-floating { animation: none; }
   .workspace-progress-indeterminate { animation-duration: 2.5s; }
 }
+
+
+/* Parent Portal: keep mobile copy readable and touch controls easy to use. */
+.parent-portal :where(p, span, label, a, button, input, select, textarea, small, dt, dd, th, td) {
+  font-size: max(1rem, 1em);
+}
+.parent-portal :where(button, [role="button"], input, select, textarea) {
+  min-height: 44px;
+}
+.parent-portal :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
+}
+.parent-portal :where(p, span, label, a, button, th, td) {
+  overflow-wrap: anywhere;
+}
