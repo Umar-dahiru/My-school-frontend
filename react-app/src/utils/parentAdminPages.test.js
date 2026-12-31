@@ -32,7 +32,7 @@ test('parent detail supports link, unlink, reset and verification actions with c
   assert.match(detail, /admin-parent-resend-verification/);
   assert.match(detail, /Confirm/);
   assert.match(detail, /activity history/i);
-  assert.doesNotMatch(detail, /password.*value=\{/i);
+  assert.doesNotMatch(detail, /type=["']password["']/i);
 });
 
 test('link request decisions require confirmation and optional decline reason', () => {
