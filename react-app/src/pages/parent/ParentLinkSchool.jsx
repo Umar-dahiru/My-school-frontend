@@ -9,10 +9,14 @@ export default function ParentLinkSchool() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [loadingLinks, setLoadingLinks] = useState(true);
   const update = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
   async function refreshLinks() {
+    setLoadingLinks(true);
+    setError('');
     try { const result = await parentApi.getSchoolLinks(); setLinks(result.data || []); }
-    catch (err) { setError(err.message || 'Unable to load your school link requests.'); }
+    catch { setError('We could not load your school link requests. Check your connection and try again.'); }
+    finally { setLoadingLinks(false); }
   }
   useEffect(() => { refreshLinks(); }, []);
   async function submit(event) {
@@ -27,7 +31,8 @@ export default function ParentLinkSchool() {
     } catch (err) { setError(err.message || 'Unable to send the link request.'); }
     finally { setBusy(false); }
   }
-  const statusStyle = (status) => status === 'approved' ? 'bg-emerald-50 text-emerald-700' : status === 'rejected' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800';
+  const statusStyle = (status) => status === 'approved' ? 'bg-emerald-50 text-emerald-700' : status === 'rejected' ? 'bg-red-50 text-red-700' : status === 'unlinked' ? 'bg-slate-100 text-slate-700' : 'bg-amber-50 text-amber-800';
+  const statusLabel = status => status === 'pending' ? 'Waiting for school approval' : status === 'approved' ? 'Approved' : status === 'rejected' ? 'Declined' : status === 'unlinked' ? 'Unlinked' : 'Status unavailable';
   return <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
     <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60 sm:p-9">
       <p className="text-sm font-semibold text-blue-700">Connect your family</p>
@@ -45,11 +50,12 @@ export default function ParentLinkSchool() {
     <section className="mt-7 rounded-3xl border border-slate-200 bg-white p-6 sm:p-8">
       <h2 className="text-lg font-bold text-slate-950">Your link requests</h2>
       <p className="mt-1 text-sm text-slate-500">Requests become active only after the school approves them.</p>
-      <div className="mt-4 space-y-3">{links.length ? links.map((item) => <article key={item.id} className="rounded-xl border border-slate-200 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold text-slate-900">{item.studentName}</h3><span className={'rounded-full px-2.5 py-1 text-xs font-semibold capitalize ' + statusStyle(item.status)}>{item.status}</span></div>
+      <div className="mt-4 space-y-3">{loadingLinks ? <p className="rounded-xl bg-slate-50 px-4 py-6 text-center text-base text-slate-600" aria-live="polite">Loading your link requests…</p> : links.length ? links.map((item) => <article key={item.id} className="rounded-xl border border-slate-200 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold text-slate-900">{item.studentName}</h3><span className={'rounded-full px-2.5 py-1 text-xs font-semibold ' + statusStyle(item.status)}>{statusLabel(item.status)}</span></div>
         <p className="mt-1 text-sm text-slate-600">{item.schoolName} · {item.className}</p><p className="mt-1 text-xs text-slate-500">Admission: {item.admissionNumber} · {item.relationship}</p>
         {item.reviewNote && <p className="mt-2 text-sm text-slate-600">School note: {item.reviewNote}</p>}
-      </article>) : <p className="rounded-xl border border-dashed border-slate-300 px-4 py-6 text-center text-sm text-slate-500">No student link requests yet.</p>}</div>
+      </article>) : <p className="rounded-xl border border-dashed border-slate-300 px-4 py-6 text-center text-base text-slate-600">No student link requests yet.</p>}</div>
+      {error && !loadingLinks && <button type="button" onClick={refreshLinks} className="mt-3 min-h-11 rounded-lg border border-slate-300 px-4 font-semibold text-slate-700">Retry loading requests</button>}
     </section>
     <p className="mt-5 text-center text-sm text-slate-500"><Link to="/parent/dashboard" className="font-semibold text-blue-700 hover:underline">Return to Parent Portal</Link></p>
   </main>;
