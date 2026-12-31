@@ -9,7 +9,7 @@ export default function ParentVerify() {
   const email = location.state?.email || signup.email || 'your email address';
   const phone = location.state?.phone || signup.phone || 'your phone number';
   const [digits, setDigits] = useState(['', '', '', '', '', '']);
-  const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(''); const [notice, setNotice] = useState(''); const [busy, setBusy] = useState(false); const [resendBusy, setResendBusy] = useState(false);
   const refs = useRef([]);
   function change(index, value) {
     const digit = value.replace(/\D/g, '').slice(-1);
@@ -27,6 +27,14 @@ export default function ParentVerify() {
     setDigits(Array.from({ length: 6 }, (_, index) => value[index] || ''));
     refs.current[Math.min(value.length, 5)]?.focus();
   }
+  async function resend() {
+    setError(''); setNotice('');
+    if (!String(email).includes('@')) return setError('Return to registration and enter your email address first.');
+    setResendBusy(true);
+    try { const result = await parentApi.resendVerification(email); setNotice(result.message || 'If the account is waiting for verification, a new code has been sent.'); }
+    catch { setError('We could not send a new code. Please wait a moment and try again.'); }
+    finally { setResendBusy(false); }
+  }
   async function submit(event) {
     event.preventDefault(); setError('');
     const code = digits.join('');
@@ -42,6 +50,7 @@ export default function ParentVerify() {
       <p className="text-sm font-semibold text-blue-700">Account security</p><h1 className="mt-1 text-2xl font-bold text-slate-950">Verify your account</h1>
       <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-slate-500">We sent a 6-digit verification code to your email address.<span className="mt-2 block font-medium text-slate-700">{email} · {phone}</span></p>
       {error && <div className="mt-5 text-left"><ParentAlert>{error}</ParentAlert></div>}
+      {notice && <p className="mt-4 text-left text-base text-emerald-700" role="status">{notice}</p>}
       <form onSubmit={submit} noValidate className="mt-7">
         <div className="flex justify-center gap-2 sm:gap-3" onPaste={paste}>
           {digits.map((digit, index) => <input key={index} ref={(node) => { refs.current[index] = node; }} aria-label={'Verification digit ' + (index + 1)} inputMode="numeric" autoComplete={index === 0 ? 'one-time-code' : 'off'} maxLength={1} value={digit} onChange={(event) => change(index, event.target.value)} onKeyDown={(event) => keyDown(index, event)} className="h-12 w-10 rounded-xl border border-slate-300 bg-slate-50 text-center text-xl font-bold text-slate-900 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100 sm:h-14 sm:w-12" />)}
@@ -49,7 +58,8 @@ export default function ParentVerify() {
         <ParentPrimaryButton type="submit" disabled={busy} className="mt-7 w-full">{busy ? 'Verifying…' : 'Verify'}</ParentPrimaryButton>
       </form>
       <p className="mt-5 text-sm text-slate-500">Wrong details? <Link to="/parent/signup" className="font-semibold text-blue-700 hover:underline">Go back</Link></p>
-      <p className="mt-3 text-xs text-slate-400">The code expires after 15 minutes. You can request a new one by restarting registration.</p>
+      <p className="mt-3 text-base text-slate-600">The code expires after 10 minutes. You can request a new code below.</p>
+      <button type="button" onClick={resend} disabled={resendBusy} className="mt-3 min-h-11 rounded-lg px-4 font-semibold text-blue-700 disabled:opacity-60">{resendBusy ? 'Sending…' : 'Resend verification code'}</button>
     </section>
   </main>;
 }
