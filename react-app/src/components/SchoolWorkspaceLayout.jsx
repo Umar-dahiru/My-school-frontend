@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Activity, BarChart3, BookOpen, CalendarDays, CheckCircle2, FileText, GraduationCap, Layers, LayoutDashboard, LogOut, Megaphone, Menu, MessageCircle, Moon, School, Settings, ShieldCheck, Sun, TrendingUp, UserRound, Users, X, ClipboardPenLine } from 'lucide-react';
-import { clearSession, get, savedUser, token } from '../../../js/api.js';
+import { clearSession, get, post, savedUser, token } from '../../../js/api.js';
 const NextechSymbol = '/brand/symbol-color.svg';
 import ProfileAvatar from './ProfileAvatar.jsx';
 import WorkspaceToastHost from './WorkspaceToastHost.jsx';
@@ -53,14 +53,19 @@ export default function SchoolWorkspaceLayout() {
   const isAdmin = ['admin', 'school_admin', 'administrator'].includes(role);
   const [menuOpen, setMenuOpen] = useState(false);
   const [subscriptionLifecycle, setSubscriptionLifecycle] = useState(null);
+  const [billingNotices, setBillingNotices] = useState([]);
   const [dark, setDark] = useState(() => localStorage.getItem('ss_theme') === 'dark');
 
   useEffect(() => {
     if (!isAdmin || !token()) { setSubscriptionLifecycle(null); return undefined; }
     let active = true;
-    get('/billing/subscription')
-      .then((result) => { if (active) setSubscriptionLifecycle(result.lifecycle || result.subscription?.lifecycle || null); })
-      .catch(() => { if (active) setSubscriptionLifecycle(null); });
+    Promise.all([get('/billing/subscription'), get('/billing/notifications')])
+      .then(([result, notices]) => {
+        if (!active) return;
+        setSubscriptionLifecycle(result.lifecycle || result.subscription?.lifecycle || null);
+        setBillingNotices((notices.data || []).filter(item => !item.readAt).slice(0, 3));
+      })
+      .catch(() => { if (active) { setSubscriptionLifecycle(null); setBillingNotices([]); } });
     return () => { active = false; };
   }, [isAdmin, location.pathname]);
 
@@ -122,6 +127,7 @@ export default function SchoolWorkspaceLayout() {
       </header>
       <div className="h-14 w-full" aria-hidden="true"/>
       <div className="workspace-outlet min-h-[calc(100vh-56px)] w-full min-w-0 max-w-full overflow-x-hidden">
+      {isAdmin && billingNotices.length > 0 && <section aria-label="Subscription reminders" className="mx-4 mt-3 space-y-2 sm:mx-6 lg:mx-8">{billingNotices.map(item => <article key={item.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 text-sm"><div><p className="font-semibold">{item.title}</p><p className="mt-1 text-slate-600">{item.body}</p></div><button type="button" className="text-xs font-semibold text-blue-700" onClick={async () => { try { await post('/billing/notifications/' + item.id + '/read', {}); setBillingNotices(rows => rows.filter(row => row.id !== item.id)); } catch { /* keep the reminder visible if acknowledgement fails */ } }}>Dismiss</button></article>)}</section>}
       {isAdmin && subscriptionLifecycle && ['trial', 'due_soon', 'grace', 'read_only', 'suspended'].includes(subscriptionLifecycle.state) && <section aria-live="polite" className={'mx-4 mt-3 rounded-xl border px-4 py-3 sm:mx-6 lg:mx-8 ' + (subscriptionLifecycle.state === 'read_only' || subscriptionLifecycle.state === 'suspended' ? 'border-amber-300 bg-amber-50 text-amber-950' : subscriptionLifecycle.state === 'grace' ? 'border-orange-200 bg-orange-50 text-orange-950' : 'border-blue-200 bg-blue-50 text-blue-950')}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
