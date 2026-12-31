@@ -152,3 +152,14 @@ This section supersedes the earlier "no comment bank has been added" and "chat s
 
 1. The backend has no office_admin membership role. Confirm whether office staff need a distinct role and exact parent-management permissions.
 2. Parent account suspension is global, but school parent management is tenant-scoped. Confirm whether disabling parent access is global or limited to one school before implementing it.
+
+
+## 31 December 2026 — Parent Portal and Admin Parents implementation continuation
+
+- The React Parent Portal now has source implementations for parent registration/verification/recovery, school linking and status, linked-child dashboard, child Results/Attendance/Notices/Profile tabs, fees placeholder, school information, account settings and parent chat. Admin Parents includes search/filter/pagination, teacher read-only assigned-class contacts, school-admin detail/history and confirmed link/unlink/reset/resend actions, plus confirmed link-request decisions.
+- Parent routes are guarded by parent sessions, retain the requested deep link through sign-in and show an expired-session path. Parent data is fetched through the authenticated parent API; child and school identifiers are held in session storage rather than page URLs. The dashboard no longer relies on mock parent data.
+- Fixed the password-input test to assert the actual input type, and routed child-photo upload failures through the friendly error sanitizer so internal server diagnostics are not shown to parents.
+- Frontend CI run [53044547896](https://github.com/Umar-dahiru/My-school-frontend/actions/runs/53044547896) passed JavaScript validation, report/PDF tests and fixture rendering, 360px report-settings screenshots, and the React production build on commit `f216d4c87f0c4ddf21050bf9429635013e62bc0f`. Render React preview deployment `dep-dcrcup7nifrs73cp3d8g` is live on the same commit.
+- Backend CI run [53044326832](https://github.com/Umar-dahiru/My-School-Backend/actions/runs/53044326832) and Cloudflare dev deployment run [53044326828](https://github.com/Umar-dahiru/My-School-Backend/actions/runs/53044326828) passed on backend commit `359cb6fc04f4ab85b0e7f6dc66e2fb107f598917`.
+- **Phase E remains open:** authenticated parent/admin browser crawl and screenshots at 360px/390px, browser-console and navigation/refresh checks, slow-network/accessibility checks, and the complete identity/tenant matrix still require verification. No real parent/student data was used.
+- Do not implement office-admin permissions, global parent suspension, or a new parent-student-photo setting without owner decisions. No new dependencies, paid services, databases or Workers were added.
