@@ -15,7 +15,7 @@ export default function ParentSchoolInfoPage() {
     setError('');
     try {
       const links = await parentApi.getSchoolLinks();
-      const rows = links.data || [];
+      const rows = (links.data || []).filter(item => item.status === 'approved');
       setSchools(rows);
       const chosen = rows.some(item => item.schoolId === schoolId) ? schoolId : rows[0]?.schoolId || '';
       setSchoolId(chosen);
