@@ -84,6 +84,7 @@ export const parentApi = {
   async removeProfilePhoto(schoolId) { return parentRequest('/auth/parent-profile-photo?schoolId=' + encodeURIComponent(schoolId), { method: 'DELETE' }); },
   async requestPasswordReset(email) { return parentRequest('/auth/forgot-parent-password', { method: 'POST', body: { email: email.trim() } }); },
   async resetPassword(token, newPassword) { return parentRequest('/auth/reset-parent-password', { method: 'POST', body: { token, newPassword } }); },
+  async logout() { return parentRequest('/auth/logout', { method: 'POST' }); },
   async getChatConversations(schoolId) { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations'); },
   async startChatConversation(schoolId, studentId, recipientKind) { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations', { method: 'POST', body: { studentId, recipientKind } }); },
   async getChatMessages(schoolId, conversationId, afterId) { return parentRequest('/parent-school-chat/schools/' + encodeURIComponent(schoolId) + '/conversations/' + encodeURIComponent(conversationId) + '/messages' + (afterId ? '?afterId=' + encodeURIComponent(afterId) : '')); },
