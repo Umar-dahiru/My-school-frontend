@@ -172,3 +172,14 @@ This section supersedes the earlier "no comment bank has been added" and "chat s
 - Frontend CI on commit `9a055fefcdffc42b94bfe9be9ef01d853723f68e` passed both JavaScript validation and the React production build, including existing report/PDF fixtures and 360px report-settings screenshots.
 - **Phase E remains open:** the connected browser session was unavailable for authenticated parent/admin navigation, 360px/390px screenshots, direct-refresh/back/forward, console and accessibility checks. Render service configuration confirms the `dev` branch and publish path, but its rewrite rules are not exposed by the connected service API; route-refresh behavior still needs browser verification.
 - No real parent/student data, new test accounts, paid services, dependencies, Workers or databases were added. Do not implement office-admin permissions, global parent suspension or a new student-photo setting without owner decisions.
+
+
+## 31 December 2026 — Subscription renewal and expiry UI implementation
+
+- Phase A frontend audit is recorded in docs/SUBSCRIPTION_AUDIT.md.
+- Added an admin-only subscription lifecycle banner with trial, due-soon, grace, read-only and suspension messaging, plus a single Renew link. The banner and dates use Africa/Lagos.
+- Reworked /subscriptions into the school Billing page with plan selection, renewal invoice, student-count/price/minimum snapshots, due date, school-code/invoice-number payment reference, bank-transfer details, “I have paid” waiting state, WhatsApp proof link, payment history and downloadable HTML receipts.
+- Added the Platform Admin /platform/billing screen with pending payments first, confirmation prompts, trial extension, next-renewal plan change, suspend/reactivate controls and links from existing platform screens.
+- Higher-tier navigation entries are hidden when the active plan/lifecycle pauses those features. Existing data and photos are not deleted.
+- Added in-app subscription reminder display for school admins.
+- **Not yet complete:** frontend CI, Render dev deployment, 360px screenshots for all four banners/Billing/platform billing, direct-refresh checks and authenticated browser verification.
