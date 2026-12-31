@@ -4,6 +4,11 @@ import { Link, useLocation } from 'react-router-dom';
 import { MessageCircle, Plus, Send } from 'lucide-react';
 import { parentApi } from '../../services/parentApi.js';
 
+function chatErrorMessage(error, fallback) {
+  if (/402|not included|plan|tier|subscription/i.test(String(error?.message || ''))) return 'Messaging is not included in this school’s current plan. Please contact the school office for help.';
+  return error?.message || fallback;
+}
+
 function timeLabel(value) {
   if (!value) return '';
   const date = new Date(value);
@@ -41,7 +46,7 @@ export default function ParentChat() {
   useParentSchoolChatRealtime({ schoolId, conversationId, getToken: getRealtimeToken, fetchMessages: fetchRealtimeMessages, markRead: markRealtimeRead, setMessages });
   const refreshConversations = useCallback(async () => {
     if (!schoolId || document.hidden) return;
-    try { const result = await parentApi.getChatConversations(schoolId); setConversations(result.data || []); } catch {}
+    try { const result = await parentApi.getChatConversations(schoolId); setConversations(result.data || []); } catch (err) { setError(chatErrorMessage(err, 'We could not refresh your messages. Please try again.')); }
   }, [schoolId]);
   useEffect(() => {
     if (!schoolId) return undefined;
@@ -91,7 +96,7 @@ export default function ParentChat() {
             await parentApi.markChatRead(selected, initial);
           }
         }
-      } catch (err) { if (active) setError(err.message || 'Unable to load parent-school conversations.'); }
+      } catch (err) { if (active) setError(chatErrorMessage(err, 'We could not load your messages. Please try again.')); }
       finally { if (active) setLoading(false); }
     })();
     return () => { active = false; };
@@ -111,7 +116,7 @@ export default function ParentChat() {
         setMessages((await parentApi.getChatMessages(nextId, rows[0].id)).data || []);
         await parentApi.markChatRead(nextId, rows[0].id);
       }
-    } catch (err) { setError(err.message || 'Unable to load conversations for this school.'); }
+    } catch (err) { setError(chatErrorMessage(err, 'We could not load messages for this school. Please try again.')); }
     finally { setLoading(false); }
   }
 
@@ -122,7 +127,7 @@ export default function ParentChat() {
       await parentApi.markChatRead(schoolId, id);
       setConversations(rows => rows.map(item => item.id === id ? { ...item, unreadCount: 0 } : item));
     }
-    catch (err) { setError(err.message || 'Unable to load this conversation.'); }
+    catch (err) { setError(chatErrorMessage(err, 'We could not load this conversation. Please try again.')); }
   }
 
   async function startConversation(event) {
@@ -134,7 +139,7 @@ export default function ParentChat() {
       await loadConversations(schoolId, false);
       setConversationId(created.id);
       setMessages((await parentApi.getChatMessages(schoolId, created.id)).data || []);
-    } catch (err) { setError(err.message || 'Unable to start this conversation.'); }
+    } catch (err) { setError(chatErrorMessage(err, 'We could not start this conversation. Please try again.')); }
     finally { setStarting(false); }
   }
 
@@ -145,7 +150,7 @@ export default function ParentChat() {
       else await parentApi.blockChatConversation(schoolId, conversationId);
       await loadConversations(schoolId, true);
       setStatusMessage(activeConversation.isBlockedByMe ? 'Conversation unblocked.' : 'Conversation blocked.');
-    } catch (err) { setError(err.message || 'Unable to update the conversation block.'); }
+    } catch (err) { setError(chatErrorMessage(err, 'We could not update this conversation. Please try again.')); }
   }
 
   async function submitReport(messageId) {
@@ -155,7 +160,7 @@ export default function ParentChat() {
       await parentApi.reportChatMessage(schoolId, conversationId, messageId, reportReason, reportDetails);
       setReportingMessageId(''); setReportReason(''); setReportDetails('');
       setStatusMessage('Message reported to the school office for review.');
-    } catch (err) { setError(err.message || 'Unable to report this message.'); }
+    } catch (err) { setError(chatErrorMessage(err, 'We could not report this message. Please try again.')); }
     finally { setReportSaving(false); }
   }
 
