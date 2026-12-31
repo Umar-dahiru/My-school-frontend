@@ -43,6 +43,7 @@ import ParentChat from './pages/parent/ParentChat.jsx';
 import ParentChildPage from './pages/parent/ParentChildPage.jsx';
 import ParentFeesPage from './pages/parent/ParentFeesPage.jsx';
 import ParentSchoolInfoPage from './pages/parent/ParentSchoolInfoPage.jsx';
+import ParentAccountPage from './pages/parent/ParentAccountPage.jsx';
 import ParentSchoolChatPage from './pages/ParentSchoolChatPage.jsx';
 import ParentForgotPassword from './pages/parent/ParentForgotPassword.jsx';
 import ParentPasswordReset from './pages/parent/ParentPasswordReset.jsx';
