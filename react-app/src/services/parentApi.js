@@ -42,7 +42,7 @@ async function parentRequest(path, { method = 'GET', body } = {}) {
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   let response = await send(session?.token);
-  const publicAuthPath = ['/auth/parent-register','/auth/parent-verify-email','/auth/parent-login','/auth/forgot-parent-password','/auth/reset-parent-password'];
+  const publicAuthPath = ['/auth/parent-register','/auth/parent-verify-email','/auth/parent-resend-verification','/auth/parent-login','/auth/forgot-parent-password','/auth/reset-parent-password'];
   const isPublicAuth = publicAuthPath.some(prefix => path.startsWith(prefix));
   if (response.status === 401 && session?.token && USES_REFRESH_SESSIONS && !isPublicAuth) {
     try {
