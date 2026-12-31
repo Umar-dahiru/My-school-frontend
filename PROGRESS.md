@@ -137,3 +137,18 @@ This section supersedes the earlier "no comment bank has been added" and "chat s
 - Parent and staff chat screens use the Durable Object relay and visible-tab polling safety net. They include report controls, block/unblock, unread badges/read markers and quiet-hours preference controls. School admins have the audited reported-message review panel.
 - Frontend CI on commit `bd31e5b3` passed, including JavaScript validation, report-PDF regression fixtures, mobile screenshots and the React production build. Render preview deployment on `bd31e5b3` is live. No live end-to-end parent/teacher/office exchange has yet been performed.
 - No new dependencies, paid services, AI provider calls or main-branch changes.
+
+
+## 2026-12-31 — Parent Portal and Admin Parents audit / route foundation
+
+- Phase A source inventory is recorded in docs/PARENT_PORTAL_AUDIT.md. The parent dashboard still uses mock parent/school/notification data, and the child detail, results, attendance, notices, fees placeholder, account and school-information pages are missing.
+- Parent route guards now require a parent session, preserve the intended deep-link path through sign-in, deny staff/platform sessions, and show an expiry message after a failed refresh. The /parent/login alias explicitly selects Parent mode in the shared sign-in screen.
+- School workspace missing sessions now redirect to sign-in instead of rendering blank. Admin parent-link requests are guarded for school admins. A shared 404 and retryable render error boundary are added.
+- Frontend route tests were added for parent guards, return-to, expired sessions, admin parent route access and 404/error-boundary behavior.
+- Backend CI and Cloudflare deployment passed on 9c0ed888. Frontend CI on 6a44433a is in progress; Render deployment for the latest frontend commit is not yet confirmed.
+- No live browser, test accounts, real parent/student data, or database writes were used for this audit/route foundation. No dependencies or paid services added.
+
+### Open product questions
+
+1. The backend has no office_admin membership role. Confirm whether office staff need a distinct role and exact parent-management permissions.
+2. Parent account suspension is global, but school parent management is tenant-scoped. Confirm whether disabling parent access is global or limited to one school before implementing it.
