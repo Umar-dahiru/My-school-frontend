@@ -11,11 +11,11 @@ Routes are declared in react-app/src/App.jsx under ParentLayout. ParentLayout do
 | Path | Component | Audience | API / behavior | Current result |
 |---|---|---|---|---|
 | /parent | Redirect to /parent/dashboard | Parent | None | Redirects without session check |
-| /parent/signup | ParentSignup | Public parent | POST /api/auth/parent-register | Exists; phone required; links to school /login |
-| /parent/login | ParentLogin | Parent | No API; redirects to /login | Broken: parent login component redirects to school login |
+| /parent/signup | ParentSignup | Public parent | POST /api/auth/parent-register | Exists; phone required; links to the shared /login screen, which defaults to Parent mode |
+| /parent/login | ParentLogin | Parent | No API; redirects to shared /login with the existing state preserved | Alias works because /login defaults to Parent mode, but the route map is inconsistent |
 | /parent/verify | ParentVerify | Parent | POST /api/auth/parent-verify-email | Exists; email comes from route state/sessionStorage; no resend action |
 | /parent/forgot-password | ParentForgotPassword | Parent | POST /api/auth/forgot-parent-password | Exists; back link points to school /login |
-| /parent/reset-password | ParentPasswordReset | Parent | POST /api/auth/reset-parent-password | Exists; token in query; success goes to school /login |
+| /parent/reset-password | ParentPasswordReset | Parent | POST /api/auth/reset-parent-password | Exists; token in query; success goes to shared /login, which defaults to Parent mode |
 | /parent/link | ParentLinkSchool | Signed-in parent | GET /api/auth/parent-school-links; POST /api/auth/parent-school-link | Exists; no route guard; displays link status |
 | /parent/dashboard | ParentDashboard | Signed-in parent | Parent links, child list, child photo GET/POST and parent photo manager | Partial: imports mock parent, school and notification data; API errors are swallowed |
 | /parent/chat | ParentChat | Signed-in parent | Chat conversations/messages/realtime/read/block/report/preferences | API-backed; no parent route guard; deep link may depend on lost location.state.schoolId |
@@ -60,7 +60,7 @@ The client stores the parent session in sessionStorage.nextech_parent_session an
 
 ## Broken, incomplete and inconsistent behavior
 
-1. Parent sign-in redirects to school login; parent registration, verification and reset links also point to school login.
+1. Parent sign-in uses a shared /login screen that defaults to Parent mode. It works as an alias, but the canonical route and return-to behavior are inconsistent and need explicit tests.
 2. No parent route guard; dashboard, link and chat routes can render without a parent session.
 3. Dashboard combines real child links with mock parent/school/notification data; failures can be hidden.
 4. No child detail route/tabs, results, attendance, child-class notices or profile page.
