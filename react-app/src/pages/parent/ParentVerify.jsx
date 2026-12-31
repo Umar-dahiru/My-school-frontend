@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { parentApi } from '../../services/parentApi.js';
-import { ParentAlert, ParentPrimaryButton } from '../../components/parent/ParentUi.jsx';
+import { ParentAlert, ParentPrimaryButton, friendlyParentError } from '../../components/parent/ParentUi.jsx';
 
 export default function ParentVerify() {
   const navigate = useNavigate(); const location = useLocation();
@@ -41,7 +41,7 @@ export default function ParentVerify() {
     if (code.length !== 6) return setError('Enter all six digits from your verification message.');
     setBusy(true);
     try { const result = await parentApi.verifyAccount(email, code); if (!result.ok) throw new Error('That code is not valid. Check the code and try again.'); sessionStorage.removeItem('nextech_parent_signup'); navigate('/parent/login', { replace: true, state: { email } }); }
-    catch (err) { setError(err.message || 'Verification failed. Please try again.'); }
+    catch (err) { setError(friendlyParentError(err, 'Verification failed. Please try again.')); }
     finally { setBusy(false); }
   }
   return <main className="mx-auto flex min-h-[calc(100vh-130px)] max-w-6xl items-center justify-center px-4 py-10 sm:px-6">
