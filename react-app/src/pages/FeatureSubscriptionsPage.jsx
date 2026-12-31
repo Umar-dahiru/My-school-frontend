@@ -19,11 +19,14 @@ function Status({ value }) {
   return <span className={'inline-flex rounded-full px-3 py-1 text-xs font-semibold capitalize ' + tone}>{label}</span>;
 }
 
+function escapeHtml(value) { return String(value ?? '').replace(/[&<>\"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' }[character])); }
+
 function downloadReceipt(invoice, schoolName) {
-  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Receipt ${invoice.receiptNumber}</title>
+  const safe = Object.fromEntries(Object.entries(invoice).map(([key, value]) => [key, escapeHtml(value)]));
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Receipt ${safe.receiptNumber}</title>
   <style>body{font:16px Arial,sans-serif;color:#0f172a;max-width:720px;margin:40px auto;padding:24px}h1{color:#1d4ed8}table{width:100%;border-collapse:collapse;margin:24px 0}td{padding:12px;border-bottom:1px solid #e2e8f0}td:last-child{text-align:right;font-weight:bold}.muted{color:#64748b}.total{font-size:22px;font-weight:bold}</style></head><body>
-  <h1>NEXTECH SMS</h1><h2>Payment receipt</h2><p class="muted">${schoolName || 'School'} · ${invoice.receiptIssuedAt ? date(invoice.receiptIssuedAt) : date(new Date())}</p>
-  <table><tr><td>Receipt number</td><td>${invoice.receiptNumber}</td></tr><tr><td>Invoice number</td><td>${invoice.invoiceNumber}</td></tr><tr><td>Payment reference</td><td>${invoice.paymentReference}</td></tr><tr><td>Plan</td><td>${invoice.tierName}</td></tr><tr><td>Academic term</td><td>${invoice.academicYear} · ${invoice.term}</td></tr><tr><td>Students billed</td><td>${Number(invoice.studentCount || 0).toLocaleString('en-NG')}</td></tr><tr><td>Confirmed</td><td>${date(invoice.confirmedAt || invoice.receiptIssuedAt)}</td></tr></table>
+  <h1>NEXTECH SMS</h1><h2>Payment receipt</h2><p class="muted">${escapeHtml(schoolName || 'School')} · ${invoice.receiptIssuedAt ? date(invoice.receiptIssuedAt) : date(new Date())}</p>
+  <table><tr><td>Receipt number</td><td>${safe.receiptNumber}</td></tr><tr><td>Invoice number</td><td>${safe.invoiceNumber}</td></tr><tr><td>Payment reference</td><td>${safe.paymentReference}</td></tr><tr><td>Plan</td><td>${safe.tierName}</td></tr><tr><td>Academic term</td><td>${safe.academicYear} · ${safe.term}</td></tr><tr><td>Students billed</td><td>${Number(invoice.studentCount || 0).toLocaleString('en-NG')}</td></tr><tr><td>Confirmed</td><td>${date(invoice.confirmedAt || invoice.receiptIssuedAt)}</td></tr></table>
   <p class="total">Amount paid: ${money(invoice.totalKobo)}</p><p class="muted">This receipt confirms payment recorded by NEXTECH SMS.</p></body></html>`;
   const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
   const url = URL.createObjectURL(blob);
@@ -31,7 +34,7 @@ function downloadReceipt(invoice, schoolName) {
   anchor.href = url;
   anchor.download = (invoice.receiptNumber || 'nextech-receipt') + '.html';
   anchor.click();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export default function FeatureSubscriptionsPage() {
@@ -185,7 +188,7 @@ export default function FeatureSubscriptionsPage() {
                   <p className="mt-1 text-xs text-slate-500">Minimum invoice: {money(tier.minimumInvoiceKobo)}</p>
                   <ul className="mt-5 flex-1 space-y-2 text-sm text-slate-600">{benefits.map(item => <li key={item}>✓ {item}</li>)}</ul>
                   <button type="button" className={available ? primary + ' mt-6 w-full' : secondary + ' mt-6 w-full'} disabled={!available || saving} onClick={() => renewWithTier(tier)}>
-                    {saving && selectedTier === tier.id ? 'Preparing invoice…' : available ? (planScheduled ? 'Renew with scheduled plan' : 'Renew with this plan') : (planScheduled ? 'Scheduled plan selected' : 'Coming soon')}
+                    {saving && selectedTier === tier.id ? 'Preparing invoice…' : available ? (planScheduled ? 'Renew with scheduled plan' : 'Renew with this plan') : (planScheduled ? (tier.id === subscription.pendingTierId ? 'Renew with scheduled plan' : 'Not selected') : 'Coming soon')}
                   </button>
                 </article>;
               })}
