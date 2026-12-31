@@ -8,7 +8,7 @@ import WorkspaceToastHost from './WorkspaceToastHost.jsx';
 
 const GROUPS = [
   { title: 'Overview', links: [['Dashboard', '/dashboard', 'grid'], ['School overview', '/overview', 'chart']] },
-  { title: 'People and classes', links: [['Students', '/students', 'users'], ['Teachers', '/teachers', 'teacher'], ['Classes', '/classes', 'class'], ['Subjects', '/subjects', 'book'], ['Promotions', '/promotions', 'trend']] },
+  { title: 'People and classes', links: [['Students', '/students', 'users'], ['Teachers', '/teachers', 'teacher'], ['Classes', '/classes', 'class'], ['Parents', '/parents', 'users'], ['Subjects', '/subjects', 'book'], ['Promotions', '/promotions', 'trend']] },
   { title: 'Teaching and learning', links: [['Attendance', '/attendance', 'calendar'], ['Assessments', '/assessments', 'edit'], ['Results review', '/results-review', 'check'], ['Exam papers', '/exam-papers', 'file'], ['Reports', '/reports', 'chart']] },
   { title: 'Communication', links: [['Announcements', '/announcements', 'megaphone'], ['Parent-school chat', '/parent-school-chat', 'message'], ['SMS', '/sms', 'megaphone']] },
   { title: 'Workspace', links: [['Activity log', '/activity', 'activity'], ['Administrators', '/administrators', 'shield'], ['School / Grading Settings', '/settings', 'settings'], ['Subscriptions', '/subscriptions', 'layers'], ['Parent link requests', '/parent-link-requests', 'users'], ['My account', '/account', 'user']] },
