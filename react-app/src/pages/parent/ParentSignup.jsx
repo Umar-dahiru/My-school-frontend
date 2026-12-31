@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { parentApi } from '../../services/parentApi.js';
-import { ParentAlert, ParentField, ParentPageHeading, ParentPrimaryButton } from '../../components/parent/ParentUi.jsx';
+import { ParentAlert, ParentField, ParentPageHeading, ParentPrimaryButton, friendlyParentError } from '../../components/parent/ParentUi.jsx';
 import PasswordField from '../../components/PasswordField.jsx';
 
 export default function ParentSignup() {
@@ -17,7 +17,7 @@ export default function ParentSignup() {
     if (form.password.length < 12) return setError('Use a password with at least 12 characters.');
     setBusy(true);
     try { await parentApi.createAccount(form); sessionStorage.setItem('nextech_parent_signup', JSON.stringify({ email: form.email, phone: form.phone })); navigate('/parent/verify', { state: { email: form.email, phone: form.phone } }); }
-    catch (err) { setError(err.message || 'We could not create your account. Please try again.'); }
+    catch (err) { setError(friendlyParentError(err, 'We could not create your account. Please try again.')); }
     finally { setBusy(false); }
   }
   return <main className="mx-auto flex min-h-[calc(100vh-130px)] max-w-6xl items-center justify-center px-4 py-10 sm:px-6">
