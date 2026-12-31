@@ -490,3 +490,22 @@ html[data-theme="dark"] .workspace-toast-info { border-color: #1e40af; border-le
 .parent-portal :where(p, span, label, a, button, th, td) {
   overflow-wrap: anywhere;
 }
+
+
+/* Parent administration screens use the same phone-first baseline. */
+.parent-admin-area :where(p, span, label, a, button, input, select, textarea, small, time, dt, dd, th, td, li) {
+  font-size: max(1rem, 1em);
+}
+.parent-admin-area :where(button, a, input, select, textarea, [role="button"]) {
+  min-height: 44px;
+}
+.parent-admin-area :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
+}
+.parent-admin-area :where(p, span, label, a, button, th, td) {
+  overflow-wrap: anywhere;
+}
+.parent-portal nav a {
+  min-height: 44px;
+}
