@@ -115,6 +115,14 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Capture 360px report-card settings and preview screenshots
         run: node scripts/report-card-settings-screenshots.mjs
+      - name: Capture 360px subscription lifecycle and billing screenshots
+        run: npm run billing:screenshots
+      - name: Upload subscription billing screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: subscription-billing-mobile-screenshots
+          path: react-app/artifacts/subscription-billing/
+          retention-days: 14
       - name: Upload report-card settings screenshots
         uses: actions/upload-artifact@v4
         with:
