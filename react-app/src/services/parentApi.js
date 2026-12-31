@@ -50,6 +50,7 @@ async function parentRequest(path, { method = 'GET', body } = {}) {
     } catch (error) {
       if (error?.name === 'RefreshUnavailableError') throw error;
       sessionStorage.removeItem('nextech_parent_session');
+      if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('nextech:parent-session-expired'));
       throw new Error(error.message || 'Your Parent Portal session has expired. Sign in again.');
     }
   }
