@@ -14,6 +14,7 @@ export default function Login() {
   const [schoolSelection, setSchoolSelection] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(location.state?.sessionExpired ? 'Your Parent Portal session has expired. Sign in again to continue.' : '');
+  const [notice, setNotice] = useState(location.state?.message || '');
   const [passwordUpdated, setPasswordUpdated] = useState(Boolean(location.state?.passwordUpdated));
 
   useEffect(() => {
