@@ -41,6 +41,8 @@ import ParentLinkSchool from './pages/parent/ParentLinkSchool.jsx';
 import ParentDashboard from './pages/parent/ParentDashboard.jsx';
 import ParentChat from './pages/parent/ParentChat.jsx';
 import ParentChildPage from './pages/parent/ParentChildPage.jsx';
+import ParentFeesPage from './pages/parent/ParentFeesPage.jsx';
+import ParentSchoolInfoPage from './pages/parent/ParentSchoolInfoPage.jsx';
 import ParentSchoolChatPage from './pages/ParentSchoolChatPage.jsx';
 import ParentForgotPassword from './pages/parent/ParentForgotPassword.jsx';
 import ParentPasswordReset from './pages/parent/ParentPasswordReset.jsx';
