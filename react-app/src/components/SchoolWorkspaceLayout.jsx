@@ -58,13 +58,14 @@ export default function SchoolWorkspaceLayout() {
   const [dark, setDark] = useState(() => localStorage.getItem('ss_theme') === 'dark');
 
   useEffect(() => {
-    if (!isAdmin || !token()) { setSubscriptionLifecycle(null); return undefined; }
+    if (!token()) { setSubscriptionLifecycle(null); setSubscriptionTierLevel(0); setBillingNotices([]); return undefined; }
     let active = true;
-    Promise.all([get('/billing/subscription'), get('/billing/notifications')])
-      .then(([result, notices]) => {
+    const noticeRequest = isAdmin ? get('/billing/notifications') : Promise.resolve({ data: [] });
+    Promise.all([get('/subscription/access'), noticeRequest])
+      .then(([access, notices]) => {
         if (!active) return;
-        setSubscriptionLifecycle(result.lifecycle || result.subscription?.lifecycle || null);
-        setSubscriptionTierLevel(({ tier_1: 1, tier_2: 2, tier_3: 3 })[result.subscription?.tierCode] || 0);
+        setSubscriptionLifecycle(access);
+        setSubscriptionTierLevel(Number(access.tierLevel || 0));
         setBillingNotices((notices.data || []).filter(item => !item.readAt).slice(0, 3));
       })
       .catch(() => { if (active) { setSubscriptionLifecycle(null); setSubscriptionTierLevel(0); setBillingNotices([]); } });
