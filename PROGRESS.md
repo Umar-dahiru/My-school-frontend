@@ -183,3 +183,13 @@ This section supersedes the earlier "no comment bank has been added" and "chat s
 - Higher-tier navigation entries are hidden when the active plan/lifecycle pauses those features. Existing data and photos are not deleted.
 - Added in-app subscription reminder display for school admins.
 - **Not yet complete:** frontend CI, Render dev deployment, 360px screenshots for all four banners/Billing/platform billing, direct-refresh checks and authenticated browser verification.
+
+
+## 31 December 2026 — Subscription renewal and expiry verification
+
+- Frontend CI [53053522486](https://github.com/Umar-dahiru/My-school-frontend/actions/runs/53053522486) passed JavaScript validation, existing React tests, the production build and the new 360px subscription screenshot run.
+- The CI artifact `subscription-billing-mobile-screenshots` contains four lifecycle banner screenshots (trial, due soon, grace, read-only), the Billing page and the Platform Admin billing screen. The screenshots use the actual React pages with deterministic mocked API fixtures; no real school or payment data is shown.
+- Render dev site deployment `dep-dcre22vrfovs7399n4ig` is live on commit `d607b86d23d608c77c2d9a7a1c8e3ff64b4edc5f`: https://nextech-testing-react.onrender.com
+- Backend CI and Cloudflare dev deployment both passed after the lifecycle implementation. The current dev Worker database migration is applied and verified.
+- **Still required:** manually sign in as a test school admin, teacher and linked parent; confirm route refresh/back/forward and browser console on the deployed Render site; complete the test-school lifecycle walkthrough. Replace the empty values in the backend `src/config/billingSettings.js` before displaying real bank/WhatsApp instructions.
+- No real payment was submitted or confirmed. The school “I have paid” action only creates a waiting-for-confirmation record; only the Platform Admin can confirm.
