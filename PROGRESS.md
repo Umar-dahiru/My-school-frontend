@@ -193,3 +193,24 @@ This section supersedes the earlier "no comment bank has been added" and "chat s
 - Backend CI and Cloudflare dev deployment both passed after the lifecycle implementation. The current dev Worker database migration is applied and verified.
 - **Still required:** manually sign in as a test school admin, teacher and linked parent; confirm route refresh/back/forward and browser console on the deployed Render site; complete the test-school lifecycle walkthrough. Replace the empty values in the backend `src/config/billingSettings.js` before displaying real bank/WhatsApp instructions.
 - No real payment was submitted or confirmed. The school “I have paid” action only creates a waiting-for-confirmation record; only the Platform Admin can confirm.
+
+
+## 1. What I must test
+
+- [ ] Capture and inspect the 360px trial, due-soon, grace and read-only banners, Billing page and Platform Admin billing screen from the CI artifact.
+- [ ] Sign in as a school admin, teacher and linked parent on the deployed dev site; verify each role sees the correct billing or paused-feature message and no unauthorized prices/actions.
+- [ ] Verify Tier 2/3 navigation hides after downgrade/read-only while stored records and photos remain intact.
+- [ ] Verify the invoice snapshot, “I have paid” waiting state, WhatsApp proof link, payment history and downloadable receipt.
+- [ ] Verify direct refresh, back/forward navigation and browser console on `/subscriptions` and `/platform/billing`.
+
+## 2. What must be done before first real school
+
+- [ ] The backend owner must fill `src/config/billingSettings.js` with bank and WhatsApp details before real payment instructions are shown.
+- [ ] Complete the test-school lifecycle walkthrough against the deployed dev backend and React frontend.
+- [ ] Confirm the school admin cannot confirm a payment; only the Platform Admin can approve after independently checking the transfer.
+- [ ] Do not onboard a real school until role-specific messaging, published-result access, QR verification and the billing/receipt flow are manually checked.
+
+## 3. What can wait
+
+- [ ] Online card checkout, in-app proof upload and lifecycle email reminders; these are explicitly deferred in `PAID_LATER.md`.
+- [ ] Further billing dashboard analytics and non-essential visual refinements after the first school is operating safely.
