@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { parentApi } from '../../services/parentApi.js';
-import { ParentAlert, ParentField, ParentPageHeading, ParentPrimaryButton } from '../../components/parent/ParentUi.jsx';
+import { ParentAlert, ParentField, ParentPageHeading, ParentPrimaryButton, friendlyParentError } from '../../components/parent/ParentUi.jsx';
 
 export default function ParentForgotPassword() {
   const [email, setEmail] = useState('');
@@ -21,7 +21,7 @@ export default function ParentForgotPassword() {
       const result = await parentApi.requestPasswordReset(email);
       setMessage(result.message || 'If an active, verified parent account matches that email, a reset link will be sent shortly.');
     } catch (err) {
-      setError(err.message || 'We could not process your request. Please try again later.');
+      setError(friendlyParentError(err, 'We could not process your request. Please try again later.'));
     } finally { setBusy(false); }
   }
 
