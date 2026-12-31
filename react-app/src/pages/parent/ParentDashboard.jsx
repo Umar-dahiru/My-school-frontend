@@ -98,6 +98,10 @@ export default function ParentDashboard() {
   const unreadCount = visibleSchools.reduce((sum, school) => sum + (unreadMessages[school.schoolId]?.count || 0), 0);
 
   function openChat(schoolId) {
+    if (!approvedSchools.length) {
+      setChatNotice('An approved school link is needed before you can message a school.');
+      return;
+    }
     const target = schoolId || (approvedSchools.length === 1 ? approvedSchools[0].schoolId : '');
     if (target && unreadMessages[target]?.available === false) {
       setChatNotice('Messaging is not included in this school’s current plan. Please contact the school office for help.');
