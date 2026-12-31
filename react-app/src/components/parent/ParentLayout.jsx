@@ -18,6 +18,7 @@ export default function ParentLayout() {
   const returnTo = { pathname: location.pathname, search: location.search, hash: location.hash };
   const [parentName, setParentName] = useState('');
   const [photo, setPhoto] = useState('');
+  const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
     if (onboarding) return undefined;
@@ -33,16 +34,31 @@ export default function ParentLayout() {
       const session = JSON.parse(sessionStorage.getItem('nextech_parent_session') || 'null');
       setParentName(session?.user?.name || '');
     } catch { setParentName(''); }
+    let approvedSchools = [];
+    const refreshUnread = async () => {
+      if (!approvedSchools.length || !active) return;
+      const counts = await Promise.all(approvedSchools.map(async school => {
+        try {
+          const response = await parentApi.getChatConversations(school.schoolId);
+          return (response.data || []).reduce((sum, item) => sum + Number(item.unreadCount || 0), 0);
+        } catch { return 0; }
+      }));
+      if (active) setUnreadCount(counts.reduce((sum, value) => sum + value, 0));
+    };
     parentApi.getSchoolLinks().then(async result => {
       const schools = result.data || [];
-      const school = schools.find(item => item.status === 'approved' && item.hasProfilePhoto) || schools.find(item => item.status === 'approved');
+      approvedSchools = schools.filter(item => item.status === 'approved');
+      const school = approvedSchools.find(item => item.hasProfilePhoto) || approvedSchools[0];
+      await refreshUnread();
       if (!school) return;
       try {
         const image = await parentApi.getProfilePhoto(school.schoolId);
         if (active) setPhoto(image.dataUrl || '');
       } catch { if (active) setPhoto(''); }
     }).catch(() => {});
-    return () => { active = false; };
+    const timer = window.setInterval(() => { if (!document.hidden) refreshUnread(); }, 30000);
+    window.addEventListener('nextech:parent-chat-read', refreshUnread);
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener('nextech:parent-chat-read', refreshUnread); };
   }, [onboarding, hasParentSession]);
 
   if (protectedRoute && hasOtherSession) return <Navigate to="/access-denied" replace />;
@@ -60,7 +76,7 @@ export default function ParentLayout() {
           {!onboarding && <div className="flex items-center gap-3">
             <nav aria-label="Parent navigation" className="flex flex-wrap items-center justify-end gap-1">
               <NavLink to="/parent/dashboard" className={navClass}>Home</NavLink>
-              <NavLink to="/parent/chat" className={navClass}>Messages</NavLink>
+              <NavLink to="/parent/chat" className={navClass}>Messages {unreadCount > 0 && <span aria-label={unreadCount + " unread messages"} className="ml-1 inline-flex min-w-6 items-center justify-center rounded-full bg-blue-700 px-1.5 text-sm font-bold text-white">{unreadCount > 99 ? "99+" : unreadCount}</span>}</NavLink>
               <NavLink to="/parent/link" className={navClass}>Link a school</NavLink>
               <NavLink to="/parent/fees" className={navClass}>Fees</NavLink>
               <NavLink to="/parent/school-information" className={navClass}>School info</NavLink>
