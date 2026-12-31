@@ -35,3 +35,10 @@ export function useParentForm(initial) {
   const update = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
   return [form, update, setForm];
 }
+
+
+export function friendlyParentError(error, fallback) {
+  const message = String(error?.message || '');
+  if (!message || /\b(?:HTTP|SQLSTATE|stack trace|internal server|status\s*\d{3})\b/i.test(message)) return fallback;
+  return message;
+}
