@@ -168,11 +168,12 @@ export default function FeatureSubscriptionsPage() {
           </section>
 
           <section className="space-y-4">
-            <div><h2 className="text-xl font-bold">Renew your subscription</h2><p className="mt-1 text-sm text-slate-500">Choose the plan for the next term. The invoice records the student count and price at creation.</p></div>
+            <div><h2 className="text-xl font-bold">Renew your subscription</h2><p className="mt-1 text-sm text-slate-500">Choose the plan for the next term. The invoice records the student count and price at creation. {subscription?.pendingTierName ? ('Nextech has scheduled ' + subscription.pendingTierName + ' for this renewal.') : ''}</p></div>
             <div className="grid gap-4 lg:grid-cols-3">
               {tiers.map((tier) => {
                 const availabilityStatus = tier.availabilityStatus || (tier.isAvailable ? 'live' : 'coming_soon');
-                const available = availabilityStatus !== 'coming_soon';
+                const planScheduled = Boolean(subscription?.pendingTierId);
+                const available = availabilityStatus !== 'coming_soon' && (!planScheduled || tier.id === subscription.pendingTierId);
                 const benefits = tier.code === 'tier_1'
                   ? ['Student records and admissions', 'Teacher and staff management', 'Classes, subjects and attendance', 'Published results']
                   : tier.code === 'tier_2'
@@ -184,7 +185,7 @@ export default function FeatureSubscriptionsPage() {
                   <p className="mt-1 text-xs text-slate-500">Minimum invoice: {money(tier.minimumInvoiceKobo)}</p>
                   <ul className="mt-5 flex-1 space-y-2 text-sm text-slate-600">{benefits.map(item => <li key={item}>✓ {item}</li>)}</ul>
                   <button type="button" className={available ? primary + ' mt-6 w-full' : secondary + ' mt-6 w-full'} disabled={!available || saving} onClick={() => renewWithTier(tier)}>
-                    {saving && selectedTier === tier.id ? 'Preparing invoice…' : available ? 'Renew with this plan' : 'Coming soon'}
+                    {saving && selectedTier === tier.id ? 'Preparing invoice…' : available ? (planScheduled ? 'Renew with scheduled plan' : 'Renew with this plan') : (planScheduled ? 'Scheduled plan selected' : 'Coming soon')}
                   </button>
                 </article>;
               })}
