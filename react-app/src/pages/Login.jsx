@@ -43,7 +43,11 @@ export default function Login() {
     } catch {
       // Authentication is already complete; branding lookup must not block entry.
     }
-    navigate('/dashboard', { replace: true });
+    const destination = location.state?.from;
+    const returnPath = destination?.pathname
+      ? destination.pathname + (destination.search || '') + (destination.hash || '')
+      : '/dashboard';
+    navigate(returnPath, { replace: true, state: undefined });
   }
 
   async function submit(event) {
