@@ -72,6 +72,10 @@ export default function App() {
         <Route path="verify" element={<ParentVerify />} />
         <Route path="link" element={<ParentLinkSchool />} />
         <Route path="dashboard" element={<ParentDashboard />} />
+        <Route path="children" element={<ParentChildPage />} />
+        <Route path="fees" element={<ParentFeesPage />} />
+        <Route path="school-information" element={<ParentSchoolInfoPage />} />
+        <Route path="account" element={<ParentAccountPage />} />
         <Route path="chat" element={<ParentChat />} />
         <Route index element={<Navigate to="dashboard" replace />} />
       </Route>
