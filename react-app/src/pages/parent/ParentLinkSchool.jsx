@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { parentApi } from '../../services/parentApi.js';
-import { ParentAlert, ParentField, ParentPrimaryButton } from '../../components/parent/ParentUi.jsx';
+import { ParentAlert, ParentField, ParentPrimaryButton, friendlyParentError } from '../../components/parent/ParentUi.jsx';
 
 export default function ParentLinkSchool() {
   const [form, setForm] = useState({ schoolCode: '', admissionNumber: '', relationship: 'Parent' });
@@ -28,7 +28,7 @@ export default function ParentLinkSchool() {
       setNotice('Your request was sent to ' + result.school.name + '. It is pending school approval.');
       setForm((current) => ({ ...current, admissionNumber: '' }));
       await refreshLinks();
-    } catch (err) { setError(err.message || 'Unable to send the link request.'); }
+    } catch (err) { setError(friendlyParentError(err, 'We could not send the link request. Please try again.')); }
     finally { setBusy(false); }
   }
   const statusStyle = (status) => status === 'approved' ? 'bg-emerald-50 text-emerald-700' : status === 'rejected' ? 'bg-red-50 text-red-700' : status === 'unlinked' ? 'bg-slate-100 text-slate-700' : 'bg-amber-50 text-amber-800';
