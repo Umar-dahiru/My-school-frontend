@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import NextechSymbol from '../../nextech-symbol.svg';
 import { parentApi } from '../../services/parentApi.js';
 
@@ -7,12 +7,26 @@ const navClass = ({ isActive }) => 'rounded-lg px-3 py-2 text-sm font-semibold t
 
 export default function ParentLayout() {
   const location = useLocation();
-  const onboarding = ['/parent/signup', '/parent/login', '/parent/verify', '/parent/link', '/parent/forgot-password', '/parent/reset-password'].includes(location.pathname);
+  const navigate = useNavigate();
+  const onboarding = ['/parent/signup', '/parent/login', '/parent/verify', '/parent/forgot-password', '/parent/reset-password'].includes(location.pathname);
+  let parentSession = null;
+  try { parentSession = JSON.parse(sessionStorage.getItem('nextech_parent_session') || 'null'); } catch { parentSession = null; }
+  const protectedRoute = !onboarding;
+  const hasParentSession = Boolean(parentSession?.token && parentSession?.user?.role === 'parent');
+  const hasOtherSession = Boolean(parentSession?.token && parentSession?.user?.role !== 'parent');
+  const returnTo = { pathname: location.pathname, search: location.search, hash: location.hash };
   const [parentName, setParentName] = useState('');
   const [photo, setPhoto] = useState('');
 
   useEffect(() => {
     if (onboarding) return undefined;
+    const onExpired = () => navigate('/parent/login', { replace: true, state: { from: returnTo, accountType: 'parent', sessionExpired: true } });
+    window.addEventListener('nextech:parent-session-expired', onExpired);
+    return () => window.removeEventListener('nextech:parent-session-expired', onExpired);
+  }, [onboarding, navigate, location.pathname, location.search, location.hash]);
+
+  useEffect(() => {
+    if (onboarding || !hasParentSession) return undefined;
     let active = true;
     try {
       const session = JSON.parse(sessionStorage.getItem('nextech_parent_session') || 'null');
@@ -28,7 +42,10 @@ export default function ParentLayout() {
       } catch { if (active) setPhoto(''); }
     }).catch(() => {});
     return () => { active = false; };
-  }, [onboarding]);
+  }, [onboarding, hasParentSession]);
+
+  if (protectedRoute && hasOtherSession) return <Navigate to="/access-denied" replace />;
+  if (protectedRoute && !hasParentSession) return <Navigate to="/parent/login" replace state={{ from: returnTo, accountType: 'parent' }} />;
 
   const initials = parentName.trim().split(/\\s+/).filter(Boolean).map(part => part[0]).slice(0, 2).join('').toUpperCase() || 'P';
   return (
