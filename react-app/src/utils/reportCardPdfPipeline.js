@@ -7,9 +7,10 @@ export { hydrateReportCardPhotos, assertVerificationLinks } from './reportCardPh
 import { generatePdfBlob } from './reportPdfGenerator.jsx';
 
 export async function generateReportCardsPdfBlob(settings, records, meta, options={}) {
+  const fetchStudentPhoto = options.fetchStudentPhoto || (studentId => get('/students/' + encodeURIComponent(studentId) + '/photo'));
   const photoReadyRecords = await hydrateReportCardPhotos(
     records,
-    studentId => get('/students/' + encodeURIComponent(studentId) + '/photo'),
+    fetchStudentPhoto,
     { ...options, enabled: settings?.show?.photo !== false },
   );
   const groups=groupReportCardsByLevel(settings,photoReadyRecords,meta);
