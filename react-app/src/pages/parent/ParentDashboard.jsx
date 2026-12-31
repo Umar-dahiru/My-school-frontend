@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ParentModal, ParentPageHeading, ParentPrimaryButton, ParentSecondaryButton } from '../../components/parent/ParentUi.jsx';
+import { ParentModal, ParentPageHeading, ParentPrimaryButton, ParentSecondaryButton, friendlyParentError } from '../../components/parent/ParentUi.jsx';
 import { parentApi } from '../../services/parentApi.js';
 import ProfilePhotoManager from '../../components/ProfilePhotoManager.jsx';
 import { makePassportJpeg } from '../../components/StudentPhotoManager.jsx';
@@ -93,7 +93,7 @@ export default function ParentDashboard() {
       }));
       setUnreadMessages(Object.fromEntries(messageResults));
     } catch (loadError) {
-      setError(loadError.message || 'We could not load your school information. Please try again.');
+      setError(friendlyParentError(loadError, 'We could not load your school information. Please try again.'));
     } finally {
       setLoading(false);
     }
