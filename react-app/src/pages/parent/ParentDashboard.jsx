@@ -22,6 +22,7 @@ export default function ParentDashboard() {
   const [photoSchoolId, setPhotoSchoolId] = useState('');
   const [childPhotoData, setChildPhotoData] = useState({});
   const [unreadMessages, setUnreadMessages] = useState({});
+  const [childUpdates, setChildUpdates] = useState({});
   const [showSchoolModal, setShowSchoolModal] = useState(false);
   const [chatNotice, setChatNotice] = useState('');
   const [loading, setLoading] = useState(true);
@@ -66,6 +67,18 @@ export default function ParentDashboard() {
       }));
       setChildPhotoData(Object.fromEntries(photoResults));
 
+      const updateResults = await Promise.all(linkedChildren.map(async child => {
+        const [results, notices] = await Promise.allSettled([
+          parentApi.getStudentResultPeriods(child.schoolId, child.id),
+          parentApi.getStudentNotices(child.schoolId, child.id),
+        ]);
+        return [child.schoolId + ':' + child.id, {
+          results: results.status === 'fulfilled' ? (results.value.data || []).length : null,
+          notices: notices.status === 'fulfilled' ? (notices.value.data || []).length : null,
+        }];
+      }));
+      setChildUpdates(Object.fromEntries(updateResults));
+
       const messageResults = await Promise.all(approved.map(async school => {
         try {
           const result = await parentApi.getChatConversations(school.schoolId);
@@ -96,6 +109,8 @@ export default function ParentDashboard() {
     ? approvedSchools
     : approvedSchools.filter(item => item.schoolId === selectedSchool), [approvedSchools, selectedSchool]);
   const unreadCount = visibleSchools.reduce((sum, school) => sum + (unreadMessages[school.schoolId]?.count || 0), 0);
+  const availableResults = visibleChildren.reduce((sum, child) => sum + (childUpdates[child.schoolId + ':' + child.id]?.results || 0), 0);
+  const recentNotices = visibleChildren.reduce((sum, child) => sum + (childUpdates[child.schoolId + ':' + child.id]?.notices || 0), 0);
 
   function openChat(schoolId) {
     if (!approvedSchools.length) {
@@ -156,6 +171,16 @@ export default function ParentDashboard() {
               {approvedSchools.map(item => <option key={item.schoolId} value={item.schoolId}>{item.schoolName}</option>)}
             </select>
           </label>
+        </section>
+
+        <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+          <h2 className="text-lg font-bold text-slate-900">Needs attention</h2>
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <button type="button" onClick={() => openChat()} className="min-h-20 rounded-xl bg-slate-50 p-3 text-left"><strong className="block text-xl text-slate-900">{unreadCount}</strong><span className="text-base text-slate-700">Unread messages</span></button>
+            <div className="min-h-20 rounded-xl bg-slate-50 p-3"><strong className="block text-xl text-slate-900">{availableResults}</strong><span className="text-base text-slate-700">Available results</span></div>
+            <div className="min-h-20 rounded-xl bg-slate-50 p-3"><strong className="block text-xl text-slate-900">{recentNotices}</strong><span className="text-base text-slate-700">Class notices</span></div>
+          </div>
+          <p className="mt-3 text-sm text-slate-500">Result and notice counts show items available for linked children; they are not read/unread markers.</p>
         </section>
 
         {schools.some(item => item.status !== 'approved') && <section className="mb-6 space-y-3">
