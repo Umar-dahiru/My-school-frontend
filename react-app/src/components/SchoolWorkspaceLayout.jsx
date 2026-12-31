@@ -53,6 +53,7 @@ export default function SchoolWorkspaceLayout() {
   const isAdmin = ['admin', 'school_admin', 'administrator'].includes(role);
   const [menuOpen, setMenuOpen] = useState(false);
   const [subscriptionLifecycle, setSubscriptionLifecycle] = useState(null);
+  const [subscriptionTierLevel, setSubscriptionTierLevel] = useState(0);
   const [billingNotices, setBillingNotices] = useState([]);
   const [dark, setDark] = useState(() => localStorage.getItem('ss_theme') === 'dark');
 
@@ -63,9 +64,10 @@ export default function SchoolWorkspaceLayout() {
       .then(([result, notices]) => {
         if (!active) return;
         setSubscriptionLifecycle(result.lifecycle || result.subscription?.lifecycle || null);
+        setSubscriptionTierLevel(({ tier_1: 1, tier_2: 2, tier_3: 3 })[result.subscription?.tierCode] || 0);
         setBillingNotices((notices.data || []).filter(item => !item.readAt).slice(0, 3));
       })
-      .catch(() => { if (active) { setSubscriptionLifecycle(null); setBillingNotices([]); } });
+      .catch(() => { if (active) { setSubscriptionLifecycle(null); setSubscriptionTierLevel(0); setBillingNotices([]); } });
     return () => { active = false; };
   }, [isAdmin, location.pathname]);
 
@@ -79,11 +81,14 @@ export default function SchoolWorkspaceLayout() {
   if (user.isPlatformAdmin || role === 'platform_admin') return <Navigate to="/access-denied" replace />;
 
   const adminOnlyLinks = new Set(['Teachers', 'Promotions', 'SMS', 'Administrators', 'School / Grading Settings', 'Subscriptions', 'Parent link requests', 'Grading settings']);
+  const tierTwoLinks = new Set(['Parents', 'Exam papers', 'Parent-school chat', 'Parent link requests']);
+  const tierTwoAvailable = subscriptionTierLevel >= 2
+    && !['read_only', 'suspended'].includes(subscriptionLifecycle?.state);
   const groups = GROUPS.map((group) => ({
     ...group,
-    links: isAdmin
-      ? group.links
-      : group.links.filter(([label]) => !adminOnlyLinks.has(label)),
+    links: (isAdmin ? group.links : group.links.filter(([label]) => !adminOnlyLinks.has(label)))
+      .filter(([label]) => label !== 'SMS')
+      .filter(([label]) => tierTwoAvailable || !tierTwoLinks.has(label)),
   })).filter((group) => group.links.length > 0);
 
   function signOut() {
