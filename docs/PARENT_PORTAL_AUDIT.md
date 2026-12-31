@@ -102,6 +102,11 @@ Admin parent-management screens use the staff API client in `js/api.js` for scho
 1. Office staff: should an `office_admin` role be added, and what exact parent-management actions should it have?
 2. Parent disable/enable: should this suspend the global parent account (all schools) or only disable the parent's access in the current school?
 3. Student photo setting: should existing `allow_parent_profile_photos` also gate parent-uploaded student photos, or is a separate existing school setting intended?
-4. Dev database: the Neon project has no branch literally named `dev`. Confirm the active dev database branch before applying additive migrations. The default Neon `main` branch was not changed.
+4. **Dev database (resolved 31 December 2026):** the existing Cloudflare dev Worker uses the sole current development Neon database `nextech_sms` (Neon branch label `main`). This is the database behind the dev Worker, not the Git `main` branch. The approved additive chat Stage 4, parent last-sign-in and parent email-change migrations have been applied and verified. No separate Neon branch/database was created.
 
 LATER: fee collection/payment, automated SMS/WhatsApp notifications, parent-to-parent messaging, student accounts and paid infrastructure.
+
+
+## 31 December 2026 — Development database status
+
+The backend's existing dev Worker database has been identified and reconciled with the approved additive parent/chat schema migrations. The Neon branch label is `main`, but it is the current development Worker database under the development-only project setup; no new database or branch was created. Full authenticated browser verification remains open.
