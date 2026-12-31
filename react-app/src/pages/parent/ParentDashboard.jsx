@@ -147,7 +147,7 @@ export default function ParentDashboard() {
       setChildPhotoData(current => ({ ...current, [key]: result.dataUrl || dataUrl }));
       setChildren(current => current.map(item => item.schoolId === child.schoolId && item.id === child.id ? { ...item, hasPhoto: true } : item));
     } catch (uploadError) {
-      setPhotoError(uploadError.message || 'We could not add this photo. Please try again.');
+      setPhotoError(friendlyParentError(uploadError, 'We could not add this photo. Please try again.'));
     } finally {
       setPhotoBusy('');
     }
