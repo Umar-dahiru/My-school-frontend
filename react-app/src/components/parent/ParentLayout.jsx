@@ -64,6 +64,7 @@ export default function ParentLayout() {
               <NavLink to="/parent/link" className={navClass}>Link a school</NavLink>
               <NavLink to="/parent/fees" className={navClass}>Fees</NavLink>
               <NavLink to="/parent/school-information" className={navClass}>School info</NavLink>
+              <NavLink to="/parent/account" className={navClass}>My account</NavLink>
             </nav>
             <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-blue-100 text-xs font-bold text-blue-800 ring-1 ring-slate-200" aria-label={parentName ? parentName + ' profile picture' : 'Parent profile'}>
               {photo ? <img src={photo} alt="" className="h-full w-full object-cover" onError={() => setPhoto('')} /> : initials}
