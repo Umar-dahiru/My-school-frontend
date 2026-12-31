@@ -163,3 +163,12 @@ This section supersedes the earlier "no comment bank has been added" and "chat s
 - Backend CI run [53044326832](https://github.com/Umar-dahiru/My-School-Backend/actions/runs/53044326832) and Cloudflare dev deployment run [53044326828](https://github.com/Umar-dahiru/My-School-Backend/actions/runs/53044326828) passed on backend commit `359cb6fc04f4ab85b0e7f6dc66e2fb107f598917`.
 - **Phase E remains open:** authenticated parent/admin browser crawl and screenshots at 360px/390px, browser-console and navigation/refresh checks, slow-network/accessibility checks, and the complete identity/tenant matrix still require verification. No real parent/student data was used.
 - Do not implement office-admin permissions, global parent suspension, or a new parent-student-photo setting without owner decisions. No new dependencies, paid services, databases or Workers were added.
+
+
+## 31 December 2026 — Parent Portal development verification continuation
+
+- Confirmed the frontend Render static site `Nextech Testing React` is configured to deploy the Git `dev` branch from `react-app/dist`; the latest pre-documentation deployment was live on commit `9a055fefcdffc42b94bfe9be9ef01d853723f68e`.
+- Backend development database target is now verified: the existing dev Worker uses the current Neon `nextech_sms` database. The additive chat Stage 4, parent last-sign-in and parent email-change migrations have been applied and schema-verified; no new Neon branch/database was created.
+- Frontend CI on commit `9a055fefcdffc42b94bfe9be9ef01d853723f68e` passed both JavaScript validation and the React production build, including existing report/PDF fixtures and 360px report-settings screenshots.
+- **Phase E remains open:** the connected browser session was unavailable for authenticated parent/admin navigation, 360px/390px screenshots, direct-refresh/back/forward, console and accessibility checks. Render service configuration confirms the `dev` branch and publish path, but its rewrite rules are not exposed by the connected service API; route-refresh behavior still needs browser verification.
+- No real parent/student data, new test accounts, paid services, dependencies, Workers or databases were added. Do not implement office-admin permissions, global parent suspension or a new student-photo setting without owner decisions.
