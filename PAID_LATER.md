@@ -58,3 +58,4 @@ All switches below are planning names. They must be implemented with an adapter 
 4. Do not add a new Worker, database, paid plan, payment method, card, paid add-on or dependency without the owner's separate approval.
 5. A free allowance is not permission to activate a service if its setup asks for a payment method. Stop and ask first.
 6. Never silently switch a school to a paid plan or pass a provider bill to a school.
+undefined
