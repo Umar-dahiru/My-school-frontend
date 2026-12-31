@@ -93,8 +93,9 @@ Admin parent-management screens use the staff API client in `js/api.js` for scho
 - The repository has no Render `_redirects`, `static.json` or Render YAML rewrite file. Render Dashboard rewrite configuration has not been verified. If it is not already configured, add a Render Static Site rewrite: source `/*`, destination `/index.html`, action `Rewrite`.
 - Direct refresh/back/forward, shared-link behavior, 360×800 role-based browser crawl and console capture remain unverified.
 - No test accounts or parent/student data were created for this source pass. No outside service calls were made.
-- Frontend CI on the prior commit `fc353...` passed. Later parent/admin page changes require a new completed CI run. Render deployment for the latest source commit is not yet confirmed.
-- Backend latest CI had a syntax failure in the signup verification SQL quoting; it was corrected on `dev`. The next completed backend CI and Cloudflare deployment must be checked before marking the feature safe.
+- Frontend CI run [53044915355](https://github.com/Umar-dahiru/My-school-frontend/actions/runs/53044915355) passed on commit `83eb3ca3c36ccf6686acbf175b7262ca21479c7d`; Render deployment `dep-dcrd09brjlhs73f9m8vg` is live on the same commit.
+- Backend CI run [53044909676](https://github.com/Umar-dahiru/My-School-Backend/actions/runs/53044909676) and Cloudflare dev deployment run [53044909699](https://github.com/Umar-dahiru/My-School-Backend/actions/runs/53044909699) passed on backend commit `e7ce29c31a194b88cb4db72ebf2dc2b34ff2353d`.
+- Authenticated browser crawl, parent/admin screenshots, navigation/refresh checks, console review, slow-network/accessibility checks and full role/tenant matrix remain outstanding. CI and deployment do not replace those checks.
 
 ## 7. Open questions and LATER
 
