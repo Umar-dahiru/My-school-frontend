@@ -9,7 +9,7 @@ const navClass = ({ isActive }) => 'rounded-lg px-3 py-2 text-sm font-semibold t
 export default function ParentLayout() {
   const location = useLocation();
   const navigate = useNavigate();
-  const onboarding = ['/parent/signup', '/parent/login', '/parent/verify', '/parent/forgot-password', '/parent/reset-password'].includes(location.pathname);
+  const onboarding = ['/parent/signup', '/parent/register', '/parent/login', '/parent/verify', '/parent/forgot-password', '/parent/reset-password'].includes(location.pathname);
   let parentSession = null;
   try { parentSession = JSON.parse(sessionStorage.getItem('nextech_parent_session') || 'null'); } catch { parentSession = null; }
   const protectedRoute = !onboarding;
