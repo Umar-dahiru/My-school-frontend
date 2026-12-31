@@ -103,3 +103,15 @@
 ## Owner freeze rule
 - When the owner says **freeze**, stop all new features, refactors, UI changes and scope expansion. Only bug fixes, tests, security fixes needed to keep existing behavior safe, and the launch checklist are allowed until the owner lifts the freeze.
 - Before any Gemini feature is enabled or launched, re-read the current official Gemini API terms, pricing, rate limits, supported regions and data-use policy. Confirm age restrictions and the use of children's/student data with the owner and legal counsel. Never enable Google Cloud Billing or a paid Gemini tier without separate written approval.
+
+
+## Parent Portal and Admin Parents scope (31 December 2026)
+
+- Follow docs/PARENT_PORTAL_AUDIT.md and PROGRESS.md in this repository plus the backend route/authorization matrix. Work only on dev and only in react-app/ for the React application.
+- Parent routes require a parent session; school routes require an active school membership. Preserve deep-link return paths through sign-in and show friendly expired-session, wrong-role, 404 and recoverable error states.
+- Parent-visible data must come from authenticated APIs, never parentMockData.js. Show only the authenticated parent's approved children in the selected school. Do not expose draft/unpublished results or other families' data.
+- Mobile-first requirements: 360px/390px, 16px minimum text, 44px tap targets, visible keyboard focus, no horizontal overflow, explicit loading/empty/error/retry states and low-data behavior.
+- Admin parent-management routes are school-scoped. School admins may manage only their school. Teacher views, if added, are read-only and limited to assigned classes. Platform admin stays on existing platform tools.
+- Use only existing dependencies and free infrastructure. No new Worker, database, paid service or dependency without explicit approval. No real parent/student data in tests; use clearly labelled TEST records only in the dev database.
+- The office_admin role and school-specific versus global parent disable semantics remain open questions in PROGRESS.md. Do not guess or implement either until resolved.
+- Add route/role/guessed-ID tests for every new or changed backend route. Do not call the portal complete without Phase E browser and CI evidence.
