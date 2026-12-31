@@ -1,95 +1,106 @@
 # Parent Portal and Admin Parents — Frontend Audit
 
-**Branch inspected:** dev  
-**Active app:** React under react-app/. Legacy vanilla app was not modified.  
-**Phase:** A inventory; source review only. No code or deployment settings changed.
+**Branch:** `dev`  
+**Application:** React under `react-app/`  
+**Last source inventory:** 31 December 2026  
+**Runtime proof:** CI and browser verification are tracked separately in `PROGRESS.md`. Source implementation alone is not a completion claim.
 
-## Parent-facing route inventory
+## 1. Parent-facing route inventory
 
-Routes are declared in react-app/src/App.jsx under ParentLayout. ParentLayout does not enforce a parent session.
+Routes are declared in `react-app/src/App.jsx` under `ParentLayout`.
 
-| Path | Component | Audience | API / behavior | Current result |
+| Path | Component | Who may open | API calls / behavior | Source status |
 |---|---|---|---|---|
-| /parent | Redirect to /parent/dashboard | Parent | None | Redirects without session check |
-| /parent/signup | ParentSignup | Public parent | POST /api/auth/parent-register | Exists; phone required; links to the shared /login screen, which defaults to Parent mode |
-| /parent/login | ParentLogin | Parent | No API; redirects to shared /login with the existing state preserved | Alias works because /login defaults to Parent mode, but the route map is inconsistent |
-| /parent/verify | ParentVerify | Parent | POST /api/auth/parent-verify-email | Exists; email comes from route state/sessionStorage; no resend action |
-| /parent/forgot-password | ParentForgotPassword | Parent | POST /api/auth/forgot-parent-password | Exists; back link points to school /login |
-| /parent/reset-password | ParentPasswordReset | Parent | POST /api/auth/reset-parent-password | Exists; token in query; success goes to shared /login, which defaults to Parent mode |
-| /parent/link | ParentLinkSchool | Signed-in parent | GET /api/auth/parent-school-links; POST /api/auth/parent-school-link | Exists; no route guard; displays link status |
-| /parent/dashboard | ParentDashboard | Signed-in parent | Parent links, child list, child photo GET/POST and parent photo manager | Partial: imports mock parent, school and notification data; API errors are swallowed |
-| /parent/chat | ParentChat | Signed-in parent | Chat conversations/messages/realtime/read/block/report/preferences | API-backed; no parent route guard; deep link may depend on lost location.state.schoolId |
-| Child detail | None | Parent | No child results/attendance/notices/profile flow | Missing |
-| Fees | None | Parent | No fee API | Missing |
-| Account | None | Parent | No parent account settings/sign-out API flow | Missing |
-| School information | None | Parent | Dashboard notifications are mock data, not school notices | Missing |
+| `/parent` | ParentLayout default redirect | Parent | Redirects to Parent home | Implemented; parent guard applies |
+| `/parent/signup` | ParentSignup | Public | POST `/api/auth/parent-register` | Existing registration form; safe error copy |
+| `/parent/register` | Navigate alias to signup | Public | None | Added for consistent register path |
+| `/parent/login` | ParentLogin | Public | Redirects to shared `/login` with parent mode | Implemented |
+| `/login` | Login | Parent or staff based on mode | Parent login calls `parentApi.login`; staff login uses existing auth API | Shared sign-in; parent login errors remain generic |
+| `/parent/verify` | ParentVerify | Public parent flow | POST verify and resend verification | Implemented; 10-minute expiry copy and resend button |
+| `/parent/forgot-password` | ParentForgotPassword | Public | POST `/api/auth/forgot-parent-password` | Existing generic recovery flow |
+| `/parent/reset-password` | ParentPasswordReset | Public with one-time token | POST `/api/auth/reset-parent-password` | Existing reset form; token is consumed by API and never rendered |
+| `/parent/link` | ParentLinkSchool | Signed-in parent | GET school links; POST school-code/admission-number link request | Pending/approved/declined/unlinked labels; retry state |
+| `/parent/dashboard` | ParentDashboard | Signed-in parent | School links, children, photos, chat conversations/unread, result periods, notices | Replaced mock data with API-backed linked-school/child data |
+| `/parent/children` | ParentChildPage | Signed-in parent | Children, published result periods/results, attendance, notices, school info, photo GET/POST | Added; four tabs; defaults to first approved child on direct open |
+| `/parent/chat` | ParentChat | Signed-in parent | Conversation list/start, messages, realtime token/socket, send, read, report, block/unblock, preferences | API-backed; school selection restored from sessionStorage; plan errors mapped to friendly text |
+| `/parent/fees` | ParentFeesPage | Signed-in parent | No fee API call | Added “Coming soon”; tells parent to contact school office |
+| `/parent/school-information` | ParentSchoolInfoPage | Signed-in parent with approved school link | GET approved school links + school contact/current term information | Added; school chooser for multiple schools |
+| `/parent/account` | ParentAccountPage | Signed-in parent | School links/profile photo; password, phone and email-change endpoints; logout | Added; email changes require a verification code; password change signs out |
 
-### Parent layout and route behavior
+### Parent data and privacy behavior
 
-- ParentLayout reads a parent name from sessionStorage but does not redirect unauthenticated users, check expiry, display an expired-session message or preserve a return-to URL.
-- Navigation exposes only Home, Messages and Link a school.
-- ParentLogin is a redirect to /login. Registration, verification and recovery pages also link to school login paths.
-- App wildcard redirects all unknown routes to /login; there is no dedicated 404 or app-level error boundary found.
-- react-app/vercel.json has an SPA rewrite to /index.html. The active preview is Render; this file does not prove Render has the rewrite. Previous progress says Render Dashboard rewrite /* → /index.html remains an owner dashboard action.
-- ParentDashboard imports linkedSchools, parentNotifications, parentProfile and notificationTone from react-app/src/data/parentMockData.js. These supply the greeting, school selector, notifications and unread counts. API failures can leave mock UI visible.
-- Dashboard child records are fetched from approved links, but each child-list failure is replaced with an empty array, making a failed request look like no children.
-- Chat is API-backed but some school/conversation loading errors are swallowed. Direct links/refresh can lose selected school because navigation state is ephemeral.
+- ParentLayout checks the parent session and redirects unauthenticated users to the shared sign-in page with the requested path/search/hash preserved.
+- A staff session is not accepted as a parent session. Parent/student identities cannot open staff parent-management routes.
+- Failed parent refresh clears the local parent session, shows an expired-session message and returns to sign-in with the original protected destination.
+- Parent child selection is kept in sessionStorage under `nextech_parent_selected_child`; the page URL does not contain student or school IDs. The child route can also choose the first approved child when opened directly without a selection.
+- Parent admin detail selection is stored in sessionStorage under `nextech_admin_selected_parent`; the page URL is `/parents/detail`, not a parent ID.
+- Dashboard no longer imports `react-app/src/data/parentMockData.js`. It shows approved children and link-request status from the API.
+- Home attention counts show unread messages, available result periods and class notices. Result/notice counts are not read/unread markers; parent notice-read tracking is not implemented.
+- Child results are requested through the published-result route and filtered to the authenticated parent’s approved child. PDF generation remains in the browser and uses the existing report template pipeline. QR appears only when the school setting and Tier 3 verification entitlement permit it.
+- Child photo UI is add-only: an existing photo shows “Contact the school to change this photo.” The backend enforces the Tier 3 student-photo feature. A distinct school setting for parent-uploaded student photos remains an open question.
+- Parent own-profile photo is managed through the existing ProfilePhotoManager and is gated by the existing Tier 3 + `allow_parent_profile_photos` setting.
 
-## Admin Parents route inventory
+## 2. Admin Parents route inventory
 
-| Path | Component | Audience | API | Current result |
+| Path | Component | Who may open | API calls / behavior | Source status |
 |---|---|---|---|---|
-| /parent-link-requests | ParentLinkRequestsPage inside SchoolWorkspaceLayout | School admin; target also requests office admin | GET /api/parent-links/requests; PATCH /api/parent-links/:id/decision | Only admin parent-related screen found. Shows requests and approve/reject actions; no reason field or confirmation |
-| /parent-school-chat | ParentSchoolChatPage | Staff chat workspace | Parent-school chat APIs | Not a parent management screen |
+| `/parents` | ParentsPage | School admin; teacher read-only | Admin GET `/api/parent-links/parents`; teacher GET `/api/parent-links/class-parents` | Added; search/filter/pagination for admin; assigned-class contacts only for teacher |
+| `/parents/detail` | ParentDetailPage inside AdminParentsGuard | School admin | GET parent details/eligible students; POST link/reset/resend; PATCH unlink | Added; parent ID stays in sessionStorage; actions use confirmation dialogs |
+| `/parent-link-requests` | ParentLinkRequestsPage inside AdminParentsGuard | School admin | Staff API GET pending requests; PATCH approve/decline | Added/updated; search, pagination, optional decline reason, final-decision confirmation |
 
-- /parent-link-requests has no dedicated frontend role guard in App.jsx. Backend adminOnly + Tier 2 denies a teacher, but the frontend can render the screen and show a raw API error instead of a friendly access-denied page.
-- No /parents, /parents/:id or equivalent admin parent list/detail route was found.
-- No platform-admin parent-management route was found; platform admin should continue using existing platform tools only.
+- The admin Parents pages use the staff API client in `js/api.js`, not the parent-session client.
+- Teacher view has no edit/approve/disable controls and uses only the assigned-class parent-contact endpoint.
+- Parent detail shows email, phone, global account status, last sign-in, linked children/relationship/status, and existing activity-log history.
+- Admin actions implemented in the UI: link child, unlink child, send password-reset email, resend email verification, approve/decline pending link requests. Every action is confirmed and the backend writes an audit entry.
+- Disable/enable controls are intentionally not implemented because the account status is global across schools; see open questions.
+- Office-admin access is not granted because the backend membership model currently has no office_admin role.
 
-## Parent API client
+## 3. Shared layout, guards and accessibility baseline
 
-File: react-app/src/services/parentApi.js.
+- `App.jsx` has a dedicated 404 page and a retryable app error boundary.
+- ParentLayout is phone-first; navigation wraps instead of requiring a horizontal scroll.
+- Parent and Admin Parents roots have CSS baselines for 16px minimum body/control text, 44px controls, visible focus outlines and text wrapping.
+- Parent child subject results render as stacked cards on narrow screens rather than a wide table.
+- Parent pages include loading/empty/error copy and retry controls where data is fetched. Static Fees Coming soon does not need a data loader.
+- These source-level rules do not replace 360px/390px screenshots, keyboard/contrast checks or a browser-console audit.
 
-- Account: createAccount, verifyAccount, login, requestPasswordReset, resetPassword.
-- Links: requestSchoolLink, getSchoolLinks, getChildren.
-- Photos: getStudentPhoto, uploadStudentPhoto, getProfilePhoto, uploadProfilePhoto, removeProfilePhoto.
-- Chat: conversation list/start, messages, realtime token, send, read, block/unblock, report and preferences.
-- Admin links: getLinkRequests and decideLinkRequest.
+## 4. API client inventory
 
-The client stores the parent session in sessionStorage.nextech_parent_session and uses a refresh-session flow. On refresh failure it clears the parent session but does not preserve the requested protected URL. The shared React bootstrap sets the global expiry redirect to /login (school login).
+File: `react-app/src/services/parentApi.js`.
 
-## Broken, incomplete and inconsistent behavior
+- Authentication: register, verify, resend verification, login, forgot/reset password, logout.
+- Link and child reads: school links, request link, child list, child notices, attendance, result periods/results, school information.
+- Photos: child photo read/upload; parent profile photo read/upload/remove.
+- Account: password change, phone update, request/confirm email change.
+- Chat: conversations, start conversation, messages, realtime token, send, read, block/unblock, report, preferences.
 
-1. Parent sign-in uses a shared /login screen that defaults to Parent mode. It works as an alias, but the canonical route and return-to behavior are inconsistent and need explicit tests.
-2. No parent route guard; dashboard, link and chat routes can render without a parent session.
-3. Dashboard combines real child links with mock parent/school/notification data; failures can be hidden.
-4. No child detail route/tabs, results, attendance, child-class notices or profile page.
-5. No Fees Coming soon page.
-6. No parent account page for own profile photo, password/email/phone changes and sign-out.
-7. No school information/term dates page.
-8. No full Admin Parents area; only link requests exist.
-9. Link request screen has approve/reject but no reason, confirmation, audit feedback or reliable parent outcome notification.
-10. Loading/error/empty/retry states are not consistent; some errors are swallowed.
-11. Wildcard is a login redirect rather than a 404; no error boundary.
-12. Text-size audit incomplete; many parent/admin elements use text-xs/text-sm below the requested 16px baseline.
-13. 360px/390px mobile layout, 44px targets, focus, contrast, horizontal overflow and slow-network behavior are unverified.
-14. No browser crawler, direct-refresh tests, console capture or full page screenshots found.
-15. Reset token is in the URL query from email; avoid console logging or URL persistence beyond required token consumption.
-16. Labels and redirects are inconsistent: Reject vs Decline, parent links to school login, and dashboard school selector uses mock IDs while children use API data.
+Admin parent-management screens use the staff API client in `js/api.js` for school-admin routes.
 
-## Gap list
+## 5. Broken, incomplete and inconsistent behavior found and addressed
 
-Parent Portal: dedicated parent login; role/session guards; return-to flow; remove mock data; explicit retry/error/empty states; real linked-child cards; child detail tabs; published result download/QR; attendance; notices; photo entitlement state; chat unavailable state/unread badge; fees placeholder; account controls; school information; proper 404/error boundary.
+- The previous dashboard mixed API child records with mock parent/school/notification data. The dashboard now reads actual parent links, approved children, chat unread counts, published-result period counts and class notices.
+- The previous link-request page used `parentApi`, which reads the parent session. It now uses the staff API client for school-admin requests.
+- Child detail, fees, school information and account pages were missing. They now have explicit routes and source implementations.
+- Chat school selection previously depended on ephemeral navigation state. It now falls back to sessionStorage.
+- The parent registration route now has a readable `/parent/register` alias while preserving `/parent/signup`.
+- Parent link statuses now display “Waiting for school approval”, “Approved”, “Declined” or “Unlinked” rather than raw status values.
+- Parent-facing server errors are mapped to plain fallback text instead of exposing SQLSTATE, HTTP status or internal-server diagnostics.
+- Parent and admin detail IDs are not embedded in the browser page URL.
 
-Admin Parents: parent list/search/filter/pagination; parent detail and activity; pending request queue with student cross-check; approve/decline reason and finality; unlink; enable/disable; reset email; resend verification; confirmation/audit; admin/office and teacher assigned-class read-only roles; explicit route matrix and guessed-ID tests.
+## 6. Hosting, route refresh and proof still required
 
-## Hosting and proof status
+- `react-app/vercel.json` contains an SPA rewrite for Vercel. The active preview is Render static site `nextech-testing-react.onrender.com`.
+- The repository has no Render `_redirects`, `static.json` or Render YAML rewrite file. Render Dashboard rewrite configuration has not been verified. If it is not already configured, add a Render Static Site rewrite: source `/*`, destination `/index.html`, action `Rewrite`.
+- Direct refresh/back/forward, shared-link behavior, 360×800 role-based browser crawl and console capture remain unverified.
+- No test accounts or parent/student data were created for this source pass. No outside service calls were made.
+- Frontend CI on the prior commit `fc353...` passed. Later parent/admin page changes require a new completed CI run. Render deployment for the latest source commit is not yet confirmed.
+- Backend latest CI had a syntax failure in the signup verification SQL quoting; it was corrected on `dev`. The next completed backend CI and Cloudflare deployment must be checked before marking the feature safe.
 
-- Vercel rewrite exists in react-app/vercel.json, but Render rewrite configuration has not been verified.
-- No live API calls, external service calls, browser sessions, database writes or test accounts were used for this inventory.
-- No proof yet for zero 5xx across identities, every page in loading/empty/error/success states, browser crawler, screenshots, accessibility or slow connection.
-- The current portal and Admin Parents area are not complete enough to call done.
+## 7. Open questions and LATER
 
-## LATER
+1. Office staff: should an `office_admin` role be added, and what exact parent-management actions should it have?
+2. Parent disable/enable: should this suspend the global parent account (all schools) or only disable the parent's access in the current school?
+3. Student photo setting: should existing `allow_parent_profile_photos` also gate parent-uploaded student photos, or is a separate existing school setting intended?
+4. Dev database: the Neon project has no branch literally named `dev`. Confirm the active dev database branch before applying additive migrations. The default Neon `main` branch was not changed.
 
-Automated SMS/WhatsApp chat alerts; paid storage/hosting; student accounts; parent-to-parent messaging; fee collection/payment processing; platform-admin cross-school parent management outside existing platform tools.
+LATER: fee collection/payment, automated SMS/WhatsApp notifications, parent-to-parent messaging, student accounts and paid infrastructure.
