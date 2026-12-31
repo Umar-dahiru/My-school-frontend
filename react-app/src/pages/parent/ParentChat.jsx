@@ -13,7 +13,7 @@ function timeLabel(value) {
 export default function ParentChat() {
   const location = useLocation();
   const [schools, setSchools] = useState([]);
-  const [schoolId, setSchoolId] = useState(location.state?.schoolId || '');
+  const [schoolId, setSchoolId] = useState(() => location.state?.schoolId || sessionStorage.getItem('nextech_parent_chat_school') || '');
   const [children, setChildren] = useState([]);
   const [conversations, setConversations] = useState([]);
   const [conversationId, setConversationId] = useState('');
@@ -100,7 +100,7 @@ export default function ParentChat() {
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [messages]);
 
   async function chooseSchool(nextId) {
-    setSchoolId(nextId); setStudentId(''); setConversationId(''); setMessages([]); setError(''); setLoading(true);
+    setSchoolId(nextId); sessionStorage.setItem('nextech_parent_chat_school', nextId); setStudentId(''); setConversationId(''); setMessages([]); setError(''); setLoading(true);
     try {
       const [childResult, chatResult] = await Promise.all([parentApi.getChildren(nextId), parentApi.getChatConversations(nextId)]);
       setChildren(childResult.data || []);
