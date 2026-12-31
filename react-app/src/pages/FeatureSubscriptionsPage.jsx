@@ -20,11 +20,11 @@ function Status({ value }) {
 }
 
 function downloadReceipt(invoice, schoolName) {
-  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Receipt \${invoice.receiptNumber}</title>
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Receipt ${invoice.receiptNumber}</title>
   <style>body{font:16px Arial,sans-serif;color:#0f172a;max-width:720px;margin:40px auto;padding:24px}h1{color:#1d4ed8}table{width:100%;border-collapse:collapse;margin:24px 0}td{padding:12px;border-bottom:1px solid #e2e8f0}td:last-child{text-align:right;font-weight:bold}.muted{color:#64748b}.total{font-size:22px;font-weight:bold}</style></head><body>
-  <h1>NEXTECH SMS</h1><h2>Payment receipt</h2><p class="muted">\${schoolName || 'School'} · \${invoice.receiptIssuedAt ? date(invoice.receiptIssuedAt) : date(new Date())}</p>
-  <table><tr><td>Receipt number</td><td>\${invoice.receiptNumber}</td></tr><tr><td>Invoice number</td><td>\${invoice.invoiceNumber}</td></tr><tr><td>Payment reference</td><td>\${invoice.paymentReference}</td></tr><tr><td>Plan</td><td>\${invoice.tierName}</td></tr><tr><td>Academic term</td><td>\${invoice.academicYear} · \${invoice.term}</td></tr><tr><td>Students billed</td><td>\${Number(invoice.studentCount || 0).toLocaleString('en-NG')}</td></tr><tr><td>Confirmed</td><td>\${date(invoice.confirmedAt || invoice.receiptIssuedAt)}</td></tr></table>
-  <p class="total">Amount paid: \${money(invoice.totalKobo)}</p><p class="muted">This receipt confirms payment recorded by NEXTECH SMS.</p></body></html>`;
+  <h1>NEXTECH SMS</h1><h2>Payment receipt</h2><p class="muted">${schoolName || 'School'} · ${invoice.receiptIssuedAt ? date(invoice.receiptIssuedAt) : date(new Date())}</p>
+  <table><tr><td>Receipt number</td><td>${invoice.receiptNumber}</td></tr><tr><td>Invoice number</td><td>${invoice.invoiceNumber}</td></tr><tr><td>Payment reference</td><td>${invoice.paymentReference}</td></tr><tr><td>Plan</td><td>${invoice.tierName}</td></tr><tr><td>Academic term</td><td>${invoice.academicYear} · ${invoice.term}</td></tr><tr><td>Students billed</td><td>${Number(invoice.studentCount || 0).toLocaleString('en-NG')}</td></tr><tr><td>Confirmed</td><td>${date(invoice.confirmedAt || invoice.receiptIssuedAt)}</td></tr></table>
+  <p class="total">Amount paid: ${money(invoice.totalKobo)}</p><p class="muted">This receipt confirms payment recorded by NEXTECH SMS.</p></body></html>`;
   const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
