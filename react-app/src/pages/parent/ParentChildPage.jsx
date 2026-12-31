@@ -53,6 +53,7 @@ export default function ParentChildPage() {
   const [tabError, setTabError] = useState('');
   const [photoBusy, setPhotoBusy] = useState(false);
   const [downloadBusy, setDownloadBusy] = useState(false);
+  const [resultLoading, setResultLoading] = useState(false);
 
   const load = useCallback(async () => {
     if (!selection) {
@@ -98,11 +99,14 @@ export default function ParentChildPage() {
     setSelectedPeriod(period);
     setResult(null);
     setTabError('');
+    setResultLoading(true);
     try {
       const response = await parentApi.getStudentResult(selection.schoolId, selection.studentId, period.classId, period.year, period.term);
       setResult(response.data || null);
     } catch (resultError) {
       setTabError(friendlyError(resultError, 'This result is not available yet. Please try again later.'));
+    } finally {
+      setResultLoading(false);
     }
   }
 
@@ -156,9 +160,10 @@ export default function ParentChildPage() {
     {tab === 'Results' && <section className="mt-5 space-y-4">
       <h2 className="text-lg font-bold text-slate-900">Published results</h2>
       {periods.length ? <div className="grid gap-3 sm:grid-cols-2">{periods.map(period => <article key={period.classId + period.year + period.term} className="rounded-xl border border-slate-200 bg-white p-4"><h3 className="font-semibold text-slate-900">{period.term} · {period.year}</h3><p className="mt-1 text-base text-slate-600">{period.className}</p><button type="button" onClick={() => openResult(period)} className="mt-3 min-h-11 w-full rounded-lg border border-blue-700 px-4 font-semibold text-blue-700">View result</button></article>)}</div> : <p className="rounded-xl border border-dashed border-slate-300 bg-white p-5 text-base text-slate-600">There are no published results for this child yet.</p>}
+      {resultLoading && <p className="rounded-xl border border-slate-200 bg-white p-4 text-base" aria-live="polite">Loading this result…</p>}
       {result && <article className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="text-lg font-bold text-slate-900">{result.student?.academic?.term || selectedPeriod?.term} · {result.student?.academic?.session || selectedPeriod?.year}</h3><p className="mt-1 text-base text-slate-600">Average: {result.student?.summary?.studentAverage ?? 'Not available'} · Position: {result.student?.summary?.position ?? 'Not available'}</p></div><button type="button" disabled={downloadBusy} onClick={downloadResult} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-blue-700 px-4 font-semibold text-white disabled:opacity-60">{downloadBusy ? 'Preparing PDF…' : 'Download result sheet'}</button></div>
-        <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[520px] border-collapse text-left text-base"><thead><tr className="border-b border-slate-200 text-slate-600"><th className="py-2 pr-3">Subject</th><th className="py-2 pr-3">Total</th><th className="py-2 pr-3">Grade</th><th className="py-2">Remark</th></tr></thead><tbody>{(result.student?.subjects || []).map(subject => <tr key={subject.subjectId} className="border-b border-slate-100"><td className="py-3 pr-3">{subject.subject}</td><td className="py-3 pr-3">{subject.total ?? '—'}</td><td className="py-3 pr-3">{subject.grade ?? '—'}</td><td className="py-3">{subject.remark ?? '—'}</td></tr>)}</tbody></table></div>
+        <div className="mt-4 space-y-2">{(result.student?.subjects || []).map(subject => <div key={subject.subjectId} className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-lg border border-slate-100 bg-slate-50 p-3 text-base sm:grid-cols-4"><p className="col-span-2 font-semibold text-slate-900 sm:col-span-1">{subject.subject}</p><p className="text-slate-700"><span className="font-semibold">Total: </span>{subject.total ?? '—'}</p><p className="text-slate-700"><span className="font-semibold">Grade: </span>{subject.grade ?? '—'}</p><p className="col-span-2 text-slate-700 sm:col-span-1"><span className="font-semibold">Remark: </span>{subject.remark ?? '—'}</p></div>)}</div>
         {result.qrAvailable && <p className="mt-3 text-sm text-slate-600">The downloaded result sheet includes the school’s QR verification link.</p>}
       </article>}
     </section>}
