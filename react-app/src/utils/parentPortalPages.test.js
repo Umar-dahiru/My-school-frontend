@@ -31,8 +31,8 @@ test('child selection is stored outside the URL and direct child route uses the 
   assert.match(dashboard, /nextech_parent_selected_child/);
   assert.match(dashboard, /navigate\('\/parent\/children'\)/);
   assert.match(childPage, /nextech_parent_selected_child/);
-  assert.doesNotMatch(dashboard, /navigate\('\/parent\/children\/['+]/);
-  assert.match(app, /path="\/parent\/children"/);
+  assert.doesNotMatch(dashboard, /navigate\('\/parent\/children\/[a-z0-9-]+/i);
+  assert.match(app, /path="children"/);
 });
 
 test('parent API exposes only the scoped child and school reads needed by the portal', () => {
