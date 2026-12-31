@@ -23,6 +23,7 @@ export default function ParentDashboard() {
   const [childPhotoData, setChildPhotoData] = useState({});
   const [unreadMessages, setUnreadMessages] = useState({});
   const [showSchoolModal, setShowSchoolModal] = useState(false);
+  const [chatNotice, setChatNotice] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [photoBusy, setPhotoBusy] = useState('');
@@ -71,7 +72,7 @@ export default function ParentDashboard() {
           const count = (result.data || []).reduce((sum, item) => sum + Number(item.unreadCount || 0), 0);
           return [school.schoolId, { count, available: true }];
         } catch (chatError) {
-          if (/402|not available|tier|subscription/i.test(chatError.message || '')) {
+          if (/402|not available|tier|subscription|plan|not included/i.test(chatError.message || '')) {
             return [school.schoolId, { count: 0, available: false }];
           }
           return [school.schoolId, { count: 0, available: true }];
@@ -95,10 +96,14 @@ export default function ParentDashboard() {
     ? approvedSchools
     : approvedSchools.filter(item => item.schoolId === selectedSchool), [approvedSchools, selectedSchool]);
   const unreadCount = visibleSchools.reduce((sum, school) => sum + (unreadMessages[school.schoolId]?.count || 0), 0);
-  const selectedSchoolName = schools.find(item => item.schoolId === selectedSchool)?.schoolName;
 
   function openChat(schoolId) {
     const target = schoolId || (approvedSchools.length === 1 ? approvedSchools[0].schoolId : '');
+    if (target && unreadMessages[target]?.available === false) {
+      setChatNotice('Messaging is not included in this school’s current plan. Please contact the school office for help.');
+      return;
+    }
+    setChatNotice('');
     if (target) {
       sessionStorage.setItem('nextech_parent_chat_school', target);
       navigate('/parent/chat');
@@ -194,6 +199,7 @@ export default function ParentDashboard() {
           </> : <p className="mt-3 text-base text-slate-600">An approved school link is needed before you can add a school profile picture.</p>}
         </section>
 
+        {chatNotice && <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-base text-slate-800" role="status">{chatNotice}</p>}
         <section className="grid gap-3 sm:grid-cols-2">
           <ParentSecondaryButton type="button" onClick={() => navigate('/parent/link')} className="min-h-14 justify-center">Link another child or school</ParentSecondaryButton>
           <ParentPrimaryButton type="button" onClick={() => openChat()} className="min-h-14 justify-center">Message your school</ParentPrimaryButton>
