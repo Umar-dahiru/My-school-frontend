@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ParentPageHeading, ParentPrimaryButton } from '../../components/parent/ParentUi.jsx';
 import { parentApi } from '../../services/parentApi.js';
@@ -39,7 +39,7 @@ function formatDate(value) {
 }
 
 export default function ParentChildPage() {
-  const selection = useMemo(readSelection, []);
+  const [selection, setSelection] = useState(readSelection);
   const [tab, setTab] = useState('Results');
   const [child, setChild] = useState(null);
   const [schoolInfo, setSchoolInfo] = useState(null);
@@ -57,25 +57,36 @@ export default function ParentChildPage() {
   const [resultLoading, setResultLoading] = useState(false);
 
   const load = useCallback(async () => {
-    if (!selection) {
-      setError('Choose a child from your Parent Portal home page first.');
-      setLoading(false);
-      return;
-    }
     setLoading(true);
     setError('');
     setTabError('');
     try {
-      const childResult = await parentApi.getChildren(selection.schoolId);
-      const found = (childResult.data || []).find(item => item.id === selection.studentId);
+      let activeSelection = selection;
+      if (!activeSelection) {
+        const links = await parentApi.getSchoolLinks();
+        const approved = (links.data || []).filter(item => item.status === 'approved');
+        for (const school of approved) {
+          const result = await parentApi.getChildren(school.schoolId);
+          const firstChild = (result.data || [])[0];
+          if (firstChild) {
+            activeSelection = { schoolId: school.schoolId, studentId: firstChild.id };
+            break;
+          }
+        }
+        if (!activeSelection) throw new Error('No approved child is linked yet. Link a child from your Parent Portal home page.');
+        sessionStorage.setItem('nextech_parent_selected_child', JSON.stringify(activeSelection));
+        setSelection(activeSelection);
+      }
+      const childResult = await parentApi.getChildren(activeSelection.schoolId);
+      const found = (childResult.data || []).find(item => item.id === activeSelection.studentId);
       if (!found) throw new Error('This child is no longer available through your approved school link.');
       setChild(found);
       const [schoolResult, periodResult, attendanceResult, noticeResult, photoResult] = await Promise.allSettled([
-        parentApi.getSchoolInfo(selection.schoolId),
-        parentApi.getStudentResultPeriods(selection.schoolId, selection.studentId),
-        parentApi.getStudentAttendance(selection.schoolId, selection.studentId),
-        parentApi.getStudentNotices(selection.schoolId, selection.studentId),
-        found.hasPhoto ? parentApi.getStudentPhoto(selection.schoolId, selection.studentId) : Promise.resolve(null),
+        parentApi.getSchoolInfo(activeSelection.schoolId),
+        parentApi.getStudentResultPeriods(activeSelection.schoolId, activeSelection.studentId),
+        parentApi.getStudentAttendance(activeSelection.schoolId, activeSelection.studentId),
+        parentApi.getStudentNotices(activeSelection.schoolId, activeSelection.studentId),
+        found.hasPhoto ? parentApi.getStudentPhoto(activeSelection.schoolId, activeSelection.studentId) : Promise.resolve(null),
       ]);
       if (schoolResult.status === 'fulfilled') setSchoolInfo(schoolResult.value.data || null);
       else setTabError('Some school information could not be loaded.');
