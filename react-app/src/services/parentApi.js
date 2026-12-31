@@ -54,6 +54,13 @@ async function parentRequest(path, { method = 'GET', body } = {}) {
     }
   }
   const data = await response.json().catch(() => ({}));
+  if (response.status === 401 && session?.token && !isPublicAuth) {
+    sessionStorage.removeItem('nextech_parent_session');
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('nextech:parent-session-expired'));
+    const error = new Error('Your Parent Portal session has expired. Sign in again.');
+    error.name = 'SessionExpiredError';
+    throw error;
+  }
   if (!response.ok) throw new Error(data.error || 'The request could not be completed.');
   return data;
 }
