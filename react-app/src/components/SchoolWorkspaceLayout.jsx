@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Activity, BarChart3, BookOpen, CalendarDays, CheckCircle2, FileText, GraduationCap, Layers, LayoutDashboard, LogOut, Megaphone, Menu, MessageCircle, Moon, School, Settings, ShieldCheck, Sun, TrendingUp, UserRound, Users, X, ClipboardPenLine } from 'lucide-react';
 import { clearSession, savedUser, token } from '../../../js/api.js';
 const NextechSymbol = '/brand/symbol-color.svg';
@@ -47,6 +47,7 @@ function Icon({ name, size = 19 }) {
 
 export default function SchoolWorkspaceLayout() {
   const navigate = useNavigate();
+  const location = useLocation();
   const user = useMemo(() => savedUser(), []);
   const role = String(user?.role || '').trim().toLowerCase().replace(/[ -]+/g, '_');
   const isAdmin = ['admin', 'school_admin', 'administrator'].includes(role);
@@ -59,7 +60,8 @@ export default function SchoolWorkspaceLayout() {
     localStorage.setItem('ss_theme', dark ? 'dark' : 'light');
   }, [dark]);
 
-  if (!token() || !user) return null;
+  if (!token() || !user) return <Navigate to="/login" replace state={{ from: location }} />;
+  if (user.isPlatformAdmin || role === 'platform_admin') return <Navigate to="/access-denied" replace />;
 
   const adminOnlyLinks = new Set(['Teachers', 'Promotions', 'SMS', 'Administrators', 'School / Grading Settings', 'Subscriptions', 'Parent link requests', 'Grading settings']);
   const groups = GROUPS.map((group) => ({
