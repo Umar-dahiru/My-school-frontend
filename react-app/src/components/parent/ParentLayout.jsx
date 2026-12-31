@@ -50,7 +50,7 @@ export default function ParentLayout() {
 
   const initials = parentName.trim().split(/\\s+/).filter(Boolean).map(part => part[0]).slice(0, 2).join('').toUpperCase() || 'P';
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="parent-portal min-h-screen overflow-x-hidden bg-slate-50 text-slate-900">
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <Link to="/parent/dashboard" className="flex min-w-0 items-center gap-3" aria-label="Nextech SMS Parent Portal home">
