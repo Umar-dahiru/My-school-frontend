@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import NextechSymbol from '../../nextech-symbol.svg';
-import { token as schoolSessionToken } from '../../../js/api.js';
+import { token as schoolSessionToken } from '../../../../js/api.js';
 import { parentApi } from '../../services/parentApi.js';
 
 const navClass = ({ isActive }) => 'rounded-lg px-3 py-2 text-sm font-semibold transition ' + (isActive ? 'bg-blue-50 text-blue-800' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900');
