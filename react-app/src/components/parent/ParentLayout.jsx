@@ -58,10 +58,12 @@ export default function ParentLayout() {
             <span className="min-w-0"><span className="nextech-heading block truncate text-sm font-extrabold tracking-tight text-[#0B2D6B]">NEXTECH SMS</span><span className="block text-xs font-medium text-slate-500">Parent Portal</span></span>
           </Link>
           {!onboarding && <div className="flex items-center gap-3">
-            <nav aria-label="Parent navigation" className="flex items-center gap-1">
+            <nav aria-label="Parent navigation" className="flex flex-wrap items-center justify-end gap-1">
               <NavLink to="/parent/dashboard" className={navClass}>Home</NavLink>
               <NavLink to="/parent/chat" className={navClass}>Messages</NavLink>
               <NavLink to="/parent/link" className={navClass}>Link a school</NavLink>
+              <NavLink to="/parent/fees" className={navClass}>Fees</NavLink>
+              <NavLink to="/parent/school-information" className={navClass}>School info</NavLink>
             </nav>
             <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-blue-100 text-xs font-bold text-blue-800 ring-1 ring-slate-200" aria-label={parentName ? parentName + ' profile picture' : 'Parent profile'}>
               {photo ? <img src={photo} alt="" className="h-full w-full object-cover" onError={() => setPhoto('')} /> : initials}
