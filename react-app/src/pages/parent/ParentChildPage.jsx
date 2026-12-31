@@ -4,6 +4,7 @@ import { ParentPageHeading, ParentPrimaryButton } from '../../components/parent/
 import { parentApi } from '../../services/parentApi.js';
 import { makePassportJpeg } from '../../components/StudentPhotoManager.jsx';
 import { generateReportCardsPdfBlob } from '../../utils/reportCardPdfPipeline.js';
+import { resolveReportCardSettings } from '../../utils/reportCardLevelGroups.js';
 
 const TABS = ['Results', 'Attendance', 'Notices', 'Profile'];
 
@@ -115,7 +116,7 @@ export default function ParentChildPage() {
     setDownloadBusy(true);
     setTabError('');
     try {
-      const settings = result.reportCardSettings;
+      const settings = resolveReportCardSettings({ reportCardSettings: result.reportCardSettings, period: result.student?.period });
       if (!settings) throw new Error('The school report template is not available yet.');
       const safeSettings = { ...settings, show: { ...(settings.show || {}), verificationQr: Boolean(result.qrAvailable) } };
       const blob = await generateReportCardsPdfBlob(safeSettings, [result.student], result.meta, {
