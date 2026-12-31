@@ -13,7 +13,7 @@ export default function Login() {
   const [form, setForm] = useState({ identifier: location.state?.email || '', email: location.state?.email || '', password: '' });
   const [schoolSelection, setSchoolSelection] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(location.state?.sessionExpired ? 'Your Parent Portal session has expired. Sign in again to continue.' : '');
   const [passwordUpdated, setPasswordUpdated] = useState(Boolean(location.state?.passwordUpdated));
 
   useEffect(() => {
@@ -62,7 +62,11 @@ export default function Login() {
       if (isParentAccount) {
         const result = await parentApi.login(identifier, form.password);
         sessionStorage.setItem('nextech_parent_session', JSON.stringify({ token: result.token, user: result.user }));
-        navigate('/parent/link', { replace: true });
+        const destination = location.state?.from;
+        const returnPath = destination?.pathname
+          ? destination.pathname + (destination.search || '') + (destination.hash || '')
+          : '/parent/dashboard';
+        navigate(returnPath, { replace: true, state: undefined });
       } else {
         const result = await signInToSchool({ identifier, password: form.password });
         if (result.requiresSchoolSelection) setSchoolSelection(result);
