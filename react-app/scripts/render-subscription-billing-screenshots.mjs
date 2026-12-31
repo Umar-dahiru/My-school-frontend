@@ -18,6 +18,7 @@ const tiers = [
 
 function lifecycle() {
   const states = {
+    active: { state: 'active', tierCode: 'tier_2', tierLevel: 2, daysLeft: 30, readOnlyAt: '2027-01-29T23:00:00.000Z', writeAllowed: true },
     trial: { state: 'trial', tierCode: 'tier_2', tierLevel: 2, daysLeft: 8, readOnlyAt: '2027-01-29T23:00:00.000Z', writeAllowed: true },
     due_soon: { state: 'due_soon', tierCode: 'tier_2', tierLevel: 2, daysLeft: 5, readOnlyAt: '2027-01-29T23:00:00.000Z', writeAllowed: true },
     grace: { state: 'grace', tierCode: 'tier_2', tierLevel: 2, daysLeft: 14, readOnlyAt: '2027-01-29T23:00:00.000Z', writeAllowed: true },
