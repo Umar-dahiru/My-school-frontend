@@ -68,6 +68,7 @@ async function parentRequest(path, { method = 'GET', body } = {}) {
 export const parentApi = {
   async createAccount(payload) { return parentRequest('/auth/parent-register', { method: 'POST', body: payload }); },
   async verifyAccount(email, code) { return parentRequest('/auth/parent-verify-email', { method: 'POST', body: { email, code } }); },
+  async resendVerification(email) { return parentRequest('/auth/parent-resend-verification', { method: 'POST', body: { email } }); },
   async login(email, password) { return parentRequest('/auth/parent-login', { method: 'POST', body: { email, password } }); },
   async requestSchoolLink(payload) { return parentRequest('/auth/parent-school-link', { method: 'POST', body: payload }); },
   async getSchoolLinks() { return parentRequest('/auth/parent-school-links'); },
