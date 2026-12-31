@@ -115,3 +115,14 @@
 - Use only existing dependencies and free infrastructure. No new Worker, database, paid service or dependency without explicit approval. No real parent/student data in tests; use clearly labelled TEST records only in the dev database.
 - The office_admin role and school-specific versus global parent disable semantics remain open questions in PROGRESS.md. Do not guess or implement either until resolved.
 - Add route/role/guessed-ID tests for every new or changed backend route. Do not call the portal complete without Phase E browser and CI evidence.
+
+
+## Subscription renewal and expiry UI rules (owner-approved 31 December 2026)
+
+- Follow docs/SUBSCRIPTION_AUDIT.md and PROGRESS.md. Work only on dev and only in react-app/ for the React application.
+- Show the lifecycle banner to school admins only. Use Africa/Lagos for all subscription dates. States are trial, due soon, grace and read-only; show one Renew action.
+- The Billing page is school-admin-only. It must show immutable invoice snapshots, the school-code/invoice-number reference, bank details from the backend settings block, waiting-for-confirmation status, payment history and downloadable receipts.
+- A school admin can submit “I have paid” but must never see a payment-confirmation action. Only the Platform Admin billing screen can confirm payment.
+- Hide higher-tier features when the active plan does not include them or lifecycle is read-only. Hiding a feature must never delete its data or photos.
+- Parents see only “This feature is paused. Contact the school.” Teachers see the school-admin instruction and no prices. Do not expose billing details to parents or teachers.
+- Do not build proof upload or online payment. Do not send lifecycle email reminders; use in-app notices only. No new dependencies, Workers, databases, paid services or main-branch changes.
