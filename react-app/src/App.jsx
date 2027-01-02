@@ -30,6 +30,7 @@ import PlatformOperationsPage from './pages/PlatformOperationsPage.jsx';
 import PlatformTiersPage from './pages/PlatformTiersPage.jsx';
 import PlatformBillingPage from './pages/PlatformBillingPage.jsx';
 import PlatformEnrollmentSnapshotsPage from './pages/PlatformEnrollmentSnapshotsPage.jsx';
+import PlatformLayout from './components/PlatformLayout.jsx';
 import FeatureSubscriptionsPage from './pages/FeatureSubscriptionsPage.jsx';
 import SchoolRegistrationPage from './pages/SchoolRegistrationPage.jsx';
 import OverviewPage from './pages/OverviewPage.jsx';
@@ -116,11 +117,13 @@ export default function App() {
       </Route>
       <Route path="/platform/login" element={<PlatformLogin />} />
       <Route path="/platform/reset-password" element={<PlatformPasswordReset />} />
-      <Route path="/platform" element={<PlatformDashboard />} />
-      <Route path="/platform/operations" element={<PlatformOperationsPage />} />
-      <Route path="/platform/tiers" element={<PlatformTiersPage />} />
-      <Route path="/platform/billing" element={<PlatformBillingPage />} />
-      <Route path="/platform/enrollment-snapshots" element={<PlatformEnrollmentSnapshotsPage />} />
+      <Route path="/platform" element={<PlatformLayout />}>
+        <Route index element={<PlatformDashboard />} />
+        <Route path="operations" element={<PlatformOperationsPage />} />
+        <Route path="tiers" element={<PlatformTiersPage />} />
+        <Route path="billing" element={<PlatformBillingPage />} />
+        <Route path="enrollment-snapshots" element={<PlatformEnrollmentSnapshotsPage />} />
+      </Route>
       <Route path="/access-denied" element={<AccessDeniedPage />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
