@@ -195,6 +195,15 @@ This section supersedes the earlier "no comment bank has been added" and "chat s
 - No real payment was submitted or confirmed. The school “I have paid” action only creates a waiting-for-confirmation record; only the Platform Admin can confirm.
 
 
+## 2 January 2027 — Subscription billing journey simplification
+
+- The school Billing page now restores an existing unpaid or payment-submitted invoice after refresh, lets the admin reopen an invoice from payment history, and prevents starting another renewal while an outstanding invoice exists.
+- The school cannot submit “I have paid” until all official bank-transfer details are configured. Unavailable tiers display a warning and cannot be submitted for payment.
+- The Platform Admin overview now links directly to Billing & Renewals. Billing and tier pages redirect to platform login when the admin session expires.
+- Platform Operations memoizes the parsed platform user; the previous unstable effect dependency caused repeated school-list refresh requests and excess Worker traffic.
+- Platform Admin payment review displays unavailable-plan warnings and disables confirmation for unavailable tiers.
+- **Still required:** complete authenticated mobile browser checks of `/subscriptions`, `/platform`, `/platform/operations` and `/platform/billing`, including invoice resume, payment history, expired-session recovery, direct refresh and browser-console checks. Official bank and WhatsApp settings remain blank in the backend and must be supplied before a real payment can be made.
+
 ## 1. What I must test
 
 - [ ] Capture and inspect the 360px trial, due-soon, grace and read-only banners, Billing page and Platform Admin billing screen from the CI artifact.
