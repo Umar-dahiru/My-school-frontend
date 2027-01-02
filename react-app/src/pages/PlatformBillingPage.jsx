@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { platformRequest, platformToken, platformUser } from '../services/platformApi.js';
+import { useConfirmDialog } from '../components/ConfirmDialog.jsx';
 
 const primary = 'inline-flex min-h-11 items-center justify-center rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50';
 const secondary = 'inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50';
@@ -14,6 +15,7 @@ function stateLabel(state) {
 export default function PlatformBillingPage() {
   const navigate = useNavigate();
   const user = platformUser();
+  const { confirm, prompt } = useConfirmDialog();
   const [schools, setSchools] = useState([]);
   const [waiting, setWaiting] = useState([]);
   const [tiers, setTiers] = useState([]);
@@ -66,20 +68,22 @@ export default function PlatformBillingPage() {
   }
 
   async function confirmPayment(payment) {
-    if (!window.confirm('Confirm that the bank transfer for invoice ' + payment.invoiceNumber + ' has been received? This activates the subscription and issues a receipt.')) return;
-    const note = window.prompt('Optional payment review note:', '') ?? null;
+    const approved = await confirm({ title: 'Confirm bank transfer', message: 'Confirm that the transfer for invoice ' + payment.invoiceNumber + ' has reached the NEXTECH account? This activates the subscription and issues a receipt.', confirmLabel: 'Confirm payment' });
+    if (!approved) return;
+    const note = await prompt({ title: 'Payment review note', message: 'Add an optional note for the audit record.', label: 'Review note', placeholder: 'Optional note', skipLabel: 'No note', skipValue: '' });
     if (note === null) return;
     await act(payment.paymentId, '/platform/billing/payments/' + payment.paymentId + '/confirm', 'POST', { note }, 'Payment confirmed. The school subscription is active and a receipt has been issued.');
   }
 
   async function extendTrial(school) {
-    const rawDays = window.prompt('How many extra trial days? Enter 1 to 14.', '7');
+    const rawDays = await prompt({ title: 'Extend school trial', message: 'Enter the number of extra days (1 to 14). This is available only once per school.', label: 'Extra days', placeholder: '7', requiredMinLength: 1, validationMessage: 'Enter 1 to 14 days.' });
     if (rawDays === null) return;
     const days = Number(rawDays);
     if (!Number.isInteger(days) || days < 1 || days > 14) { setError('Enter a whole number from 1 to 14 days.'); return; }
-    const reason = window.prompt('Reason for this one-time trial extension:', '');
-    if (reason === null || reason.trim().length < 3) { setError('Enter a reason of at least three characters.'); return; }
-    if (!window.confirm('Extend ' + school.schoolName + ' by ' + days + ' day(s)? This can only be done once per school.')) return;
+    const reason = await prompt({ title: 'Reason for extension', message: 'This reason is saved in the platform audit record.', label: 'Reason', requiredMinLength: 3 });
+    if (reason === null) return;
+    const approved = await confirm({ title: 'Confirm trial extension', message: 'Extend ' + school.schoolName + ' by ' + days + ' day(s)? This can only be done once.', confirmLabel: 'Extend trial' });
+    if (!approved) return;
     await act(school.schoolId, '/platform/billing/schools/' + school.schoolId + '/trial-extension', 'POST', { days, reason }, 'Trial extended.');
   }
 
@@ -87,23 +91,26 @@ export default function PlatformBillingPage() {
     const tierId = plans[school.schoolId];
     if (!tierId) { setError('Choose a plan first.'); return; }
     const tier = tiers.find(item => item.id === tierId);
-    const reason = window.prompt('Reason for scheduling ' + (tier?.name || 'this plan') + ' at the next renewal:', '');
-    if (reason === null || reason.trim().length < 3) { setError('Enter a reason of at least three characters.'); return; }
-    if (!window.confirm('Schedule ' + (tier?.name || 'the selected plan') + ' for ' + school.schoolName + ' at its next confirmed renewal?')) return;
+    const reason = await prompt({ title: 'Reason for plan change', message: 'The selected plan starts at the next confirmed renewal.', label: 'Reason', requiredMinLength: 3 });
+    if (reason === null) return;
+    const approved = await confirm({ title: 'Schedule plan change', message: 'Schedule ' + (tier?.name || 'the selected plan') + ' for ' + school.schoolName + ' at its next confirmed renewal?', confirmLabel: 'Schedule change' });
+    if (!approved) return;
     await act(school.schoolId, '/platform/billing/schools/' + school.schoolId + '/plan', 'PATCH', { tierId, reason }, 'Plan change scheduled for the next confirmed renewal.');
   }
 
   async function suspend(school) {
-    const reason = window.prompt('Reason for suspending ' + school.schoolName + ':', '');
-    if (reason === null || reason.trim().length < 3) { setError('Enter a reason of at least three characters.'); return; }
-    if (!window.confirm('Suspend this subscription? School data will remain available in read-only mode.')) return;
+    const reason = await prompt({ title: 'Reason for suspension', message: 'The school will keep access to safe read-only information. No school data is deleted.', label: 'Reason', requiredMinLength: 3 });
+    if (reason === null) return;
+    const approved = await confirm({ title: 'Suspend school', tone: 'danger', message: 'Suspend ' + school.schoolName + '? The school will move to read-only access.', confirmLabel: 'Suspend school' });
+    if (!approved) return;
     await act(school.schoolId, '/platform/billing/schools/' + school.schoolId + '/suspend', 'POST', { reason }, 'Subscription suspended. School data remains readable.');
   }
 
   async function reactivate(school) {
-    const reason = window.prompt('Reason for reactivating ' + school.schoolName + ':', '');
-    if (reason === null || reason.trim().length < 3) { setError('Enter a reason of at least three characters.'); return; }
-    if (!window.confirm('Reactivate this subscription without changing its stored period dates?')) return;
+    const reason = await prompt({ title: 'Reason for reactivation', message: 'The stored subscription dates will remain unchanged.', label: 'Reason', requiredMinLength: 3 });
+    if (reason === null) return;
+    const approved = await confirm({ title: 'Reactivate school', message: 'Reactivate ' + school.schoolName + ' using its existing subscription dates?', confirmLabel: 'Reactivate' });
+    if (!approved) return;
     await act(school.schoolId, '/platform/billing/schools/' + school.schoolId + '/reactivate', 'POST', { reason }, 'Subscription reactivated using its existing dates.');
   }
 
