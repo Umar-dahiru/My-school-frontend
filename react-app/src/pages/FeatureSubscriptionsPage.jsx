@@ -68,7 +68,12 @@ export default function FeatureSubscriptionsPage() {
       setSubscription(current.subscription || null);
       setLifecycle(current.lifecycle || current.subscription?.lifecycle || null);
       setHistory(past.data || []);
-      setInvoices(invoiceRows.data || []);
+      const invoiceList = invoiceRows.data || [];
+      setInvoices(invoiceList);
+      const outstandingInvoice = invoiceList.find(row =>
+        row.status === 'payment_submitted' || row.paymentStatus === 'pending_review'
+      ) || invoiceList.find(row => row.status === 'invoiced');
+      setActiveInvoice(outstandingInvoice || null);
       setInstructions(paymentInstructions || {});
     } catch (err) {
       setError(err.message || 'Unable to load subscription information.');
@@ -84,11 +89,14 @@ export default function FeatureSubscriptionsPage() {
   }, [navigate, user, load]);
 
   async function renewWithTier(tier) {
+    if (activeInvoice && ['invoiced', 'payment_submitted'].includes(activeInvoice.status)) {
+      setNotice('You already have an invoice for this term. Continue with the invoice below instead of creating another one.');
+      return;
+    }
     setSelectedTier(tier.id);
     setSaving(true);
     setError('');
     setNotice('');
-    setActiveInvoice(null);
     try {
       const quote = await post('/billing/quote', { tierId: tier.id });
       const result = await post('/billing/invoices', { quoteId: quote.quoteId });
@@ -113,6 +121,10 @@ export default function FeatureSubscriptionsPage() {
   }
 
   async function markPaid(invoice) {
+    if (!bankDetailsConfigured) {
+      setError('NEXTECH has not configured bank transfer details yet. Do not transfer money or submit payment until the official details are available.');
+      return;
+    }
     setSaving(true);
     setError('');
     setNotice('');
@@ -139,6 +151,9 @@ export default function FeatureSubscriptionsPage() {
   if (!token() || !user || !isSchoolAdmin(user)) return null;
 
   const state = lifecycle?.state || 'read_only';
+  const bankDetailsConfigured = Boolean(
+    instructions.bankName?.trim() && instructions.accountName?.trim() && instructions.accountNumber?.trim()
+  );
   const tierLabel = subscription?.tierName || (subscription?.tierCode ? subscription.tierCode.replaceAll('_', ' ') : 'No subscription');
 
   return (
@@ -187,8 +202,8 @@ export default function FeatureSubscriptionsPage() {
                   <p className="mt-4 text-2xl font-bold">{money(tier.pricePerStudentKobo)}<span className="ml-1 text-xs font-medium text-slate-500">/ student / term</span></p>
                   <p className="mt-1 text-xs text-slate-500">Minimum invoice: {money(tier.minimumInvoiceKobo)}</p>
                   <ul className="mt-5 flex-1 space-y-2 text-sm text-slate-600">{benefits.map(item => <li key={item}>✓ {item}</li>)}</ul>
-                  <button type="button" className={available ? primary + ' mt-6 w-full' : secondary + ' mt-6 w-full'} disabled={!available || saving} onClick={() => renewWithTier(tier)}>
-                    {saving && selectedTier === tier.id ? 'Preparing invoice…' : available ? (planScheduled ? 'Renew with scheduled plan' : 'Renew with this plan') : (planScheduled ? (tier.id === subscription.pendingTierId ? 'Renew with scheduled plan' : 'Not selected') : 'Coming soon')}
+                  <button type="button" className={available ? primary + ' mt-6 w-full' : secondary + ' mt-6 w-full'} disabled={!available || saving || Boolean(activeInvoice)} onClick={() => renewWithTier(tier)}>
+                    {saving && selectedTier === tier.id ? 'Preparing invoice…' : activeInvoice ? 'Continue existing invoice below' : available ? (planScheduled ? 'Renew with scheduled plan' : 'Renew with this plan') : (planScheduled ? (tier.id === subscription.pendingTierId ? 'Renew with scheduled plan' : 'Not selected') : 'Coming soon')}
                   </button>
                 </article>;
               })}
@@ -207,21 +222,24 @@ export default function FeatureSubscriptionsPage() {
             </div>
             <div className="mt-4 rounded-xl border border-slate-200 p-4">
               <h3 className="font-bold">Bank transfer details</h3>
-              {instructions.bankName || instructions.accountName || instructions.accountNumber
-                ? <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2"><div><dt className="text-slate-500">Bank</dt><dd className="font-semibold">{instructions.bankName || '—'}</dd></div><div><dt className="text-slate-500">Account name</dt><dd className="font-semibold">{instructions.accountName || '—'}</dd></div><div><dt className="text-slate-500">Account number</dt><dd className="font-semibold">{instructions.accountNumber || '—'}</dd></div></dl>
-                : <p className="mt-2 text-sm text-slate-500">Bank transfer details will appear here once configured by Nextech.</p>}
-              <p className="mt-3 text-xs text-slate-500">Use the exact payment reference above when making your transfer.</p>
+              {bankDetailsConfigured
+                ? <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2"><div><dt className="text-slate-500">Bank</dt><dd className="font-semibold">{instructions.bankName}</dd></div><div><dt className="text-slate-500">Account name</dt><dd className="font-semibold">{instructions.accountName}</dd></div><div><dt className="text-slate-500">Account number</dt><dd className="font-semibold">{instructions.accountNumber}</dd></div></dl>
+                : <p role="alert" className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Payment instructions are not configured yet. Do not transfer money. Contact NEXTECH to obtain the official bank details; payment submission will become available once they are configured.</p>}
+              {bankDetailsConfigured && <p className="mt-3 text-xs text-slate-500">Use the exact payment reference above when making your transfer.</p>}
             </div>
             {activeInvoice.status === 'payment_submitted' || activeInvoice.paymentStatus === 'pending_review'
-              ? <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4"><p className="font-semibold text-amber-900">Waiting for confirmation</p><p className="mt-1 text-sm text-amber-800">Your school cannot confirm its own payment. Nextech will review the transfer and update your subscription.</p>{whatsappLink(activeInvoice) && <a className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-green-700 px-4 py-2.5 text-sm font-semibold text-white" href={whatsappLink(activeInvoice)} target="_blank" rel="noreferrer">Send transfer proof on WhatsApp</a>}</div>
-              : <div className="mt-4 flex flex-wrap gap-3"><button type="button" className={primary} disabled={saving} onClick={() => markPaid(activeInvoice)}>{saving ? 'Submitting…' : 'I have paid'}</button>{whatsappLink(activeInvoice) && <a className={secondary} href={whatsappLink(activeInvoice)} target="_blank" rel="noreferrer">Send proof on WhatsApp</a>}</div>}
+              ? <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4"><p className="font-semibold text-amber-900">Waiting for NEXTECH</p><p className="mt-1 text-sm text-amber-800">Your payment notification has been received. NEXTECH must verify the transfer before your subscription becomes active.</p>{whatsappLink(activeInvoice) && <a className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-green-700 px-4 py-2.5 text-sm font-semibold text-white" href={whatsappLink(activeInvoice)} target="_blank" rel="noreferrer">Send transfer proof on WhatsApp</a>}</div>
+              : activeInvoice.status === 'paid' || activeInvoice.paymentStatus === 'approved'
+                ? <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4"><p className="font-semibold text-emerald-900">Payment confirmed</p><p className="mt-1 text-sm text-emerald-800">Your subscription payment has been confirmed. Your receipt is available in payment history.</p></div>
+                : <div className="mt-4 flex flex-wrap gap-3"><button type="button" className={primary} disabled={saving || !bankDetailsConfigured} onClick={() => markPaid(activeInvoice)}>{saving ? 'Submitting…' : 'I have paid'}</button>{whatsappLink(activeInvoice) && <a className={secondary} href={whatsappLink(activeInvoice)} target="_blank" rel="noreferrer">Send proof on WhatsApp</a>}</div>}
           </section>}
 
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <h2 className="text-lg font-bold">Payment history and receipts</h2>
             {invoices.length ? <div className="mt-3 space-y-3">{invoices.map(invoice => <article key={invoice.id} className="rounded-xl border border-slate-200 p-4">
               <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-semibold">{invoice.invoiceNumber}</p><p className="mt-1 text-sm text-slate-500">{invoice.tierName} · {invoice.academicYear} · {invoice.term} · {Number(invoice.studentCount || 0)} students</p></div><Status value={invoice.paymentStatus || invoice.status}/></div>
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-3"><p className="font-bold">{money(invoice.totalKobo)} <span className="text-xs font-normal text-slate-500">Ref: {invoice.paymentReference}</span></p>{invoice.receiptNumber && <button type="button" className={secondary} onClick={() => downloadReceipt(invoice, user.schoolName)}>Download receipt</button>}</div>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-3"><p className="font-bold">{money(invoice.totalKobo)} <span className="text-xs font-normal text-slate-500">Ref: {invoice.paymentReference}</span></p>{invoice.receiptNumber && <button type="button" className={secondary} onClick={() => downloadReceipt(invoice, user.schoolName)}>Download receipt</button>}
+                {['invoiced', 'payment_submitted'].includes(invoice.status) && <button type="button" className={secondary} onClick={() => setActiveInvoice(invoice)}>View invoice</button>}</div>
             </article>)}</div> : <p className="mt-3 text-sm text-slate-500">No invoices or payments have been recorded yet.</p>}
           </section>
 
