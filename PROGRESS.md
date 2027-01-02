@@ -202,7 +202,7 @@ This section supersedes the earlier "no comment bank has been added" and "chat s
 - The Platform Admin overview now links directly to Billing & Renewals. Billing and tier pages redirect to platform login when the admin session expires.
 - Platform Operations memoizes the parsed platform user; the previous unstable effect dependency caused repeated school-list refresh requests and excess Worker traffic.
 - Platform Admin payment review displays unavailable-plan warnings and disables confirmation for unavailable tiers.
-- **Still required:** complete authenticated mobile browser checks of `/subscriptions`, `/platform`, `/platform/operations` and `/platform/billing`, including invoice resume, payment history, expired-session recovery, direct refresh and browser-console checks. Official bank and WhatsApp settings remain blank in the backend and must be supplied before a real payment can be made.
+- **Still required:** complete authenticated mobile browser checks of `/subscriptions`, `/platform`, `/platform/operations` and `/platform/billing`, including invoice resume, payment history, expired-session recovery, direct refresh and browser-console checks. Official bank and WhatsApp settings remain unset; they must be configured as private Cloudflare Worker variables before a real payment can be submitted.
 
 ## 1. What I must test
 
