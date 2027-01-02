@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { clearPlatformSession, platformRequest, platformToken, platformUser } from '../services/platformApi.js';
 
 const inputClass='w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100';
@@ -10,6 +10,7 @@ const money=(value,currency='NGN')=>new Intl.NumberFormat('en-NG',{style:'curren
 function Field({label,children}){return <label className="block text-sm font-medium text-slate-700">{label}<div className="mt-1.5">{children}</div></label>}
 function Notice({error,notice}){return <>{error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}{notice&&<p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}</>}
 export default function PlatformOperationsPage(){
+ const navigate=useNavigate();
  const user=useMemo(()=>platformUser(),[]);
  const [tab,setTab]=useState('applications'),[applications,setApplications]=useState([]),[schools,setSchools]=useState([]),[features,setFeatures]=useState([]),[orders,setOrders]=useState([]);
  const [selectedSchool,setSelectedSchool]=useState(null),[schoolDetail,setSchoolDetail]=useState(null),[memberships,setMemberships]=useState([]),[auditLogs,setAuditLogs]=useState([]);
@@ -26,7 +27,7 @@ export default function PlatformOperationsPage(){
  const loadFeatures=useCallback(async()=>{const r=await request('/platform/features');setFeatures(r.data||[])},[request]);
  const loadAudit=useCallback(async()=>{const params=new URLSearchParams({limit:'100'});if(auditAction)params.set('action',auditAction);const r=await request('/platform/audit-logs?'+params.toString());setAuditLogs(r.data||[])},[request,auditAction]);
  const loadOrders=useCallback(async()=>{if(!selectedSchool){setOrders([]);return}const r=await request('/platform/schools/'+selectedSchool.id+'/feature-orders');setOrders(r.data||[])},[request,selectedSchool]);
- const refresh=useCallback(async()=>{setError('');setLoading(true);try{if(tab==='applications')await loadApplications();else if(tab==='schools')await loadSchools();else if(tab==='features')await loadFeatures();else if(tab==='audit')await loadAudit();else if(tab==='payments'){await loadSchools();if(selectedSchool)await loadOrders()}}catch(e){setError(e.message||'Could not load platform information.')}finally{setLoading(false)}},[tab,loadApplications,loadSchools,loadFeatures,loadAudit,loadOrders,selectedSchool]);
+ const refresh=useCallback(async()=>{setError('');setLoading(true);try{if(tab==='applications')await loadApplications();else if(tab==='schools')await loadSchools();else if(tab==='features')await loadFeatures();else if(tab==='audit')await loadAudit();else if(tab==='payments'){await loadSchools();if(selectedSchool)await loadOrders()}}catch(e){if(e?.name==='SessionExpiredError'){navigate('/platform/login',{replace:true});return}setError(e.message||'Could not load platform information.')}finally{setLoading(false)}},[tab,loadApplications,loadSchools,loadFeatures,loadAudit,loadOrders,selectedSchool,navigate]);
  useEffect(()=>{if(platformToken()&&user?.isPlatformAdmin)refresh()},[refresh,user]);
  async function runAction(fn,success){setSaving(true);setError('');setNotice('');try{await fn();setNotice(success);await refresh()}catch(e){setError(e.message||'The operation could not be completed.')}finally{setSaving(false)}}
  async function reviewApplication(app,decision){const note=appNote[app.id]||'';if(decision==='reject'&&note.trim().length<3){setError('Enter a rejection reason of at least three characters.');return}await runAction(async()=>{const r=await request('/platform/school-applications/'+app.id+'/decision',{method:'PATCH',body:{decision,note}});if(decision==='approve'&&r.school?.schoolCode)setNotice('Application approved. Generated school code: '+r.school.schoolCode)},decision==='approve'?'Application approved and school provisioned.':'Application rejected.')}
