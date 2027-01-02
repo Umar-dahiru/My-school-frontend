@@ -33,11 +33,15 @@ export default function PlatformTiersPage() {
         availabilityStatus: tier.availabilityStatus || (tier.code === 'tier_3' ? 'in_development' : 'live'),
       }])));
     } catch (err) {
+      if (err?.name === 'SessionExpiredError') {
+        navigate('/platform/login', { replace: true });
+        return;
+      }
       setError(err.message || 'Unable to load subscription tiers.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [navigate]);
 
   useEffect(() => {
     if (!platformToken() || !user?.isPlatformAdmin) { navigate('/platform/login', { replace: true }); return; }
