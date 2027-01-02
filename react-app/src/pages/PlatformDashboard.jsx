@@ -24,6 +24,10 @@ export default function PlatformDashboard() {
       if (!identity.user?.isPlatformAdmin) throw new Error('This account is not authorised for platform administration.');
       if (active) setData({ schools: schools.data || [], tiers: tiers.data || [], audit: audit.data || [] });
     }).catch((err) => {
+      if (err?.name === 'SessionExpiredError') {
+        navigate('/platform/login', { replace: true });
+        return;
+      }
       if (active) setError(err.message || 'Unable to load platform data.');
     }).finally(() => {
       if (active) setLoading(false);
