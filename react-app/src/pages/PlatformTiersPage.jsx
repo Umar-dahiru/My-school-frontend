@@ -103,7 +103,7 @@ export default function PlatformTiersPage() {
         </div>
       </header>
       <section className="mx-auto max-w-6xl space-y-6 px-4 py-8">
-        <div><p className="text-sm font-semibold text-blue-700">Platform configuration</p><h2 className="mt-1 text-2xl font-bold">Manage per-student pricing</h2><p className="mt-2 max-w-3xl text-sm text-slate-500">Prices are stored in integer kobo. Enter amounts in Nigerian naira. Changes affect new quotes; existing quote and subscription snapshots remain unchanged.</p></div>
+        <div><p className="text-sm font-semibold text-blue-700">Platform configuration</p><h2 className="mt-1 text-2xl font-bold">Manage per-student pricing</h2><p className="mt-2 max-w-3xl text-sm text-slate-500">Enter prices in Nigerian naira. Changes affect new quotes; existing quotes and subscription amounts remain unchanged.</p></div>
         {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
         {loading ? <p className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">Loading tier catalogue…</p> : <div className="grid gap-4 lg:grid-cols-3">
