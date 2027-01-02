@@ -46,6 +46,7 @@ export default function PlatformDashboard() {
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
           <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-700">Nextech SMS</p><h1 className="text-lg font-bold">Platform administration</h1></div>
           <nav aria-label="Platform navigation" className="flex flex-wrap items-center justify-end gap-2">
+            <Link to="/platform/billing" className="rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-800">Billing &amp; renewals</Link>
             <Link to="/platform/tiers" className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700">Subscription tiers</Link>
             <Link to="/platform/operations" className="rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-800">Manage platform</Link>
             <Link to="/account?scope=platform" className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700">My account</Link>
