@@ -70,9 +70,11 @@ export default function FeatureSubscriptionsPage() {
       setHistory(past.data || []);
       const invoiceList = invoiceRows.data || [];
       setInvoices(invoiceList);
-      const outstandingInvoice = invoiceList.find(row =>
-        row.status === 'payment_submitted' || row.paymentStatus === 'pending_review'
-      ) || invoiceList.find(row => row.status === 'invoiced');
+      const isOutstanding = row =>
+        row.status === 'payment_submitted' || row.paymentStatus === 'pending_review' || row.status === 'invoiced';
+      const isAvailable = row => row.tierAvailabilityStatus === 'live' && row.tierIsAvailable !== false;
+      const outstandingInvoice = invoiceList.find(row => isOutstanding(row) && isAvailable(row))
+        || invoiceList.find(isOutstanding);
       setActiveInvoice(outstandingInvoice || null);
       setInstructions(paymentInstructions || {});
     } catch (err) {
@@ -100,7 +102,13 @@ export default function FeatureSubscriptionsPage() {
     try {
       const quote = await post('/billing/quote', { tierId: tier.id });
       const result = await post('/billing/invoices', { quoteId: quote.quoteId });
-      const invoice = { ...result.invoice, tierName: tier.name, tierCode: tier.code };
+      const invoice = {
+        ...result.invoice,
+        tierName: tier.name,
+        tierCode: tier.code,
+        tierAvailabilityStatus: tier.availabilityStatus || 'live',
+        tierIsAvailable: tier.isAvailable !== false,
+      };
       setActiveInvoice(invoice);
       setNotice('Your renewal invoice is ready. The student count is fixed for this term; later admissions are billed next term.');
       await loadInvoicesOnly();
@@ -123,6 +131,10 @@ export default function FeatureSubscriptionsPage() {
   async function markPaid(invoice) {
     if (!bankDetailsConfigured) {
       setError('NEXTECH has not configured bank transfer details yet. Do not transfer money or submit payment until the official details are available.');
+      return;
+    }
+    if (invoice.tierAvailabilityStatus !== 'live' || invoice.tierIsAvailable === false) {
+      setError('This subscription tier is not currently available. Contact NEXTECH before making a payment.');
       return;
     }
     setSaving(true);
@@ -222,6 +234,7 @@ export default function FeatureSubscriptionsPage() {
             </div>
             <div className="mt-4 rounded-xl border border-slate-200 p-4">
               <h3 className="font-bold">Bank transfer details</h3>
+              {(activeInvoice.tierAvailabilityStatus !== 'live' || activeInvoice.tierIsAvailable === false) && <p role="alert" className="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">This plan is currently unavailable and cannot be activated. Contact NEXTECH before making or retrying a payment.</p>}
               {bankDetailsConfigured
                 ? <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2"><div><dt className="text-slate-500">Bank</dt><dd className="font-semibold">{instructions.bankName}</dd></div><div><dt className="text-slate-500">Account name</dt><dd className="font-semibold">{instructions.accountName}</dd></div><div><dt className="text-slate-500">Account number</dt><dd className="font-semibold">{instructions.accountNumber}</dd></div></dl>
                 : <p role="alert" className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Payment instructions are not configured yet. Do not transfer money. Contact NEXTECH to obtain the official bank details; payment submission will become available once they are configured.</p>}
@@ -231,7 +244,7 @@ export default function FeatureSubscriptionsPage() {
               ? <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4"><p className="font-semibold text-amber-900">Waiting for NEXTECH</p><p className="mt-1 text-sm text-amber-800">Your payment notification has been received. NEXTECH must verify the transfer before your subscription becomes active.</p>{whatsappLink(activeInvoice) && <a className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-green-700 px-4 py-2.5 text-sm font-semibold text-white" href={whatsappLink(activeInvoice)} target="_blank" rel="noreferrer">Send transfer proof on WhatsApp</a>}</div>
               : activeInvoice.status === 'paid' || activeInvoice.paymentStatus === 'approved'
                 ? <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4"><p className="font-semibold text-emerald-900">Payment confirmed</p><p className="mt-1 text-sm text-emerald-800">Your subscription payment has been confirmed. Your receipt is available in payment history.</p></div>
-                : <div className="mt-4 flex flex-wrap gap-3"><button type="button" className={primary} disabled={saving || !bankDetailsConfigured} onClick={() => markPaid(activeInvoice)}>{saving ? 'Submitting…' : 'I have paid'}</button>{whatsappLink(activeInvoice) && <a className={secondary} href={whatsappLink(activeInvoice)} target="_blank" rel="noreferrer">Send proof on WhatsApp</a>}</div>}
+                : <div className="mt-4 flex flex-wrap gap-3"><button type="button" className={primary} disabled={saving || !bankDetailsConfigured || activeInvoice.tierAvailabilityStatus !== 'live' || activeInvoice.tierIsAvailable === false} onClick={() => markPaid(activeInvoice)}>{saving ? 'Submitting…' : 'I have paid'}</button>{whatsappLink(activeInvoice) && <a className={secondary} href={whatsappLink(activeInvoice)} target="_blank" rel="noreferrer">Send proof on WhatsApp</a>}</div>}
           </section>}
 
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
