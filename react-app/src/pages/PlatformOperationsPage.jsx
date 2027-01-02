@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { clearPlatformSession, platformRequest, platformToken, platformUser } from '../services/platformApi.js';
 
@@ -10,7 +10,7 @@ const money=(value,currency='NGN')=>new Intl.NumberFormat('en-NG',{style:'curren
 function Field({label,children}){return <label className="block text-sm font-medium text-slate-700">{label}<div className="mt-1.5">{children}</div></label>}
 function Notice({error,notice}){return <>{error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}{notice&&<p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}</>}
 export default function PlatformOperationsPage(){
- const user=platformUser();
+ const user=useMemo(()=>platformUser(),[]);
  const [tab,setTab]=useState('applications'),[applications,setApplications]=useState([]),[schools,setSchools]=useState([]),[features,setFeatures]=useState([]),[orders,setOrders]=useState([]);
  const [selectedSchool,setSelectedSchool]=useState(null),[schoolDetail,setSchoolDetail]=useState(null),[memberships,setMemberships]=useState([]),[auditLogs,setAuditLogs]=useState([]);
  const [loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
