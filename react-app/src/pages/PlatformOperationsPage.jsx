@@ -12,7 +12,7 @@ function Notice({error,notice}){return <>{error&&<p role="alert" className="roun
 export default function PlatformOperationsPage(){
  const navigate=useNavigate();
  const user=useMemo(()=>platformUser(),[]);
- const [tab,setTab]=useState('applications'),[applications,setApplications]=useState([]),[schools,setSchools]=useState([]),[features,setFeatures]=useState([]),[orders,setOrders]=useState([]);
+ const [tab,setTab]=useState(() => new URLSearchParams(window.location.search).get('view') === 'schools' ? 'schools' : new URLSearchParams(window.location.search).get('view') === 'audit' ? 'audit' : 'applications'),[applications,setApplications]=useState([]),[schools,setSchools]=useState([]),[features,setFeatures]=useState([]),[orders,setOrders]=useState([]);
  const [selectedSchool,setSelectedSchool]=useState(null),[schoolDetail,setSchoolDetail]=useState(null),[memberships,setMemberships]=useState([]),[auditLogs,setAuditLogs]=useState([]);
  const [loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [appFilter,setAppFilter]=useState('pending'),[schoolQuery,setSchoolQuery]=useState(''),[schoolStatus,setSchoolStatus]=useState('');
