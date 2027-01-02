@@ -61,7 +61,7 @@ export default function PlatformDashboard() {
       </header>
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <h2 className="text-2xl font-bold">Platform overview</h2>
-        <p className="mt-1 text-sm text-slate-500">Tenant operations and platform activity.</p>
+        <p className="mt-1 text-sm text-slate-500">School operations and platform activity.</p>
         {error && <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         {loading ? <p className="mt-6 rounded-xl bg-white p-6 text-sm text-slate-500">Loading platform data…</p> : <>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{cards.map(([label, value]) => <article key={label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><p className="text-sm text-slate-500">{label}</p><p className="mt-2 text-3xl font-bold">{value}</p></article>)}</div>
